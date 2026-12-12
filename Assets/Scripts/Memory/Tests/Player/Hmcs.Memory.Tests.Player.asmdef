@@ -1,6 +1,6 @@
 {
     "name": "Hmcs.Memory.Tests.Player",
-    "rootNamespace": "",
+    "rootNamespace": "Hmcs",
     "references": [
         "Hmcs.Memory",
         "UniTask",

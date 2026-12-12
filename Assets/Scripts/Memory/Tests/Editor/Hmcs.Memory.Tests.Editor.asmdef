@@ -1,6 +1,6 @@
 {
     "name": "Hmcs.Memory.Tests.Editor",
-    "rootNamespace": "",
+    "rootNamespace": "Hmcs",
     "references": [
         "Hmcs.Memory",
         "UniTask",

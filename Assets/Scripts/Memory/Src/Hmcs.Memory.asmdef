@@ -1,6 +1,6 @@
 {
     "name": "Hmcs.Memory",
-    "rootNamespace": "",
+    "rootNamespace": "Hmcs",
     "references": [
         "UniTask",
         "Gilzoide.SqliteNet"
