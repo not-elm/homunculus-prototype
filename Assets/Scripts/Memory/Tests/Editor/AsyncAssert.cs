@@ -1,0 +1,25 @@
+using System;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+
+namespace Hmcs.Memory.Tests.Editor
+{
+    /// <summary>非同期の処理が投げる例外を確かめる。NUnit の ThrowsAsync はメインスレッドを止めるので使わない。</summary>
+    internal static class AsyncAssert
+    {
+        /// <summary>処理が <typeparamref name="T"/> で終わることを確かめ、その例外を返す。</summary>
+        internal static async UniTask<T> ThrowsAsync<T>(Func<UniTask> action) where T : Exception
+        {
+            try
+            {
+                await action();
+            }
+            catch (T error)
+            {
+                return error;
+            }
+
+            throw new AssertionException($"{typeof(T).Name} が投げられませんでした。");
+        }
+    }
+}

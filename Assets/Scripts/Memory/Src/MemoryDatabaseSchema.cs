@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using SQLite;
+
+namespace Hmcs.Memory
+{
+    /// <summary>データベースの表の形と、その版を受け持つ。</summary>
+    internal static class MemoryDatabaseSchema
+    {
+        const string CreatePersonas = @"
+CREATE TABLE personas (
+  seq            INTEGER PRIMARY KEY,
+  id             TEXT    NOT NULL UNIQUE,
+  name           TEXT    NOT NULL CHECK (trim(name) <> ''),
+  age            INTEGER CHECK (age >= 0),
+  gender         TEXT    NOT NULL CHECK (gender IN ('male', 'female', 'neither', 'unknown')),
+  first_person   TEXT    NOT NULL CHECK (trim(first_person) <> ''),
+  innate_traits  TEXT    NOT NULL,
+  current_traits TEXT    NOT NULL,
+  lifestyle      TEXT    NOT NULL,
+  current_goal   TEXT    NOT NULL
+) STRICT";
+
+        /// <summary>版ごとの移行。n 番目の要素は、版 n を n + 1 にする SQL である。</summary>
+        /// <remarks>
+        /// 配布したあとの要素は変えず、末尾に足す。
+        /// Execute は 1 回に 1 つの文しか実行しないので、1 文ずつに分ける。
+        /// </remarks>
+        static readonly string[][] Migrations =
+        {
+            new[] { CreatePersonas },
+        };
+
+        /// <summary>今の版になるまで、足りない移行を行う。</summary>
+        /// <remarks>途中で失敗したときは、呼ぶ側が接続を閉じる。閉じると、SQLite が移行の前の状態に戻す。</remarks>
+        /// <exception cref="NotSupportedException">データベースの版が、このアプリの知っている版より新しい。</exception>
+        /// <exception cref="IOException">データベースの版の番号が正しくない。</exception>
+        internal static void Apply(SQLiteConnection connection)
+        {
+            if (ReadVersion(connection) == Migrations.Length) return;
+
+            connection.Execute("BEGIN IMMEDIATE");
+            Migrate(connection);
+            connection.Execute("COMMIT");
+        }
+
+        /// <summary>足りない移行を順に行う。書き込みを占有してから呼ぶ。</summary>
+        /// <remarks>占有を待つ間に、ほかの接続が移行を終えていることがあるので、版を読み直す。</remarks>
+        static void Migrate(SQLiteConnection connection)
+        {
+            for (var version = ReadVersion(connection); version < Migrations.Length; version++)
+            {
+                foreach (var statement in Migrations[version]) connection.Execute(statement);
+                connection.Execute($"PRAGMA user_version = {version + 1}");
+            }
+        }
+
+        static int ReadVersion(SQLiteConnection connection)
+        {
+            var version = connection.ExecuteScalar<int>("PRAGMA user_version");
+            if (version < 0) throw new IOException($"データベースの版の番号 {version} が正しくありません。");
+            if (version > Migrations.Length) throw NewerVersion(version);
+
+            return version;
+        }
+
+        static NotSupportedException NewerVersion(int version)
+        {
+            return new NotSupportedException(
+                $"データベースの版 {version} は、このアプリが扱える版 {Migrations.Length} より新しいため、開けません。");
+        }
+    }
+}
