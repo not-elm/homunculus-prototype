@@ -2,6 +2,7 @@
     "name": "Hmcs.Planning",
     "rootNamespace": "Hmcs",
     "references": [
+        "Hmcs.Actions",
         "Hmcs.Memory",
         "Hmcs.Llm",
         "UniTask"

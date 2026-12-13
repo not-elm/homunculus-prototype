@@ -2,6 +2,8 @@
     "name": "Hmcs.Planning.Tests.Editor",
     "rootNamespace": "Hmcs",
     "references": [
+        "Hmcs.Actions",
+        "Hmcs.Actions.Tests.Editor",
         "Hmcs.Planning",
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",

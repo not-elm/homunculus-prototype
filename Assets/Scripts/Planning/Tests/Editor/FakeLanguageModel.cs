@@ -25,6 +25,12 @@ namespace Hmcs.Planning.Tests.Editor
             ReplyText(ToJson(entries));
         }
 
+        /// <summary>次の頼みに、行動の並びを答えるようにする。</summary>
+        internal void ReplySteps(params (string Start, string ActionId, string Detail)[] steps)
+        {
+            ReplyText(ToJson(steps));
+        }
+
         /// <summary>次の頼みに、渡した文をそのまま答えるようにする。</summary>
         internal void ReplyText(string text, TokenUsage usage = null)
         {
@@ -78,6 +84,15 @@ namespace Hmcs.Planning.Tests.Editor
         {
             var items = entries.Select(entry => new JObject { ["start_time"] = entry.Start, ["activity"] = entry.Activity });
             return new JObject { ["entries"] = new JArray(items) }.ToString();
+        }
+
+        static string ToJson((string Start, string ActionId, string Detail)[] steps)
+        {
+            var items = steps.Select(step => new JObject
+            {
+                ["start_time"] = step.Start, ["action_id"] = step.ActionId, ["detail"] = step.Detail
+            });
+            return new JObject { ["steps"] = new JArray(items) }.ToString();
         }
     }
 }
