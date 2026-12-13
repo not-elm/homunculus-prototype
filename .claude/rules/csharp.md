@@ -82,5 +82,6 @@ C# を書く、直すときに守る。
 
 ## .editorconfig
 
-- `Assets/Scripts/.editorconfig` が、書式、`using` の並び、修飾子、名前、公開の範囲の検査を Rider に伝える。中身はこのファイルの決まりと同じである。
+- `Assets/Scripts/.editorconfig` と `Packages/com.notelm.homunculus.sdk/.editorconfig` が、書式、`using` の並び、修飾子、名前、公開の範囲の検査を Rider に伝える。中身はこのファイルの決まりと同じである。
+- 2 つの `.editorconfig` は同じ中身にする。片方を変えたら、もう片方も同じに変える。
 - Rider のコードの整理を、ファイルをまとめて走らせない（既存のコードが書き換わる）。

@@ -14,6 +14,14 @@
       "dependencies": {},
       "hash": "34340bf93526b5143ac404f13cb5c4fefabaa461"
     },
+    "com.notelm.homunculus.sdk": {
+      "version": "file:com.notelm.homunculus.sdk",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.cysharp.unitask": "2.5.11"
+      }
+    },
     "com.unity.burst": {
       "version": "2.0.0",
       "depth": 2,

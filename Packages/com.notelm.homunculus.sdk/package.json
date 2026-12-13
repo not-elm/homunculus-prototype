@@ -1,0 +1,10 @@
+{
+  "name": "com.notelm.homunculus.sdk",
+  "version": "0.1.0",
+  "displayName": "Homunculus SDK",
+  "description": "Homunculus の拡張（MOD）を作るための約束。",
+  "unity": "6000.7",
+  "dependencies": {
+    "com.cysharp.unitask": "2.5.11"
+  }
+}
