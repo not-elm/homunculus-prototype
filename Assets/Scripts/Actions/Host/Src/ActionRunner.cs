@@ -1,0 +1,143 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+
+namespace Hmcs.Actions.Host
+{
+    /// <summary>行動を、1 つずつ実行する。持ち時間が来たら終わらせ、頼まれたら途中で止める。</summary>
+    /// <remarks>
+    /// どのメンバーもメインスレッドから呼ぶ。続きもメインスレッドで動く。
+    /// 行動に止まるよう伝えたあとは、行動が実際に終わるまで待つ。止まらない行動があると、実行は終わらない。
+    /// </remarks>
+    public sealed class ActionRunner
+    {
+        readonly Func<DateTime> clock;
+
+        /// <summary>今の時刻を返す時計から作る。</summary>
+        /// <param name="clock">PC の現地の時刻を返す。持ち時間が来たかを確かめるために、毎フレーム呼ぶ。</param>
+        public ActionRunner(Func<DateTime> clock)
+        {
+            this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        }
+
+        /// <summary>行動を実行していて、まだ終わっていないか。</summary>
+        public bool IsRunning { get; private set; }
+
+        /// <summary>行動を実行し、終わり方を返す。</summary>
+        /// <remarks>
+        /// 持ち時間が来たら、行動に取り消しを伝え、終わるのを待って <see cref="ActionOutcome.TimeLimitReached"/> を返す。
+        /// 始める前から持ち時間が過ぎていれば、行動を始めずに、同じ結果を返す。
+        /// 行動の例外は投げずに、<see cref="ActionOutcome.Failed"/> の結果に入れて返す。
+        /// 頼んだ側が取り消したときも、行動が終わるのを待ってから終わる。
+        /// </remarks>
+        /// <param name="endsAt">持ち時間の終わり。PC の現地の時刻で渡す。</param>
+        /// <exception cref="ArgumentException">行動がない。または、持ち時間の終わりが協定世界時である。</exception>
+        /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。または、ほかの行動を実行している。</exception>
+        public async UniTask<ActionResult> RunAsync(
+            ActionDefinition action, DateTime endsAt, CancellationToken cancellationToken)
+        {
+            RequireMainThread();
+            if (action == null) throw new ArgumentNullException(nameof(action));
+
+            RequireLocalTime(endsAt, nameof(endsAt));
+            RequireIdle();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (clock() >= endsAt) return ActionResult.TimeLimitReached;
+
+            IsRunning = true;
+            try
+            {
+                return await RunToEndAsync(action, endsAt, cancellationToken);
+            }
+            finally
+            {
+                IsRunning = false;
+            }
+        }
+
+        static void RequireMainThread()
+        {
+            if (PlayerLoopHelper.IsMainThread) return;
+
+            throw new InvalidOperationException("行動は、メインスレッドから実行してください。");
+        }
+
+        static void RequireLocalTime(DateTime time, string paramName)
+        {
+            if (time.Kind == DateTimeKind.Utc) throw new ArgumentException("現地の時刻で渡してください。", paramName);
+        }
+
+        void RequireIdle()
+        {
+            if (IsRunning) throw new InvalidOperationException("ほかの行動を実行しています。終わってから頼んでください。");
+        }
+
+        async UniTask<ActionResult> RunToEndAsync(
+            ActionDefinition action, DateTime endsAt, CancellationToken cancellationToken)
+        {
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var run = new ActionRun();
+            WatchAsync(action, new ActionContext(endsAt), stop.Token, run).Forget();
+
+            var timeLimitReached = await WaitForEndAsync(run, endsAt, stop);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (timeLimitReached) return ActionResult.TimeLimitReached;
+
+            return run.Error == null ? ActionResult.Completed : ActionResult.Failed(run.Error);
+        }
+
+        static async UniTaskVoid WatchAsync(
+            ActionDefinition action, IActionContext context, CancellationToken stop, ActionRun run)
+        {
+            Exception error = null;
+            try
+            {
+                await action.RunAsync(context, stop);
+            }
+            catch (Exception caught)
+            {
+                error = caught;
+            }
+
+            await UniTask.SwitchToMainThread();
+            run.End(error);
+        }
+
+        /// <summary>行動が終わるまで、フレームごとに待つ。持ち時間が来たら、行動に止まるよう伝える。</summary>
+        /// <returns>持ち時間が来て止めたなら true。</returns>
+        async UniTask<bool> WaitForEndAsync(ActionRun run, DateTime endsAt, CancellationTokenSource stop)
+        {
+            var timeLimitReached = false;
+            while (!run.HasEnded)
+            {
+                if (!stop.IsCancellationRequested && clock() >= endsAt)
+                {
+                    timeLimitReached = true;
+                    stop.Cancel();
+                }
+
+                await UniTask.Yield();
+            }
+
+            return timeLimitReached;
+        }
+
+        /// <summary>1 回の実行の、行動の終わり。メインスレッドからだけ触る。</summary>
+        sealed class ActionRun
+        {
+            /// <summary>行動が終わったか。</summary>
+            internal bool HasEnded { get; private set; }
+
+            /// <summary>行動が投げた例外。投げずに終わったなら null。</summary>
+            internal Exception Error { get; private set; }
+
+            /// <summary>行動が終わったことを記す。</summary>
+            internal void End(Exception error)
+            {
+                Error = error;
+                HasEnded = true;
+            }
+        }
+    }
+}

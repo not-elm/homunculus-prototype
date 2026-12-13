@@ -1,0 +1,27 @@
+{
+    "name": "Hmcs.Actions.Tests.Editor",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Actions",
+        "Hmcs.Actions.Host",
+        "Hmcs.Memory.Tests.Editor",
+        "UniTask",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
