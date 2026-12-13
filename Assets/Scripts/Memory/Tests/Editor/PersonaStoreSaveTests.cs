@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Memory.Sqlite;
 using NUnit.Framework;
 
 namespace Hmcs.Memory.Tests.Editor
@@ -82,24 +83,25 @@ namespace Hmcs.Memory.Tests.Editor
         [Test]
         public async Task FindAsync_UnknownId_ReturnsNull()
         {
-            await using var store = await OpenAsync();
-            await store.SaveAsync(PersonaSamples.Create(), CancellationToken.None);
+            await using var database = await OpenAsync();
+            await database.Personas.SaveAsync(PersonaSamples.Create(), CancellationToken.None);
 
-            var found = await store.FindAsync(Guid.NewGuid(), CancellationToken.None);
+            var found = await database.Personas.FindAsync(Guid.NewGuid(), CancellationToken.None);
 
             Assert.That(found, Is.Null);
         }
 
         async UniTask<Persona> SaveAndReloadAsync(Persona persona)
         {
-            await using (var store = await OpenAsync()) await store.SaveAsync(persona, CancellationToken.None);
+            await using (var database = await OpenAsync()) await database.Personas.SaveAsync(persona, CancellationToken.None);
 
-            await using (var store = await OpenAsync()) return await store.FindAsync(persona.Id, CancellationToken.None);
+            await using var reopened = await OpenAsync();
+            return await reopened.Personas.FindAsync(persona.Id, CancellationToken.None);
         }
 
-        async UniTask<PersonaStore> OpenAsync()
+        async UniTask<MemoryDatabase> OpenAsync()
         {
-            return await PersonaStore.OpenAsync(folder.File("memory.db"), CancellationToken.None);
+            return await MemoryDatabase.OpenAsync(folder.File("memory.db"), CancellationToken.None);
         }
     }
 }

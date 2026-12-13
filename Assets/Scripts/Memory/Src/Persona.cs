@@ -93,8 +93,8 @@ namespace Hmcs.Memory
             return value;
         }
 
-        /// <summary>SQLite に渡しても変わらない文かを調べる。</summary>
-        /// <remarks>NUL より後ろは消え、片方だけのサロゲート（壊れた絵文字など）は別の文字に変わる。</remarks>
+        /// <summary>保存したときに、一部が消えたり、別の文字に変わったりしない文かを調べる。</summary>
+        /// <remarks>NUL は、そこから後ろが消えることがある。片方だけのサロゲート（壊れた絵文字など）は、別の文字に変わる。</remarks>
         static bool CanBeStored(string value)
         {
             for (var i = 0; i < value.Length; i++)

@@ -1,7 +1,8 @@
 using System;
+using System.IO;
 using SQLite;
 
-namespace Hmcs.Memory
+namespace Hmcs.Memory.Sqlite
 {
     /// <summary>
     /// personas 表の 1 行。どのプロパティにも <see cref="ColumnAttribute"/> を付ける。
@@ -73,7 +74,20 @@ namespace Hmcs.Memory
         }
 
         /// <summary>この行をペルソナにする。</summary>
+        /// <exception cref="IOException">値がペルソナの決まりに合わない。ほかのツールで書き換えられたときに起きる。</exception>
         internal Persona ToPersona()
+        {
+            try
+            {
+                return CreatePersona();
+            }
+            catch (Exception error) when (error is ArgumentException or FormatException)
+            {
+                throw new IOException($"保存されているペルソナ {Id} を読めませんでした: {error.Message}", error);
+            }
+        }
+
+        Persona CreatePersona()
         {
             return new Persona(
                 Guid.Parse(Id),

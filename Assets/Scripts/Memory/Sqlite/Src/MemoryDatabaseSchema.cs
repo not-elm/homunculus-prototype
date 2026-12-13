@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using SQLite;
 
-namespace Hmcs.Memory
+namespace Hmcs.Memory.Sqlite
 {
     /// <summary>データベースの表の形と、その版を受け持つ。</summary>
     internal static class MemoryDatabaseSchema

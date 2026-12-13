@@ -1,11 +1,10 @@
 using System;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Memory.Sqlite;
 using NUnit.Framework;
-using SQLite;
 
 namespace Hmcs.Memory.Tests.Editor
 {
@@ -36,20 +35,20 @@ namespace Hmcs.Memory.Tests.Editor
         [Test]
         public async Task ListAsync_NewDatabase_ReturnsEmpty()
         {
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
 
-            Assert.That(await store.ListAsync(CancellationToken.None), Is.Empty);
+            Assert.That(await database.Personas.ListAsync(CancellationToken.None), Is.Empty);
         }
 
         /// <summary>続けて保存した 3 体が、開き直しても保存した順に並ぶ。ID は逆の順なので、ID の順に並べると失敗する。</summary>
         [Test]
         public async Task ListAsync_AfterReopen_KeepsSavedOrder()
         {
-            await using (var store = await OpenAsync()) await SaveAllAsync(store, FirstId, SecondId, ThirdId);
+            await using (var database = await OpenAsync()) await SaveAllAsync(database.Personas, FirstId, SecondId, ThirdId);
 
-            await using (var store = await OpenAsync())
+            await using (var database = await OpenAsync())
             {
-                Assert.That(await ListIdsAsync(store), Is.EqualTo(new[] { FirstId, SecondId, ThirdId }));
+                Assert.That(await ListIdsAsync(database.Personas), Is.EqualTo(new[] { FirstId, SecondId, ThirdId }));
             }
         }
 
@@ -57,26 +56,26 @@ namespace Hmcs.Memory.Tests.Editor
         [Test]
         public async Task ListAsync_UnorderedReadsReversed_KeepsSavedOrder()
         {
-            await using var store = await OpenAsync();
-            await SaveAllAsync(store, FirstId, SecondId, ThirdId);
+            await using var database = await OpenAsync();
+            await SaveAllAsync(database.Personas, FirstId, SecondId, ThirdId);
 
-            await ReverseUnorderedReadsAsync(store);
+            await ReverseUnorderedReadsAsync(database);
 
-            Assert.That(await ListIdsAsync(store), Is.EqualTo(new[] { FirstId, SecondId, ThirdId }));
+            Assert.That(await ListIdsAsync(database.Personas), Is.EqualTo(new[] { FirstId, SecondId, ThirdId }));
         }
 
         /// <summary>同じ ID で保存すると、ID のほかの 8 つの項目がすべて置き換わり、数は増えない。</summary>
         [Test]
         public async Task SaveAsync_SameId_ReplacesEveryField()
         {
-            await using var store = await OpenAsync();
-            await store.SaveAsync(PersonaSamples.Create(id: FirstId), CancellationToken.None);
+            await using var database = await OpenAsync();
+            await database.Personas.SaveAsync(PersonaSamples.Create(id: FirstId), CancellationToken.None);
 
-            await store.SaveAsync(
+            await database.Personas.SaveAsync(
                 new Persona(FirstId, "ソラ", null, PersonaGender.Neither, "ぼく", "活発", "絵が好き", "夜型", "絵を描く"),
                 CancellationToken.None);
 
-            var saved = (await store.ListAsync(CancellationToken.None)).Single();
+            var saved = (await database.Personas.ListAsync(CancellationToken.None)).Single();
             Assert.That(saved.Name, Is.EqualTo("ソラ"));
             Assert.That(saved.Age, Is.Null);
             Assert.That(saved.Gender, Is.EqualTo(PersonaGender.Neither));
@@ -91,19 +90,20 @@ namespace Hmcs.Memory.Tests.Editor
         [Test]
         public async Task SaveAsync_SameId_KeepsOrder()
         {
-            await using var store = await OpenAsync();
-            await SaveAllAsync(store, FirstId, SecondId);
+            await using var database = await OpenAsync();
+            await SaveAllAsync(database.Personas, FirstId, SecondId);
 
-            await store.SaveAsync(PersonaSamples.Create(id: FirstId, name: "ソラ"), CancellationToken.None);
+            await database.Personas.SaveAsync(PersonaSamples.Create(id: FirstId, name: "ソラ"), CancellationToken.None);
 
-            Assert.That(await ListIdsAsync(store), Is.EqualTo(new[] { FirstId, SecondId }));
+            Assert.That(await ListIdsAsync(database.Personas), Is.EqualTo(new[] { FirstId, SecondId }));
         }
 
         /// <summary>終わるのを待たずに続けて保存しても、最後に頼んだものが残る。</summary>
         [Test]
         public async Task SaveAsync_WithoutWaiting_LastRequestWins()
         {
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
+            var store = database.Personas;
 
             await UniTask.WhenAll(Enumerable.Range(1, 10).Select(number => store.SaveAsync(
                 PersonaSamples.Create(id: FirstId, currentGoal: $"目標 {number}"), CancellationToken.None)));
@@ -112,32 +112,27 @@ namespace Hmcs.Memory.Tests.Editor
             Assert.That(saved.CurrentGoal, Is.EqualTo("目標 10"));
         }
 
-        static async UniTask SaveAllAsync(PersonaStore store, params Guid[] ids)
+        static async UniTask SaveAllAsync(IPersonaStore store, params Guid[] ids)
         {
             foreach (var id in ids) await store.SaveAsync(PersonaSamples.Create(id: id), CancellationToken.None);
         }
 
-        static async UniTask<Guid[]> ListIdsAsync(PersonaStore store)
+        static async UniTask<Guid[]> ListIdsAsync(IPersonaStore store)
         {
             return (await store.ListAsync(CancellationToken.None)).Select(persona => persona.Id).ToArray();
         }
 
         /// <summary>並びを指定しない読み込みが、逆の順に返るようにする。</summary>
-        /// <remarks>設定は接続ごとに持つので、ストアの中の接続を取り出して変える。</remarks>
-        static async UniTask ReverseUnorderedReadsAsync(PersonaStore store)
+        /// <remarks>設定は接続ごとに持つので、データベースと同じ接続で変える。</remarks>
+        static async UniTask ReverseUnorderedReadsAsync(MemoryDatabase database)
         {
-            var connection = (SQLiteConnection)ReadField(ReadField(store, "database"), "connection");
-            await UniTask.RunOnThreadPool(() => connection.Execute("PRAGMA reverse_unordered_selects = ON"));
+            await database.RunAsync(
+                connection => connection.Execute("PRAGMA reverse_unordered_selects = ON"), CancellationToken.None);
         }
 
-        static object ReadField(object owner, string name)
+        async UniTask<MemoryDatabase> OpenAsync()
         {
-            return owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
-        }
-
-        async UniTask<PersonaStore> OpenAsync()
-        {
-            return await PersonaStore.OpenAsync(folder.File("memory.db"), CancellationToken.None);
+            return await MemoryDatabase.OpenAsync(folder.File("memory.db"), CancellationToken.None);
         }
     }
 }

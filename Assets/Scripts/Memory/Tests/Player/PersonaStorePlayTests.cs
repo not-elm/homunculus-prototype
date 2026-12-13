@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Memory.Sqlite;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -37,10 +38,10 @@ namespace Hmcs.Memory.Tests.Player
         public async Task SaveAsync_AllFields_SurviveReopen()
         {
             var persona = CreatePersona();
-            await using (var store = await OpenAsync()) await store.SaveAsync(persona, CancellationToken.None);
+            await using (var database = await OpenAsync()) await database.Personas.SaveAsync(persona, CancellationToken.None);
 
             await using var reopened = await OpenAsync();
-            var loaded = await reopened.FindAsync(persona.Id, CancellationToken.None);
+            var loaded = await reopened.Personas.FindAsync(persona.Id, CancellationToken.None);
 
             Assert.That(loaded.Name, Is.EqualTo("ミナ"));
             Assert.That(loaded.Age, Is.EqualTo(20));
@@ -57,16 +58,16 @@ namespace Hmcs.Memory.Tests.Player
         public async Task SaveAsync_WhileDatabaseIsLocked_KeepsFramesRunning()
         {
             var persona = CreatePersona();
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
             await using var blocker = await DatabaseBlocker.BlockWritingAsync(databasePath);
 
-            var saving = store.SaveAsync(persona, CancellationToken.None);
+            var saving = database.Personas.SaveAsync(persona, CancellationToken.None);
             await UniTask.DelayFrame(WaitingFrames);
             Assert.That(saving.Status, Is.EqualTo(UniTaskStatus.Pending));
 
             await blocker.DisposeAsync();
             await saving;
-            Assert.That(await store.FindAsync(persona.Id, CancellationToken.None), Is.Not.Null);
+            Assert.That(await database.Personas.FindAsync(persona.Id, CancellationToken.None), Is.Not.Null);
         }
 
         /// <summary>占有が解けないまま待つ時間の上限を超えると、保存も一覧もエラーになる。</summary>
@@ -77,12 +78,12 @@ namespace Hmcs.Memory.Tests.Player
             await using var reader = await OpenAsync();
 
             // NOTE: 一度も読んでいない接続は、読み取りより前の準備で失敗する。読み取りの失敗を見るため、先に読んでおく。
-            await reader.ListAsync(CancellationToken.None);
+            await reader.Personas.ListAsync(CancellationToken.None);
             await using var blocker = await DatabaseBlocker.BlockEverythingAsync(databasePath);
 
             var (saveError, listError) = await UniTask.WhenAll(
-                CatchAsync(writer.SaveAsync(CreatePersona(), CancellationToken.None)),
-                CatchAsync(reader.ListAsync(CancellationToken.None).AsUniTask()));
+                CatchAsync(writer.Personas.SaveAsync(CreatePersona(), CancellationToken.None)),
+                CatchAsync(reader.Personas.ListAsync(CancellationToken.None).AsUniTask()));
 
             Assert.That(saveError, Is.InstanceOf<IOException>());
             Assert.That(listError, Is.InstanceOf<IOException>());
@@ -92,11 +93,11 @@ namespace Hmcs.Memory.Tests.Player
         [Test]
         public async Task DisposeAsync_WhileSaveIsWaiting_WaitsForSave()
         {
-            var store = await OpenAsync();
+            var database = await OpenAsync();
             await using var blocker = await DatabaseBlocker.BlockWritingAsync(databasePath);
 
-            var saving = store.SaveAsync(CreatePersona(), CancellationToken.None);
-            var closing = store.DisposeAsync();
+            var saving = database.Personas.SaveAsync(CreatePersona(), CancellationToken.None);
+            var closing = database.DisposeAsync();
             await UniTask.DelayFrame(WaitingFrames);
             var statusWhileWaiting = closing.Status;
             await blocker.DisposeAsync();
@@ -111,18 +112,18 @@ namespace Hmcs.Memory.Tests.Player
         public async Task SaveAsync_CanceledWhileQueued_SavesNothing()
         {
             var queued = CreatePersona();
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
             await using var blocker = await DatabaseBlocker.BlockWritingAsync(databasePath);
             using var cancellation = new CancellationTokenSource();
 
-            var first = store.SaveAsync(CreatePersona(), CancellationToken.None);
-            var second = store.SaveAsync(queued, cancellation.Token);
+            var first = database.Personas.SaveAsync(CreatePersona(), CancellationToken.None);
+            var second = database.Personas.SaveAsync(queued, cancellation.Token);
             cancellation.Cancel();
             await blocker.DisposeAsync();
             await first;
 
             Assert.That(await second.SuppressCancellationThrow(), Is.True);
-            Assert.That(await store.FindAsync(queued.Id, CancellationToken.None), Is.Null);
+            Assert.That(await database.Personas.FindAsync(queued.Id, CancellationToken.None), Is.Null);
         }
 
         /// <summary>始まったあとに取り消しても、保存は最後まで行われ、成功として終わる。</summary>
@@ -130,11 +131,11 @@ namespace Hmcs.Memory.Tests.Player
         public async Task SaveAsync_CanceledAfterStart_StillSucceeds()
         {
             var persona = CreatePersona();
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
             await using var blocker = await DatabaseBlocker.BlockWritingAsync(databasePath);
             using var cancellation = new CancellationTokenSource();
 
-            var saving = store.SaveAsync(persona, cancellation.Token);
+            var saving = database.Personas.SaveAsync(persona, cancellation.Token);
             await UniTask.DelayFrame(WaitingFrames);
             cancellation.Cancel();
             await blocker.DisposeAsync();
@@ -142,7 +143,7 @@ namespace Hmcs.Memory.Tests.Player
             // NOTE: Test Framework は、取り消しの例外で終わったテストを成功と数えるので、ここで値にして確かめる。
             var wasCanceled = await saving.SuppressCancellationThrow();
             Assert.That(wasCanceled, Is.False);
-            Assert.That(await store.FindAsync(persona.Id, CancellationToken.None), Is.Not.Null);
+            Assert.That(await database.Personas.FindAsync(persona.Id, CancellationToken.None), Is.Not.Null);
         }
 
         static Persona CreatePersona()
@@ -173,9 +174,9 @@ namespace Hmcs.Memory.Tests.Player
             }
         }
 
-        async UniTask<PersonaStore> OpenAsync()
+        async UniTask<MemoryDatabase> OpenAsync()
         {
-            return await PersonaStore.OpenAsync(databasePath, CancellationToken.None);
+            return await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
         }
     }
 }

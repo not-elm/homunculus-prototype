@@ -2,8 +2,7 @@
     "name": "Hmcs.Memory",
     "rootNamespace": "Hmcs",
     "references": [
-        "UniTask",
-        "Gilzoide.SqliteNet"
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

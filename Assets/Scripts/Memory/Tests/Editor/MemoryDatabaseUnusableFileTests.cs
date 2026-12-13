@@ -4,13 +4,14 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Memory.Sqlite;
 using NUnit.Framework;
 using SQLite;
 
 namespace Hmcs.Memory.Tests.Editor
 {
     /// <summary>使えないファイルを開こうとしたとき、エラーになり、ファイルを壊さないことを確かめる。</summary>
-    public sealed class PersonaStoreUnusableFileTests
+    public sealed class MemoryDatabaseUnusableFileTests
     {
         const int PageSize = 4096;
         const byte Garbage = 0xFF;
@@ -84,23 +85,56 @@ namespace Hmcs.Memory.Tests.Editor
         public async Task Reading_BrokenPages_Fails()
         {
             var persona = PersonaSamples.Create();
-            await using (var store = await PersonaStore.OpenAsync(databasePath, CancellationToken.None))
+            await using (var database = await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None))
             {
-                await store.SaveAsync(persona, CancellationToken.None);
+                await database.Personas.SaveAsync(persona, CancellationToken.None);
             }
 
             BreakAllButFirstPage();
 
-            await using var broken = await PersonaStore.OpenAsync(databasePath, CancellationToken.None);
+            await using var broken = await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
             await AsyncAssert.ThrowsAsync<IOException>(
-                async () => await broken.FindAsync(persona.Id, CancellationToken.None));
+                async () => await broken.Personas.FindAsync(persona.Id, CancellationToken.None));
             await AsyncAssert.ThrowsAsync<IOException>(
-                async () => await broken.ListAsync(CancellationToken.None));
+                async () => await broken.Personas.ListAsync(CancellationToken.None));
+        }
+
+        /// <summary>名前が決まりに合わない行は、引数の誤りではなく、読めなかったと分かるエラーになる。</summary>
+        /// <remarks>タブだけの名前は、SQLite の trim が取り除かないので、表の CHECK を通る。</remarks>
+        [Test]
+        public async Task Reading_BlankNameInRow_Fails()
+        {
+            var persona = PersonaSamples.Create();
+            await using var database = await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
+            await database.Personas.SaveAsync(persona, CancellationToken.None);
+            await UniTask.RunOnThreadPool(() => RewriteRow("UPDATE personas SET name = ?", "\t"));
+
+            var findError = await AsyncAssert.ThrowsAsync<IOException>(
+                async () => await database.Personas.FindAsync(persona.Id, CancellationToken.None));
+            var listError = await AsyncAssert.ThrowsAsync<IOException>(
+                async () => await database.Personas.ListAsync(CancellationToken.None));
+
+            Assert.That(findError.InnerException, Is.InstanceOf<ArgumentException>());
+            Assert.That(listError.InnerException, Is.InstanceOf<ArgumentException>());
+        }
+
+        /// <summary>ID の形が崩れた行があると、一覧は、読めなかったと分かるエラーになる。</summary>
+        [Test]
+        public async Task ListAsync_BrokenIdInRow_Fails()
+        {
+            await using var database = await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
+            await database.Personas.SaveAsync(PersonaSamples.Create(), CancellationToken.None);
+            await UniTask.RunOnThreadPool(() => RewriteRow("UPDATE personas SET id = ?", "broken"));
+
+            var error = await AsyncAssert.ThrowsAsync<IOException>(
+                async () => await database.Personas.ListAsync(CancellationToken.None));
+
+            Assert.That(error.InnerException, Is.InstanceOf<FormatException>());
         }
 
         async UniTask CreateDatabaseAsync(int version)
         {
-            await (await PersonaStore.OpenAsync(databasePath, CancellationToken.None)).DisposeAsync();
+            await (await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None)).DisposeAsync();
             await UniTask.RunOnThreadPool(() => WriteVersion(version));
         }
 
@@ -108,6 +142,13 @@ namespace Hmcs.Memory.Tests.Editor
         {
             using var connection = new SQLiteConnection(databasePath);
             connection.Execute($"PRAGMA user_version = {version}");
+        }
+
+        /// <summary>ほかのツールと同じように、別の接続から行を書き換える。</summary>
+        void RewriteRow(string sql, string value)
+        {
+            using var connection = new SQLiteConnection(databasePath);
+            connection.Execute(sql, value);
         }
 
         /// <summary>表の形と版が入った 1 ページ目だけを残し、行の入ったページを壊す。</summary>
@@ -120,7 +161,7 @@ namespace Hmcs.Memory.Tests.Editor
 
         async UniTask OpenAsync()
         {
-            await PersonaStore.OpenAsync(databasePath, CancellationToken.None);
+            await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
         }
 
         void AssertUnchangedAndReleased(byte[] before)

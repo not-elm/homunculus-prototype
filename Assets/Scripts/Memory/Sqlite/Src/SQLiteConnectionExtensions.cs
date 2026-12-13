@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SQLite;
 
-namespace Hmcs.Memory
+namespace Hmcs.Memory.Sqlite
 {
     /// <summary>SQLite のパッケージに足りない操作を補う。</summary>
     internal static class SQLiteConnectionExtensions

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Memory.Sqlite;
 using NUnit.Framework;
 
 namespace Hmcs.Memory.Tests.Editor
@@ -36,7 +37,7 @@ namespace Hmcs.Memory.Tests.Editor
         public async Task OpenAsync_AlreadyCanceled_CreatesNothing()
         {
             await AsyncAssert.ThrowsAsync<OperationCanceledException>(
-                async () => await PersonaStore.OpenAsync(databasePath, Canceled));
+                async () => await MemoryDatabase.OpenAsync(databasePath, Canceled));
 
             Assert.That(File.Exists(databasePath), Is.False);
         }
@@ -45,24 +46,24 @@ namespace Hmcs.Memory.Tests.Editor
         [Test]
         public async Task SaveAsync_AlreadyCanceled_SavesNothing()
         {
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
 
             await AsyncAssert.ThrowsAsync<OperationCanceledException>(
-                () => store.SaveAsync(PersonaSamples.Create(), Canceled));
+                () => database.Personas.SaveAsync(PersonaSamples.Create(), Canceled));
 
-            Assert.That(await store.ListAsync(CancellationToken.None), Is.Empty);
+            Assert.That(await database.Personas.ListAsync(CancellationToken.None), Is.Empty);
         }
 
         /// <summary>取り消し済みなら、読み込みも一覧も、取り消しで終わる。</summary>
         [Test]
         public async Task Reading_AlreadyCanceled_EndsAsCanceled()
         {
-            await using var store = await OpenAsync();
+            await using var database = await OpenAsync();
 
             await AsyncAssert.ThrowsAsync<OperationCanceledException>(
-                async () => await store.FindAsync(Guid.NewGuid(), Canceled));
+                async () => await database.Personas.FindAsync(Guid.NewGuid(), Canceled));
             await AsyncAssert.ThrowsAsync<OperationCanceledException>(
-                async () => await store.ListAsync(Canceled));
+                async () => await database.Personas.ListAsync(Canceled));
         }
 
         /// <summary>取り消しを頼んでいなければ、どの処理も、取り消しとしては終わらない。</summary>
@@ -72,37 +73,39 @@ namespace Hmcs.Memory.Tests.Editor
         {
             var persona = PersonaSamples.Create();
             var none = CancellationToken.None;
-            var (openCanceled, store) = await PersonaStore.OpenAsync(databasePath, none).SuppressCancellationThrow();
+            var (openCanceled, database) = await MemoryDatabase.OpenAsync(databasePath, none).SuppressCancellationThrow();
             Assert.That(openCanceled, Is.False);
 
+            var store = database.Personas;
             Assert.That(await store.SaveAsync(persona, none).SuppressCancellationThrow(), Is.False);
             Assert.That((await store.FindAsync(persona.Id, none).SuppressCancellationThrow()).IsCanceled, Is.False);
             Assert.That((await store.FindAsync(Guid.NewGuid(), none).SuppressCancellationThrow()).IsCanceled, Is.False);
             Assert.That((await store.ListAsync(none).SuppressCancellationThrow()).IsCanceled, Is.False);
-            Assert.That(await store.DisposeAsync().SuppressCancellationThrow(), Is.False);
+            Assert.That(await database.DisposeAsync().SuppressCancellationThrow(), Is.False);
         }
 
         /// <summary>保存の終わりを待たずに閉じても、頼んだ保存はすべて残る。</summary>
         [Test]
         public async Task DisposeAsync_WhileSaving_FinishesEverySave()
         {
-            var store = await OpenAsync();
+            var database = await OpenAsync();
             var saving = UniTask.WhenAll(Enumerable.Range(0, 10).Select(
-                _ => store.SaveAsync(PersonaSamples.Create(), CancellationToken.None)));
+                _ => database.Personas.SaveAsync(PersonaSamples.Create(), CancellationToken.None)));
 
-            await store.DisposeAsync();
+            await database.DisposeAsync();
             await saving;
 
             await using var reopened = await OpenAsync();
-            Assert.That((await reopened.ListAsync(CancellationToken.None)).Count, Is.EqualTo(10));
+            Assert.That((await reopened.Personas.ListAsync(CancellationToken.None)).Count, Is.EqualTo(10));
         }
 
-        /// <summary>閉じたあとの呼び出しは、閉じていると分かるエラーになり、データベースを開き直さない。</summary>
+        /// <summary>閉じる前に受け取った保存先でも、閉じたあとの呼び出しは断り、データベースを開き直さない。</summary>
         [Test]
         public async Task AnyCall_AfterDispose_IsRefused()
         {
-            var store = await OpenAsync();
-            await store.DisposeAsync();
+            var database = await OpenAsync();
+            var store = database.Personas;
+            await database.DisposeAsync();
 
             await AsyncAssert.ThrowsAsync<ObjectDisposedException>(
                 () => store.SaveAsync(PersonaSamples.Create(), CancellationToken.None));
@@ -113,9 +116,9 @@ namespace Hmcs.Memory.Tests.Editor
             Assert.DoesNotThrow(() => File.Move(databasePath, folder.File("moved.db")), "ファイルが開き直されています。");
         }
 
-        async UniTask<PersonaStore> OpenAsync()
+        async UniTask<MemoryDatabase> OpenAsync()
         {
-            return await PersonaStore.OpenAsync(databasePath, CancellationToken.None);
+            return await MemoryDatabase.OpenAsync(databasePath, CancellationToken.None);
         }
     }
 }

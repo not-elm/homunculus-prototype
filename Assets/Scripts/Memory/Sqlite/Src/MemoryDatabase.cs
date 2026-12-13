@@ -5,12 +5,13 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using SQLite;
 
-namespace Hmcs.Memory
+namespace Hmcs.Memory.Sqlite
 {
     /// <summary>
     /// データベースへの接続を 1 本だけ持ち、頼まれた仕事を、頼まれた順に 1 つずつ、メインスレッドの外で行う。
     /// </summary>
-    internal sealed class MemoryDatabase
+    /// <remarks>開いた側が持ち主になり、使い終わったら閉じる。どのメンバーも、メインスレッドから呼ぶ。</remarks>
+    public sealed class MemoryDatabase : IUniTaskAsyncDisposable
     {
         static readonly TimeSpan BusyTimeout = TimeSpan.FromSeconds(5);
 
@@ -24,13 +25,19 @@ namespace Hmcs.Memory
 
         MemoryDatabase()
         {
+            Personas = new SqlitePersonaStore(this);
         }
 
-        /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。</summary>
+        /// <summary>ペルソナの保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
+        public IPersonaStore Personas { get; }
+
+        /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
+        /// <param name="databasePath">データベースのファイルの絶対パス。</param>
         /// <exception cref="ArgumentException">保存先が絶対パスではない。</exception>
+        /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
         /// <exception cref="NotSupportedException">データベースの版が、このアプリの知っている版より新しい。</exception>
         /// <exception cref="IOException">データベースとして開けない。</exception>
-        internal static async UniTask<MemoryDatabase> OpenAsync(string databasePath, CancellationToken cancellationToken)
+        public static async UniTask<MemoryDatabase> OpenAsync(string databasePath, CancellationToken cancellationToken)
         {
             RequireAbsolutePath(databasePath);
 
@@ -50,7 +57,7 @@ namespace Hmcs.Memory
         }
 
         /// <summary>受け付け済みの仕事を終えてから、接続を閉じる。2 回目からは、初めに閉じたときの終わりを待つ。</summary>
-        internal UniTask CloseAsync()
+        public UniTask DisposeAsync()
         {
             closing ??= Enqueue(Disconnect, CancellationToken.None);
             return closing.AsUniTask();
@@ -59,7 +66,18 @@ namespace Hmcs.Memory
         /// <summary>仕事を列の最後に加える。取り消しは始める前にだけ効き、始めた仕事は最後まで行って結果を返す。</summary>
         Task<T> Enqueue<T>(Func<T> work, CancellationToken cancellationToken)
         {
+            RequireMainThread();
+
             return exclusiveTasks.StartNew(() => WrapSqliteError(work), cancellationToken);
+        }
+
+        /// <summary>メインスレッドの外からの呼び出しを断る。</summary>
+        /// <remarks>仕事を列に加えたあとで失敗すると、呼んだ側はエラーを受け取るのに、仕事は行われてしまう。</remarks>
+        static void RequireMainThread()
+        {
+            if (PlayerLoopHelper.IsMainThread) return;
+
+            throw new InvalidOperationException("データベースは、メインスレッドから使ってください。");
         }
 
         static T WrapSqliteError<T>(Func<T> work)
@@ -77,11 +95,12 @@ namespace Hmcs.Memory
         /// <summary>絶対パスではない保存先を断る。</summary>
         /// <remarks>
         /// SQLite は、空の文や「:memory:」を、閉じると消えるデータベースとして開く。
-        /// NUL を含むパスは、<see cref="Path.IsPathRooted(string)"/> が断る。
+        /// NUL を含むパスは、途中までのパスと取り違える。<see cref="Path.IsPathFullyQualified(string)"/> は
+        /// NUL を断らないので、別に確かめる。
         /// </remarks>
         static void RequireAbsolutePath(string databasePath)
         {
-            if (Path.IsPathRooted(databasePath)) return;
+            if (Path.IsPathFullyQualified(databasePath) && !databasePath.Contains('\0')) return;
 
             throw new ArgumentException("保存先は、ファイルの絶対パスで指定してください。", nameof(databasePath));
         }
