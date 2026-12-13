@@ -1,0 +1,17 @@
+{
+    "name": "Hmcs.Llm.OpenAI",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Llm",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
