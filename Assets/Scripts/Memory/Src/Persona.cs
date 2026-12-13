@@ -22,14 +22,14 @@ namespace Hmcs.Memory
             string currentGoal)
         {
             Id = RequireId(id, nameof(id));
-            Name = RequireFilled(name, nameof(name));
+            Name = StorableText.RequireFilled(name, nameof(name));
             Age = RequireAge(age, nameof(age));
             Gender = RequireDefined(gender, nameof(gender));
-            FirstPerson = RequireFilled(firstPerson, nameof(firstPerson));
-            InnateTraits = RequireText(innateTraits, nameof(innateTraits));
-            CurrentTraits = RequireText(currentTraits, nameof(currentTraits));
-            Lifestyle = RequireText(lifestyle, nameof(lifestyle));
-            CurrentGoal = RequireText(currentGoal, nameof(currentGoal));
+            FirstPerson = StorableText.RequireFilled(firstPerson, nameof(firstPerson));
+            InnateTraits = StorableText.Require(innateTraits, nameof(innateTraits));
+            CurrentTraits = StorableText.Require(currentTraits, nameof(currentTraits));
+            Lifestyle = StorableText.Require(lifestyle, nameof(lifestyle));
+            CurrentGoal = StorableText.Require(currentGoal, nameof(currentGoal));
         }
 
         /// <summary>ほかのペルソナと重ならない ID。</summary>
@@ -64,13 +64,6 @@ namespace Hmcs.Memory
             return value != Guid.Empty ? value : throw new ArgumentException("ID が空です。", paramName);
         }
 
-        static string RequireFilled(string value, string paramName)
-        {
-            return !string.IsNullOrWhiteSpace(value)
-                ? RequireText(value, paramName)
-                : throw new ArgumentException("空にはできません。", paramName);
-        }
-
         static int? RequireAge(int? value, string paramName)
         {
             return !(value < 0)
@@ -83,30 +76,6 @@ namespace Hmcs.Memory
             return Enum.IsDefined(typeof(PersonaGender), value)
                 ? value
                 : throw new ArgumentOutOfRangeException(paramName, value, "決まっている性別ではありません。");
-        }
-
-        static string RequireText(string value, string paramName)
-        {
-            if (value == null) throw new ArgumentNullException(paramName);
-            if (!CanBeStored(value)) throw new ArgumentException("保存できない文字を含んでいます。", paramName);
-
-            return value;
-        }
-
-        /// <summary>保存したときに、一部が消えたり、別の文字に変わったりしない文かを調べる。</summary>
-        /// <remarks>NUL は、そこから後ろが消えることがある。片方だけのサロゲート（壊れた絵文字など）は、別の文字に変わる。</remarks>
-        static bool CanBeStored(string value)
-        {
-            for (var i = 0; i < value.Length; i++)
-            {
-                if (value[i] == '\0') return false;
-                if (!char.IsSurrogate(value[i])) continue;
-                if (!char.IsSurrogatePair(value, i)) return false;
-
-                i++;
-            }
-
-            return true;
         }
     }
 }

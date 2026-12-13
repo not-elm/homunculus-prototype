@@ -21,6 +21,15 @@ CREATE TABLE personas (
   current_goal   TEXT    NOT NULL
 ) STRICT";
 
+        const string CreatePlanEntries = @"
+CREATE TABLE plan_entries (
+  persona_id TEXT NOT NULL,
+  plan_date  TEXT NOT NULL,
+  start      TEXT NOT NULL,
+  activity   TEXT NOT NULL CHECK (trim(activity) <> ''),
+  PRIMARY KEY (persona_id, plan_date, start)
+) STRICT, WITHOUT ROWID";
+
         /// <summary>版ごとの移行。n 番目の要素は、版 n を n + 1 にする SQL である。</summary>
         /// <remarks>
         /// 配布したあとの要素は変えず、末尾に足す。
@@ -29,6 +38,7 @@ CREATE TABLE personas (
         static readonly string[][] Migrations =
         {
             new[] { CreatePersonas },
+            new[] { CreatePlanEntries },
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

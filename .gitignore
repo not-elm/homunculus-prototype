@@ -15,6 +15,7 @@
 #
 .idea/
 .serena/
+.env
 
 .utmp/
 /[Ll]ibrary/

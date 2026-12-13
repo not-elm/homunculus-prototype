@@ -26,10 +26,14 @@ namespace Hmcs.Memory.Sqlite
         MemoryDatabase()
         {
             Personas = new SqlitePersonaStore(this);
+            DailyPlans = new SqliteDailyPlanStore(this);
         }
 
         /// <summary>ペルソナの保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
         public IPersonaStore Personas { get; }
+
+        /// <summary>計画の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
+        public IDailyPlanStore DailyPlans { get; }
 
         /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
         /// <param name="databasePath">データベースのファイルの絶対パス。</param>
