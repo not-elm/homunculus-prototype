@@ -24,18 +24,15 @@ namespace Hmcs.Conversation
         /// <param name="persona">返事をするペルソナ。</param>
         /// <param name="plan">今日の計画。なければ null。</param>
         /// <param name="recent">これまでのやり取り。古い順に並べ、最後を、今の利用者の発言にする。</param>
-        internal static LanguageModelRequest CreateRequest(Persona persona, DailyPlan plan, IReadOnlyList<ChatUtterance> recent)
+        internal static LanguageModelRequest CreateRequest(Persona persona, DailyPlan plan,
+            IReadOnlyList<ChatUtterance> recent)
         {
-            var current = recent[recent.Count - 1];
-            var previous = recent.Count > 1 ? recent[recent.Count - 2] : null;
-            var instructions = string.Join("\n\n", new[]
-            {
-                Rules,
-                "# 人物\n" + PromptText.Describe(persona),
+            var current = recent[-1];
+            var previous = recent.Count > 1 ? recent[-2] : null;
+            var instructions = string.Join("\n\n", Rules, "# 人物\n" + PromptText.Describe(persona),
                 "# 今\n" + ToMomentText(current.Time),
                 "# 前の発言\n" + (previous == null ? "なし。これが初めての会話である。" : ToMomentText(previous.Time)),
-                "# 今日の計画\n" + Describe(plan)
-            });
+                "# 今日の計画\n" + Describe(plan));
             return new LanguageModelRequest(instructions, recent.Select(ToMessage).ToArray());
         }
 
@@ -50,7 +47,8 @@ namespace Hmcs.Conversation
         {
             if (plan == null) return "なし";
 
-            var entries = plan.Entries.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}");
+            var entries = plan.Entries.Select(entry =>
+                $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}");
             return $"{PromptText.ToDateText(plan.Date)}の予定。このとおりに過ごしたとは限らない。\n{PromptText.ToList(entries)}";
         }
 
