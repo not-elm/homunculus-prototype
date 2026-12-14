@@ -17,6 +17,7 @@ namespace Hmcs.App
                 vrmMetaInformationCallback: (thumbnail, vrm10Meta, vrm0Meta) =>
                     Debug.Log(vrm10Meta != null ? vrm10Meta.Name : vrm0Meta?.title)
             );
+            ConnectMenu(instance);
         }
     }
 }

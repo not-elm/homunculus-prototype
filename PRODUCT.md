@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit の初期設定だけが入っている。
+Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit で作る。今あるのは、キャラクターの右クリックで開くメニューだけである。
 
 ## Users
 
@@ -63,7 +63,8 @@ VRM キャラクターが生成 AI で自律して 1 日を過ごし、利用者
 - `Assets/Scripts/App/Src/EntryPoint.cs`: VRM を 1 体読み込む。読み込むファイルは開発機の絶対パスで、アプリに同梱する素材ではない。
 - 前作の仕様と実装: 隣のリポジトリ `desktop-homunculus2`（仕様書は `docs/spec/src/`）。参考にはするが、この製品の仕様ではない。
 - 拡張の読み込みの試作: 隣のフォルダー `hmcs-mod-spike`。Windows で、DLL とアセットの組を読めることを確かめた。macOS では確かめていない。
-- UI の実装、ロゴ、アプリのアイコン、スクリーンショット、利用者の声、利用実績はまだない。あるように書かない。
+- UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）だけである。項目は「アプリを終了」の 1 つ。
+- ロゴ、アプリのアイコン、スクリーンショット、利用者の声、利用実績はまだない。あるように書かない。
 
 ## Product Principles
 

@@ -8,11 +8,13 @@
         "UniGLTF.Utils",
         "Hmcs.Actions",
         "Hmcs.Actions.Host",
+        "Hmcs.Characters",
         "Hmcs.Living",
         "Hmcs.Llm",
         "Hmcs.Llm.OpenAI",
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
+        "Hmcs.Menu",
         "Hmcs.Planning"
     ],
     "includePlatforms": [],

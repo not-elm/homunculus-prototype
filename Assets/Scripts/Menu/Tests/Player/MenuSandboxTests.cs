@@ -1,0 +1,41 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine.TestTools;
+
+namespace Hmcs.Menu.Tests.Player
+{
+    /// <summary>メニューの場を使うテストの元。テストごとに場を作り、必ず片付ける。</summary>
+    /// <remarks>
+    /// 準備が失敗したテストでは、<see cref="TearDownAttribute"/> のメソッドは呼ばれない。そのときに残った場は、次の場を作るときか、
+    /// 最後の <see cref="OneTimeTearDownAttribute"/> で片付ける。
+    /// </remarks>
+    public abstract class MenuSandboxTests
+    {
+        /// <summary>このテストの場。</summary>
+        private protected MenuSandbox Sandbox { get; private set; }
+
+        /// <summary>場を作り、画面ができるのを待って、入力をテスト用に差し替える。</summary>
+        [UnitySetUp]
+        public IEnumerator CreateSandbox()
+        {
+            Sandbox = new MenuSandbox();
+            yield return MenuSandbox.WaitFrames();
+            Sandbox.ReplaceInput();
+            yield return MenuSandbox.WaitFrames();
+        }
+
+        /// <summary>場を片付ける。</summary>
+        [TearDown]
+        public void DisposeSandbox()
+        {
+            MenuSandbox.DisposeCurrent();
+        }
+
+        /// <summary>準備が失敗して残った場を片付ける。</summary>
+        [OneTimeTearDown]
+        public void DisposeLeftSandbox()
+        {
+            MenuSandbox.DisposeCurrent();
+        }
+    }
+}

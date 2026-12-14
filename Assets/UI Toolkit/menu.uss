@@ -1,0 +1,42 @@
+.menu-backdrop {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.menu-backdrop--open {
+    display: flex;
+}
+
+.menu {
+    position: absolute;
+    min-width: 160px;
+    padding: 4px;
+    border-radius: 8px;
+    background-color: rgba(28, 30, 34, 0.92);
+}
+
+.menu > .menu-item {
+    min-height: 32px;
+    margin: 0;
+    padding: 0 12px;
+    border-width: 0;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0);
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    -unity-text-align: middle-left;
+}
+
+.menu > .menu-item:hover:enabled,
+.menu > .menu-item:focus:enabled {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgb(255, 255, 255);
+}
+
+.menu > .menu-item:active:enabled {
+    background-color: rgba(255, 255, 255, 0.1);
+}
