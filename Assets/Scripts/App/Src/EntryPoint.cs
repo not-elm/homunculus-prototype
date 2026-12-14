@@ -1,14 +1,16 @@
 ﻿using UnityEngine;
 using UniVRM10;
 
-namespace App
+namespace Hmcs.App
 {
-    public class EntryPoint : MonoBehaviour
+    public partial class EntryPoint : MonoBehaviour
     {
         [SerializeField] private string vrmPath;
 
         private async void Start()
         {
+            LiveAsync(destroyCancellationToken).Forget();
+
             var instance = await Vrm10.LoadPathAsync(
                 vrmPath,
                 ct: destroyCancellationToken,

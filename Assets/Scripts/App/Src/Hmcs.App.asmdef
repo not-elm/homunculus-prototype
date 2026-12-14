@@ -1,11 +1,19 @@
 {
     "name": "Hmcs.App",
-    "rootNamespace": "",
+    "rootNamespace": "Hmcs",
     "references": [
         "VRM10",
         "UniTask",
         "UniGLTF",
-        "UniGLTF.Utils"
+        "UniGLTF.Utils",
+        "Hmcs.Actions",
+        "Hmcs.Actions.Host",
+        "Hmcs.Living",
+        "Hmcs.Llm",
+        "Hmcs.Llm.OpenAI",
+        "Hmcs.Memory",
+        "Hmcs.Memory.Sqlite",
+        "Hmcs.Planning"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

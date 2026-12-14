@@ -148,6 +148,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 39c7e28223ba4fc3bdecafce20a45349, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hmcs.App::App.EntryPoint
+  builtInActions:
+  - {fileID: 11400000, guid: a1fad491bd2aa9644b023a2c8963f335, type: 2}
+  - {fileID: 11400000, guid: 00af0325cfbac014c8f836c8e8a421e3, type: 2}
+  - {fileID: 11400000, guid: 60f9b217a74a68541ba7ae4444c44054, type: 2}
   vrmPath: C:\Users\elmpr\Downloads\MANUKA_ver1.02\MANUKA_ver1.02\VRM\MANUKA.vrm
 --- !u!4 &249127590
 Transform:

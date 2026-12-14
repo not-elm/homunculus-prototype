@@ -1,0 +1,21 @@
+{
+    "name": "Hmcs.Living",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Memory",
+        "Hmcs.Llm",
+        "Hmcs.Actions",
+        "Hmcs.Actions.Host",
+        "Hmcs.Planning",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

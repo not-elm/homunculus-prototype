@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74eee6f440d6ed44f9511644eb363c1b, type: 3}
+  m_Name: idle
+  m_EditorClassIdentifier: Hmcs.Actions.BuiltIn::Hmcs.Actions.BuiltIn.PassTimeAction
+  id: idle
+  description: "\u4F55\u3082\u305B\u305A\u306B\u3001\u307C\u3093\u3084\u308A\u904E\u3054\u3059\u3002"

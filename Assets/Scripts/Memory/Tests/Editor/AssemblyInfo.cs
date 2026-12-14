@@ -2,4 +2,5 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Hmcs.Actions.Tests.Editor")]
 [assembly: InternalsVisibleTo("Hmcs.Conversation.Tests.Editor")]
+[assembly: InternalsVisibleTo("Hmcs.Living.Tests.Editor")]
 [assembly: InternalsVisibleTo("Hmcs.Planning.Tests.Editor")]

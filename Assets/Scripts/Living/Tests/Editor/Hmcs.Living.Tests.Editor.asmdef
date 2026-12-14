@@ -1,0 +1,36 @@
+{
+    "name": "Hmcs.Living.Tests.Editor",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Living",
+        "Hmcs.Actions",
+        "Hmcs.Actions.Host",
+        "Hmcs.Actions.Tests.Editor",
+        "Hmcs.Planning",
+        "Hmcs.Planning.Tests.Editor",
+        "Hmcs.Memory",
+        "Hmcs.Memory.Sqlite",
+        "Hmcs.Memory.Tests.Editor",
+        "Hmcs.Llm",
+        "UniTask",
+        "Gilzoide.SqliteNet",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
