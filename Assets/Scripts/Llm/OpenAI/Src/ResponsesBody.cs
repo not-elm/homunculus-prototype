@@ -8,6 +8,8 @@ namespace Hmcs.Llm.OpenAI
     internal static class ResponsesBody
     {
         /// <summary>頼みを、OpenAI に送る形にする。</summary>
+        /// <param name="modelName">OpenAI のモデルの名前。</param>
+        /// <param name="request">送る頼み。</param>
         /// <param name="format">JSON の答えの形。文章を頼むときは null。</param>
         /// <exception cref="ArgumentException">形が JSON として読めない。</exception>
         internal static JObject Create(string modelName, LanguageModelRequest request, JsonAnswerFormat format)

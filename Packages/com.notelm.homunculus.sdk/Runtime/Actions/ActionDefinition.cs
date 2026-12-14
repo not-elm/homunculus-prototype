@@ -29,6 +29,7 @@ namespace Hmcs.Actions
         /// 持ち時間が来たときも、取り消しとして伝わる。
         /// </remarks>
         /// <param name="context">アプリが渡すもの。この実行の間だけ使う。</param>
+        /// <param name="cancellationToken">取り消しの合図。持ち時間が来たときにも、取り消される。</param>
         public abstract UniTask RunAsync(IActionContext context, CancellationToken cancellationToken);
     }
 }

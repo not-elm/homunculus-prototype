@@ -11,7 +11,9 @@ namespace Hmcs.Planning
     internal static class DecompositionAnswer
     {
         /// <summary>答えの中の使える行動だけで、範囲の始まりから終わりまで、隙間のない並びを作る。</summary>
+        /// <param name="answer">AI の答え。</param>
         /// <param name="date">計画の日付。</param>
+        /// <param name="range">分ける予定と、分ける時刻の範囲。</param>
         /// <param name="actions">AI に渡した行動。</param>
         /// <exception cref="LlmException">使える行動が 1 つもない。</exception>
         internal static ActionSchedule ToSchedule(
@@ -25,6 +27,9 @@ namespace Hmcs.Planning
         }
 
         /// <summary>使える行動だけを、答えの順に読む。</summary>
+        /// <param name="json">AI の答えの文。</param>
+        /// <param name="date">計画の日付。</param>
+        /// <param name="actions">AI に渡した行動。</param>
         static IEnumerable<Draft> ReadDrafts(string json, DateTime date, IReadOnlyList<ActionDefinition> actions)
         {
             var items = PlanJson.ReadObject(json)?["steps"] as JArray ?? new JArray();
@@ -32,6 +37,9 @@ namespace Hmcs.Planning
         }
 
         /// <summary>行動を 1 つ読む。使えなければ null。</summary>
+        /// <param name="item">行動 1 つ分の JSON。</param>
+        /// <param name="date">計画の日付。</param>
+        /// <param name="actions">AI に渡した行動。</param>
         static Draft ReadDraft(JObject item, DateTime date, IReadOnlyList<ActionDefinition> actions)
         {
             var action = Find(actions, PlanJson.ReadCleanText(item["action_id"]));
@@ -42,6 +50,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>識別子が、大文字と小文字まで同じ行動を探す。なければ null。</summary>
+        /// <param name="actions">AI に渡した行動。</param>
+        /// <param name="id">探す識別子。読めなかったなら null。</param>
         static ActionDefinition Find(IReadOnlyList<ActionDefinition> actions, string id)
         {
             return id == null ? null : actions.FirstOrDefault(action => string.Equals(action.Id, id, StringComparison.Ordinal));
@@ -52,6 +62,8 @@ namespace Hmcs.Planning
         /// 行動は次の行動まで続くので、範囲の始まりより前の行動は、最後の 1 つだけがまだ続いている。
         /// 始まる時刻を範囲の始まりにそろえ、同じ時刻の行動のうち最後のものを残すと、その 1 つが残る。
         /// </remarks>
+        /// <param name="start">範囲の始まり。</param>
+        /// <param name="drafts">使える行動。答えの順に並べる。</param>
         static Draft[] FillFrom(DateTime start, IEnumerable<Draft> drafts)
         {
             var filled = drafts
@@ -65,6 +77,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>1 つ 1 つを、次の行動が始まるまで続くようにする。最後は、範囲の終わりまで続く。</summary>
+        /// <param name="drafts">つなぐ行動。始まる時刻の早い順に並べる。</param>
+        /// <param name="end">範囲の終わり。</param>
         static ActionStep[] Join(IReadOnlyList<Draft> drafts, DateTime end)
         {
             return drafts
@@ -84,6 +98,9 @@ namespace Hmcs.Planning
             readonly string detail;
 
             /// <summary>始まる時刻、行動、することの文から作る。</summary>
+            /// <param name="start">始まる時刻。</param>
+            /// <param name="action">使う行動。</param>
+            /// <param name="detail">することの文。</param>
             internal Draft(DateTime start, ActionDefinition action, string detail)
             {
                 Start = start;
@@ -95,12 +112,14 @@ namespace Hmcs.Planning
             internal DateTime Start { get; }
 
             /// <summary>始まる時刻だけを変えたものを返す。</summary>
+            /// <param name="start">新しい、始まる時刻。</param>
             internal Draft StartingAt(DateTime start)
             {
                 return new Draft(start, action, detail);
             }
 
             /// <summary>終わる時刻を決めて、並びに入れる行動にする。</summary>
+            /// <param name="end">終わる時刻。</param>
             internal ActionStep Until(DateTime end)
             {
                 return new ActionStep(action, Start, end, detail);

@@ -26,6 +26,7 @@ namespace Hmcs.Memory.Sqlite
         public string Text { get; set; }
 
         /// <summary>話し手を、表に入れる文字列にする。</summary>
+        /// <param name="speaker">文字列にする話し手。</param>
         internal static string ToText(ChatSpeaker speaker)
         {
             return speaker switch
@@ -37,12 +38,14 @@ namespace Hmcs.Memory.Sqlite
         }
 
         /// <summary>時刻を、表に入れる文字列にする。</summary>
+        /// <param name="time">文字列にする時刻。</param>
         internal static string ToTimeText(DateTime time)
         {
             return time.ToString(TimeFormat, CultureInfo.InvariantCulture);
         }
 
         /// <summary>この行を発言にする。</summary>
+        /// <param name="personaId">やり取りをしているキャラクターの ID。</param>
         /// <exception cref="IOException">値が発言の決まりに合わない。ほかのツールで書き換えられたときに起きる。</exception>
         internal ChatUtterance ToUtterance(Guid personaId)
         {

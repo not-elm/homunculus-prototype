@@ -8,6 +8,7 @@ namespace Hmcs.Memory.Tests.Editor
     internal static class AsyncAssert
     {
         /// <summary>処理が <typeparamref name="T"/> で終わることを確かめ、その例外を返す。</summary>
+        /// <param name="action">例外で終わるはずの処理。</param>
         internal static async UniTask<T> ThrowsAsync<T>(Func<UniTask> action) where T : Exception
         {
             try

@@ -35,6 +35,7 @@ namespace Hmcs.Actions.Host
 
         /// <summary>行動を登録し、一覧の最後に足す。</summary>
         /// <remarks>同じ識別子は、先に登録したものが残る。組み込みの行動を先に登録すれば、あとの登録で置き換えられない。</remarks>
+        /// <param name="action">登録する行動。</param>
         /// <exception cref="ArgumentNullException">行動がない。または、アセットが破棄されている。</exception>
         /// <exception cref="ArgumentException">識別子か説明が決まりに合わない。または、同じ識別子の行動が登録されている。</exception>
         public void Register(ActionDefinition action)
@@ -51,6 +52,8 @@ namespace Hmcs.Actions.Host
         }
 
         /// <summary>識別子で行動を探す。</summary>
+        /// <param name="id">探す識別子。</param>
+        /// <param name="action">見つかった行動。見つからなければ null。</param>
         /// <returns>見つかれば true。登録のない識別子と null は false で、エラーにしない。</returns>
         public bool TryFind(string id, out ActionDefinition action)
         {

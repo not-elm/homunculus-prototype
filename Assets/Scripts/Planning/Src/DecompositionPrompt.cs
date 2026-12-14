@@ -47,6 +47,9 @@ namespace Hmcs.Planning
         internal static JsonAnswerFormat AnswerFormat => new JsonAnswerFormat("action_steps", Schema);
 
         /// <summary>分ける材料をまとめて、頼みを作る。</summary>
+        /// <param name="persona">予定を持つペルソナ。</param>
+        /// <param name="plan">分ける予定を含む、今日の計画。</param>
+        /// <param name="range">分ける予定と、分ける時刻の範囲。</param>
         /// <param name="actions">使える行動。この順に並べて渡す。</param>
         internal static LanguageModelRequest CreateRequest(
             Persona persona, DailyPlan plan, DecompositionRange range, IReadOnlyList<ActionDefinition> actions)

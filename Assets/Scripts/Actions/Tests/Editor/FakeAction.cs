@@ -26,6 +26,8 @@ namespace Hmcs.Actions.Tests.Editor
         internal bool StopRequested => stop.IsCancellationRequested;
 
         /// <summary>識別子と説明を入れた行動を作る。使い終わったら、作った側が破棄する。</summary>
+        /// <param name="id">行動の識別子。</param>
+        /// <param name="description">行動の説明。</param>
         internal static FakeAction Create(string id, string description)
         {
             var action = CreateInstance<FakeAction>();
@@ -51,6 +53,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>次のフレームで、例外を投げて終わる。</summary>
+        /// <param name="error">投げる例外。</param>
         internal void Fail(Exception error)
         {
             ending = () => throw error;
@@ -63,6 +66,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>始まってすぐ、待つ前に例外を投げる。</summary>
+        /// <param name="error">投げる例外。</param>
         internal void ThrowAtStart(Exception error)
         {
             startError = error;
@@ -120,6 +124,8 @@ namespace Hmcs.Actions.Tests.Editor
             [SerializeField] string description;
 
             /// <summary>入れる値から作る。</summary>
+            /// <param name="id">行動の識別子。</param>
+            /// <param name="description">行動の説明。</param>
             internal Values(string id, string description)
             {
                 this.id = id;

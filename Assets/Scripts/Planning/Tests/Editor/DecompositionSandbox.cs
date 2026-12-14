@@ -50,6 +50,8 @@ namespace Hmcs.Planning.Tests.Editor
         internal IReadOnlyList<ActionDefinition> Actions { get; }
 
         /// <summary>行動を作る。片付けは <see cref="Dispose"/> が行う。</summary>
+        /// <param name="id">行動の識別子。</param>
+        /// <param name="description">行動の説明。</param>
         internal FakeAction CreateAction(string id, string description)
         {
             var action = FakeAction.Create(id, description);
@@ -58,6 +60,11 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>今の予定を分けるよう頼む。渡さなかったものは、用意してあるものを使う。</summary>
+        /// <param name="now">今の時刻。</param>
+        /// <param name="plan">今の時刻を含む計画。</param>
+        /// <param name="actions">使える行動。</param>
+        /// <param name="persona">予定を持つペルソナ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal UniTask<ActionSchedule> AskAsync(
             DateTime now,
             DailyPlan plan = null,
@@ -69,6 +76,7 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>比べやすいように、並びを、始まり、終わり、行動の識別子、することの組にする。</summary>
+        /// <param name="schedule">組にする行動の並び。</param>
         internal static (DateTime Start, DateTime End, string ActionId, string Detail)[] ToTuples(ActionSchedule schedule)
         {
             return schedule.Steps.Select(step => (step.Start, step.End, step.Action.Id, step.Detail)).ToArray();

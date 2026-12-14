@@ -52,6 +52,8 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>性別は、4 つとも違う言葉で渡す。</summary>
+        /// <param name="gender">ペルソナの性別。</param>
+        /// <param name="expected">AI に渡すはずの言葉。</param>
         [TestCase(PersonaGender.Male, "性別: 男性")]
         [TestCase(PersonaGender.Female, "性別: 女性")]
         [TestCase(PersonaGender.Neither, "性別: どちらでもない")]

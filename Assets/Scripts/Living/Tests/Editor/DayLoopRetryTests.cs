@@ -63,6 +63,8 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>接続先が待つ時間を知らせたら、それより短くは待たない。知らせが短ければ、決めた間のままにする。</summary>
+        /// <param name="toldSeconds">接続先が知らせる、待つ秒数。</param>
+        /// <param name="expectedSeconds">実際に待つはずの秒数。</param>
         [TestCase(300, 300)]
         [TestCase(5, 30)]
         public async Task RunAsync_ServiceTellsHowLongToWait_WaitsAtLeastThat(int toldSeconds, int expectedSeconds)
@@ -129,6 +131,7 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>頼み直しの知らせを、指定した数だけ待ち、それぞれの待つ秒数を返す。最後の知らせのあとは、時計を進めない。</summary>
+        /// <param name="count">待つ知らせの数。</param>
         async Task<int[]> CollectWaitsAsync(int count)
         {
             var waits = new List<int>();

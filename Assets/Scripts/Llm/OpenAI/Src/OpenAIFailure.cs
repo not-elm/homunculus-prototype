@@ -27,6 +27,7 @@ namespace Hmcs.Llm.OpenAI
         };
 
         /// <summary>成功ではない状態コードの応答から作る。</summary>
+        /// <param name="response">成功ではない状態コードの応答。</param>
         /// <param name="body">応答の本文。JSON でなければ、状態コードだけで決める。</param>
         internal static LlmException FromStatus(HttpResponseMessage response, string body)
         {
@@ -40,6 +41,8 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>答えの途中で届いた、誤りの知らせから作る。</summary>
+        /// <param name="error">知らせの中の、誤りの中身。なければ null。</param>
+        /// <param name="usage">使った量。分からなければ null。</param>
         internal static LlmException FromEvent(JObject error, TokenUsage usage)
         {
             var kind = IsBilling(error) ? LlmFailureKind.NeedsUserAction : KindOfCode(OpenAIJson.Text(error?["code"]));
@@ -47,6 +50,7 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>接続先が決めた名前を、エラーの文に入れてよければ返す。</summary>
+        /// <param name="token">名前が入っているはずの値。なければ null。</param>
         /// <returns>名前。文章が紛れているおそれがあれば null。</returns>
         internal static string SafeName(JToken token)
         {

@@ -31,13 +31,16 @@ namespace Hmcs.Llm.OpenAI
         readonly TimeSpan silenceLimit;
 
         /// <summary>API キーを確かめて、接続を作る。まだ何も送らない。</summary>
+        /// <param name="apiKey">OpenAI の API キー。</param>
         /// <exception cref="ArgumentException">API キーが空か、使えない文字を含んでいる。</exception>
         public OpenAIConnection(string apiKey) : this(apiKey, ServiceAddress, DefaultSilenceLimit)
         {
         }
 
         /// <summary>接続先と、何も届かないまま待つ時間の上限を変えて、接続を作る。テストで使う。</summary>
+        /// <param name="apiKey">API キー。</param>
         /// <param name="address">接続先の URL。「/」で終える。</param>
+        /// <param name="silenceLimit">何も届かないまま待つ時間の上限。</param>
         internal OpenAIConnection(string apiKey, Uri address, TimeSpan silenceLimit)
         {
             client = CreateClient(RequireUsableKey(apiKey, nameof(apiKey)));
@@ -72,6 +75,7 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>頼みを 1 つ始める。頼める状態でなければ、ここで断る。</summary>
+        /// <param name="cancellationToken">呼ぶ側の取り消しの合図。</param>
         internal RequestLifetime Begin(CancellationToken cancellationToken)
         {
             if (!PlayerLoopHelper.IsMainThread)
@@ -86,8 +90,10 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>メインスレッドの外で、頼みを送り、応答を読む。</summary>
+        /// <param name="path">送り先のパス。接続先の URL からの相対パスで渡す。</param>
         /// <param name="createBody">送る JSON を作る処理。</param>
         /// <param name="read">応答を読む処理。受け取った応答を外へ持ち出さない。</param>
+        /// <param name="lifetime">この頼みを、いつ止めるかを受け持つもの。</param>
         internal Task<T> PostAsync<T>(
             string path,
             Func<JObject> createBody,
@@ -126,6 +132,8 @@ namespace Hmcs.Llm.OpenAI
 
         /// <summary>見える ASCII 文字だけの API キーかを確かめる。</summary>
         /// <remarks><see cref="HttpClient"/> は、改行や日本語を含むキーも、断らずにそのまま送ってしまう。</remarks>
+        /// <param name="apiKey">確かめる API キー。</param>
+        /// <param name="paramName">例外に入れる、引数の名前。</param>
         static string RequireUsableKey(string apiKey, string paramName)
         {
             return apiKey != null && Regex.IsMatch(apiKey, ApiKeyPattern)

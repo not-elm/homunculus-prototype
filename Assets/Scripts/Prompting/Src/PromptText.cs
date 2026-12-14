@@ -12,6 +12,7 @@ namespace Hmcs.Prompting
         const string Weekdays = "日月火水木金土";
 
         /// <summary>ペルソナの 8 つの項目を、1 行ずつの文にする。</summary>
+        /// <param name="persona">文にするペルソナ。</param>
         public static string Describe(Persona persona)
         {
             return string.Join("\n", new[]
@@ -28,18 +29,22 @@ namespace Hmcs.Prompting
         }
 
         /// <summary>項目を、1 行ずつの箇条書きにする。</summary>
+        /// <param name="items">箇条書きにする項目。</param>
         public static string ToList(IEnumerable<string> items)
         {
             return string.Join("\n", items.Select(item => "- " + item));
         }
 
         /// <summary>日付と曜日を文にする。PC の言語の設定で、暦や曜日の書き方が変わらないようにする。</summary>
+        /// <param name="date">文にする日付。</param>
         public static string ToDateText(DateTime date)
         {
             return date.ToString("yyyy年M月d日", CultureInfo.InvariantCulture) + $"（{Weekdays[(int)date.DayOfWeek]}曜日）";
         }
 
         /// <summary>時刻を文にする。計画の日付の次の日なら、そう分かるように書く。</summary>
+        /// <param name="time">文にする時刻。</param>
+        /// <param name="planDate">計画の日付。</param>
         public static string ToClockText(DateTime time, DateTime planDate)
         {
             var clock = time.ToString("HH:mm", CultureInfo.InvariantCulture);

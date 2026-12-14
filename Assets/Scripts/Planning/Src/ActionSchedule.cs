@@ -8,6 +8,10 @@ namespace Hmcs.Planning
     public sealed class ActionSchedule
     {
         /// <summary>分けた予定、範囲、並びから作る。</summary>
+        /// <param name="entry">分けた予定。</param>
+        /// <param name="start">分けた範囲の始まり。</param>
+        /// <param name="end">分けた範囲の終わり。</param>
+        /// <param name="steps">行動の並び。始まる時刻の早い順に、範囲の始まりから終わりまで、隙間なく並べる。</param>
         internal ActionSchedule(PlanEntry entry, DateTime start, DateTime end, IReadOnlyList<ActionStep> steps)
         {
             Entry = entry;

@@ -28,6 +28,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>することが空か空白だけなら断る。</summary>
+        /// <param name="activity">空か空白だけの、することの文。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase("　\n")]

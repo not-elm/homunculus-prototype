@@ -9,6 +9,7 @@ namespace Hmcs.Llm.Tests.Player
     internal static class AsyncAssert
     {
         /// <summary>処理が <typeparamref name="T"/> で終わることを確かめ、その例外を返す。</summary>
+        /// <param name="action">例外で終わるはずの処理。</param>
         internal static async UniTask<T> ThrowsAsync<T>(Func<UniTask> action) where T : Exception
         {
             try
@@ -24,6 +25,8 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>決めた時間のうちに終わることを確かめる。</summary>
+        /// <param name="task">終わるのを待つ処理。</param>
+        /// <param name="limit">待つ時間の上限。</param>
         internal static async UniTask CompletesWithinAsync(Task task, TimeSpan limit)
         {
             var first = await Task.WhenAny(task, Task.Delay(limit));

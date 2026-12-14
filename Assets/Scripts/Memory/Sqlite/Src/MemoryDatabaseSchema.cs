@@ -56,6 +56,7 @@ CREATE TABLE chat_utterances (
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>
         /// <remarks>途中で失敗したときは、呼ぶ側が接続を閉じる。閉じると、SQLite が移行の前の状態に戻す。</remarks>
+        /// <param name="connection">移行するデータベースへの接続。</param>
         /// <exception cref="NotSupportedException">データベースの版が、このアプリの知っている版より新しい。</exception>
         /// <exception cref="IOException">データベースの版の番号が正しくない。</exception>
         internal static void Apply(SQLiteConnection connection)
@@ -69,6 +70,7 @@ CREATE TABLE chat_utterances (
 
         /// <summary>足りない移行を順に行う。書き込みを占有してから呼ぶ。</summary>
         /// <remarks>占有を待つ間に、ほかの接続が移行を終えていることがあるので、版を読み直す。</remarks>
+        /// <param name="connection">移行するデータベースへの接続。</param>
         static void Migrate(SQLiteConnection connection)
         {
             for (var version = ReadVersion(connection); version < Migrations.Length; version++)

@@ -22,6 +22,8 @@ namespace Hmcs.Planning
         readonly Dictionary<Guid, SemaphoreSlim> turns = new Dictionary<Guid, SemaphoreSlim>();
 
         /// <summary>計画を頼む AI と、計画の保存先から作る。どちらも閉じない。</summary>
+        /// <param name="languageModel">計画を頼む AI。</param>
+        /// <param name="plans">計画の保存先。</param>
         public DailyPlanner(ILanguageModel languageModel, IDailyPlanStore plans)
         {
             this.languageModel = languageModel;
@@ -33,8 +35,10 @@ namespace Hmcs.Planning
         /// メインスレッドから呼ぶ。同じペルソナの前の頼みが終わっていなければ、終わるのを待つ。
         /// 取り消しは、保存を始める前にだけ効く。
         /// </remarks>
+        /// <param name="persona">計画を立てるペルソナ。</param>
         /// <param name="abilities">キャラクターにできること。1 つ以上を、1 つずつ文で書く。予定は、これだけで組み立てるように頼む。</param>
         /// <param name="now">今の時刻。PC の現地の時刻で渡す。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <exception cref="ArgumentException">引数が決まりに合わない。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
         /// <exception cref="LlmException">AI に計画を作ってもらえない。計画は保存されない。</exception>

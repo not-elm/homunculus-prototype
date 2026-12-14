@@ -61,6 +61,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>始める前から持ち時間が過ぎていたら、行動を始めずに、「持ち時間が来た」になる。</summary>
+        /// <param name="minuteNow">頼むときの時刻の分。持ち時間の終わりは 30 分である。</param>
         [TestCase(30)]
         [TestCase(31)]
         public async Task RunAsync_TimeLimitAlreadyPassed_DoesNotStart(int minuteNow)

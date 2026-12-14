@@ -6,7 +6,15 @@ namespace Hmcs.Memory
     public sealed class Persona
     {
         /// <summary>値を確かめて、ペルソナを作る。</summary>
+        /// <param name="id">ほかのペルソナと重ならない ID。</param>
+        /// <param name="name">名前。空や空白だけにはできない。</param>
         /// <param name="age">年齢。不詳なら null。</param>
+        /// <param name="gender">性別。</param>
+        /// <param name="firstPerson">一人称。空や空白だけにはできない。</param>
+        /// <param name="innateTraits">先天的な特徴。空でもよい。</param>
+        /// <param name="currentTraits">現在の特徴。空でもよい。</param>
+        /// <param name="lifestyle">ライフスタイル。空でもよい。</param>
+        /// <param name="currentGoal">現在の目標。空でもよい。</param>
         /// <exception cref="ArgumentException">
         ///     値が決まりに合わない。<see cref="ArgumentException.ParamName" /> が、合わない項目を示す。
         /// </exception>

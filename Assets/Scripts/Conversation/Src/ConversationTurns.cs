@@ -16,6 +16,8 @@ namespace Hmcs.Conversation
         readonly Dictionary<Guid, UniTaskCompletionSource> lastEnds = new Dictionary<Guid, UniTaskCompletionSource>();
 
         /// <summary>列の最後に並び、前の発言が終わるのを待つ。返したものを閉じると、次の発言が進む。</summary>
+        /// <param name="personaId">発言が向けられたペルソナの ID。列は、ペルソナごとに分かれている。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <exception cref="OperationCanceledException">待っている間に取り消された。順番は、前の発言が終わってから次へ渡る。</exception>
         internal async UniTask<IDisposable> WaitAsync(Guid personaId, CancellationToken cancellationToken)
         {
@@ -39,6 +41,8 @@ namespace Hmcs.Conversation
 
         /// <summary>取り消された発言の順番を、前の発言が終わってから、次の発言に渡す。</summary>
         /// <remarks>すぐに渡すと、後ろの発言が、まだ終わっていない前の発言を追い越す。</remarks>
+        /// <param name="previousEnd">前の発言の、終わりの合図。</param>
+        /// <param name="end">取り消された発言の、終わりの合図。</param>
         static async UniTaskVoid PassOnAfterAsync(UniTaskCompletionSource previousEnd, UniTaskCompletionSource end)
         {
             await previousEnd.Task;
@@ -51,6 +55,7 @@ namespace Hmcs.Conversation
             readonly UniTaskCompletionSource end;
 
             /// <summary>終わりの合図から作る。</summary>
+            /// <param name="end">この発言の、終わりの合図。</param>
             internal Turn(UniTaskCompletionSource end)
             {
                 this.end = end;

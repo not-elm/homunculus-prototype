@@ -12,6 +12,8 @@ namespace Hmcs.Memory.Tests.Editor
         static DateTime Date => new DateTime(2026, 12, 13);
 
         /// <summary>午前 4 時より前は前の日に、午前 4 時からはその日に入る。</summary>
+        /// <param name="localTime">調べる時刻。</param>
+        /// <param name="expected">その時刻が入るはずの日付。</param>
         [TestCase("2026-12-14T03:59:59", "2026-12-13")]
         [TestCase("2026-12-14T04:00:00", "2026-12-14")]
         [TestCase("2026-12-14T23:59:59", "2026-12-14")]

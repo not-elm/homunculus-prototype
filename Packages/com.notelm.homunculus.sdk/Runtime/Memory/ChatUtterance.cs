@@ -7,6 +7,8 @@ namespace Hmcs.Memory
     {
         /// <summary>値を確かめて、発言を作る。</summary>
         /// <param name="personaId">やり取りをしているキャラクターの ID。</param>
+        /// <param name="speaker">話し手。</param>
+        /// <param name="text">発言の文。空や空白だけにはできない。</param>
         /// <param name="time">発言の時刻。PC の現地の時刻で渡す。秒より細かい部分は切り捨てる。</param>
         /// <exception cref="ArgumentException">
         /// 値が決まりに合わない。<see cref="ArgumentException.ParamName"/> が、合わない項目を示す。

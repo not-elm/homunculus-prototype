@@ -11,6 +11,7 @@ namespace Hmcs.Memory.Tests.Editor
         static DateTime Morning => new DateTime(2026, 12, 13, 10, 0, 5);
 
         /// <summary>渡した 4 つの項目を、そのまま持つ。</summary>
+        /// <param name="speaker">話し手。</param>
         [TestCase(ChatSpeaker.User)]
         [TestCase(ChatSpeaker.Character)]
         public void Constructor_Values_AreKept(ChatSpeaker speaker)
@@ -44,6 +45,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>文が空か空白だけなら断る。</summary>
+        /// <param name="text">空か空白だけの文。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase("　\n")]
@@ -64,6 +66,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>話し手が、決まった 2 つのどちらでもなければ断る。</summary>
+        /// <param name="speaker">決まっていない話し手の番号。</param>
         [TestCase(-1)]
         [TestCase(2)]
         public void Constructor_UndefinedSpeaker_IsRejected(int speaker)

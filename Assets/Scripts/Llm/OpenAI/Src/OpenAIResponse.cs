@@ -28,6 +28,9 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>頼みを送り、応答の本文が読めるようになるまで待つ。</summary>
+        /// <param name="client">頼みを送るのに使うもの。</param>
+        /// <param name="request">送る頼み。</param>
+        /// <param name="lifetime">この頼みを、いつ止めるかを受け持つもの。</param>
         /// <exception cref="LlmException">接続先が誤りを返した。</exception>
         internal static async Task<OpenAIResponse> ReceiveAsync(
             HttpClient client,

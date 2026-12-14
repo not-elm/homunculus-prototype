@@ -55,6 +55,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>使えない文字のある識別子と、記号で始まる識別子は断る。</summary>
+        /// <param name="id">決まりに合わない識別子。</param>
         [TestCase("Stretch")]
         [TestCase("stretch now")]
         [TestCase("ストレッチ")]
@@ -81,6 +82,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>説明が空か空白だけの行動は断り、一覧を変えない。</summary>
+        /// <param name="description">空か空白だけの説明。</param>
         [TestCase("")]
         [TestCase("   ")]
         [TestCase("\n\t")]

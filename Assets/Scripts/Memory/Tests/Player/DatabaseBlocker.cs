@@ -14,12 +14,14 @@ namespace Hmcs.Memory.Tests.Player
         }
 
         /// <summary>ほかの接続が書き込めないようにする。読み込みはできる。</summary>
+        /// <param name="databasePath">使えなくするデータベースの、ファイルのパス。</param>
         internal static UniTask<DatabaseBlocker> BlockWritingAsync(string databasePath)
         {
             return UniTask.RunOnThreadPool(() => Begin(databasePath, "BEGIN IMMEDIATE"));
         }
 
         /// <summary>ほかの接続が、書き込みも読み込みもできないようにする。</summary>
+        /// <param name="databasePath">使えなくするデータベースの、ファイルのパス。</param>
         internal static UniTask<DatabaseBlocker> BlockEverythingAsync(string databasePath)
         {
             return UniTask.RunOnThreadPool(() => Begin(databasePath, "BEGIN EXCLUSIVE"));

@@ -30,7 +30,9 @@ namespace Hmcs.Actions.Host
         /// 行動の例外は投げずに、<see cref="ActionOutcome.Failed"/> の結果に入れて返す。
         /// 頼んだ側が取り消したときも、行動が終わるのを待ってから終わる。
         /// </remarks>
+        /// <param name="action">実行する行動。</param>
         /// <param name="endsAt">持ち時間の終わり。PC の現地の時刻で渡す。</param>
+        /// <param name="cancellationToken">頼んだ側の取り消しの合図。行動にも伝わる。</param>
         /// <exception cref="ArgumentException">行動がない。または、持ち時間の終わりが協定世界時である。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。または、ほかの行動を実行している。</exception>
         public async UniTask<ActionResult> RunAsync(
@@ -105,6 +107,9 @@ namespace Hmcs.Actions.Host
         }
 
         /// <summary>行動が終わるまで、フレームごとに待つ。持ち時間が来たら、行動に止まるよう伝える。</summary>
+        /// <param name="run">終わるのを待つ実行。</param>
+        /// <param name="endsAt">持ち時間の終わり。</param>
+        /// <param name="stop">行動に止まるよう伝えるときに、取り消すもの。</param>
         /// <returns>持ち時間が来て止めたなら true。</returns>
         async UniTask<bool> WaitForEndAsync(ActionRun run, DateTime endsAt, CancellationTokenSource stop)
         {
@@ -133,6 +138,7 @@ namespace Hmcs.Actions.Host
             internal Exception Error { get; private set; }
 
             /// <summary>行動が終わったことを記す。</summary>
+            /// <param name="error">行動が投げた例外。投げずに終わったなら null。</param>
             internal void End(Exception error)
             {
                 Error = error;

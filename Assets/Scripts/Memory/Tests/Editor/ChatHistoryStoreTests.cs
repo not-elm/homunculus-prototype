@@ -109,6 +109,8 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>話し手や時刻が読めない発言があると、飛ばさずに、読めなかったと分かるエラーになる。</summary>
+        /// <param name="column">書き換える列の名前。</param>
+        /// <param name="value">発言として読めない値。</param>
         [TestCase("speaker", "robot")]
         [TestCase("time", "昼ごろ")]
         [TestCase("time", "2026-12-13T09:00")]
@@ -122,6 +124,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>読む数が 1 より小さい頼みは断る。</summary>
+        /// <param name="count">1 より小さい、読む数。</param>
         [TestCase(0)]
         [TestCase(-1)]
         public async Task ReadLatestAsync_CountLessThanOne_IsRejected(int count)
@@ -204,6 +207,8 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>ほかのツールと同じように、別の接続から、表の値の決まりを外して SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。値を入れる所は「?」にする。</param>
+        /// <param name="arguments">「?」に入れる値。</param>
         UniTask ExecuteIgnoringChecksAsync(string sql, params object[] arguments)
         {
             return UniTask.RunOnThreadPool(() =>

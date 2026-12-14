@@ -56,6 +56,7 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>1 本の接続で届く頼みに、接続が切れるまで順に答える。</summary>
+        /// <param name="client">頼みが届く接続。</param>
         async Task ServeAsync(TcpClient client)
         {
             try

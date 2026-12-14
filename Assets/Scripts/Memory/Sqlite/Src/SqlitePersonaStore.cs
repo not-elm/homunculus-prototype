@@ -29,6 +29,7 @@ ON CONFLICT (id) DO UPDATE SET
         readonly MemoryDatabase database;
 
         /// <summary>開いているデータベースの中の表を使う。閉じるのは、データベースの持ち主である。</summary>
+        /// <param name="database">使うデータベース。</param>
         internal SqlitePersonaStore(MemoryDatabase database)
         {
             this.database = database;

@@ -16,6 +16,9 @@ namespace Hmcs.Llm
     public interface ILanguageModel
     {
         /// <summary>決まった形の JSON の答えを頼む。</summary>
+        /// <param name="request">モデルへの頼み。</param>
+        /// <param name="format">求める答えの形。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <returns>最後まで届いた答え。</returns>
         /// <exception cref="ArgumentException">頼みか形が null である。または、形が JSON として読めない。</exception>
         /// <exception cref="LlmException">答えを受け取れない。または、答えが JSON として読めない。</exception>
@@ -26,10 +29,12 @@ namespace Hmcs.Llm
             CancellationToken cancellationToken);
 
         /// <summary>文章の答えを頼み、届いたところから受け取る。</summary>
+        /// <param name="request">モデルへの頼み。</param>
         /// <param name="onText">
         /// 届いた部分を、届いた順に受け取る。メインスレッドで呼ばれるので、時間のかかることをしない。
         /// ここで投げた例外は、頼んだ側にそのまま届き、続きは受け取らない。
         /// </param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <returns>最後まで届いた答え。渡した部分を順につないだものと同じになる。</returns>
         /// <exception cref="ArgumentNullException">引数が null である。</exception>
         /// <exception cref="LlmException">答えを最後まで受け取れない。それまでに渡した部分は、取り消されない。</exception>

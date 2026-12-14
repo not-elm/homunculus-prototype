@@ -53,6 +53,7 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>識別子は、大文字と小文字、前後の空白まで同じものだけを使う。</summary>
+        /// <param name="answeredId">AI が答える、登録された行動とは少し違う識別子。</param>
         [TestCase("Stretch")]
         [TestCase("STRETCH")]
         [TestCase(" stretch")]
@@ -109,6 +110,7 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>使える行動が 1 つもない答えは、使えない答えだったと分かる失敗にする。使った量も知らせる。</summary>
+        /// <param name="answer">使える行動のない答えの文。</param>
         [TestCase(@"{""steps"":[]}")]
         [TestCase(@"{""steps"":[{""start_time"":""10:00"",""action_id"":""ひみつ"",""detail"":""ひみつ""}]}")]
         [TestCase(@"{""steps"":[{""start_time"":""12:00"",""action_id"":""read"",""detail"":""ひみつ""}]}")]

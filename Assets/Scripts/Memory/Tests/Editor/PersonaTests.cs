@@ -31,6 +31,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>名前が空か空白だけなら断る。</summary>
+        /// <param name="name">空か空白だけの名前。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase(" ")]
@@ -41,6 +42,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>一人称が空か空白だけなら断る。</summary>
+        /// <param name="firstPerson">空か空白だけの一人称。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase(" ")]

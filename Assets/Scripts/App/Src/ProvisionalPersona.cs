@@ -10,6 +10,8 @@ namespace Hmcs.App
     internal static class ProvisionalPersona
     {
         /// <summary>保存されている最初のペルソナを返す。1 人もいなければ、仮のペルソナを保存して返す。</summary>
+        /// <param name="personas">ペルソナの保存先。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal static async UniTask<Persona> FindOrSaveAsync(IPersonaStore personas, CancellationToken cancellationToken)
         {
             var saved = await personas.ListAsync(cancellationToken);

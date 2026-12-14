@@ -12,6 +12,7 @@ namespace Hmcs.Memory
         static readonly TimeSpan DayStart = TimeSpan.FromHours(4);
 
         /// <summary>値を確かめて、計画を作る。</summary>
+        /// <param name="personaId">計画を立てたペルソナの ID。</param>
         /// <param name="date">1 日が始まる日の日付。時刻は含めない。</param>
         /// <param name="entries">予定。1 つ以上を、始まる時刻の早い順に並べる。</param>
         /// <exception cref="ArgumentException">

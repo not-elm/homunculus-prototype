@@ -24,6 +24,7 @@ namespace Hmcs.Actions.Host
         public Exception Error { get; }
 
         /// <summary>行動が例外で終わったときの結果を作る。</summary>
+        /// <param name="error">行動が投げた例外。</param>
         internal static ActionResult Failed(Exception error)
         {
             return new ActionResult(ActionOutcome.Failed, error);

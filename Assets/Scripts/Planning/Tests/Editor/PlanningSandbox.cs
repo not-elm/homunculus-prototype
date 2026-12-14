@@ -42,6 +42,10 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>今日の計画を頼む。</summary>
+        /// <param name="now">今の時刻。</param>
+        /// <param name="persona">計画を立てるペルソナ。渡さなければ、用意してあるペルソナにする。</param>
+        /// <param name="abilities">キャラクターにできること。渡さなければ、本を読むことと眠ることにする。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal UniTask<DailyPlan> AskAsync(
             DateTime now, Persona persona = null, string[] abilities = null, CancellationToken cancellationToken = default)
         {
@@ -63,6 +67,8 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。値を入れる所は「?」にする。</param>
+        /// <param name="arguments">「?」に入れる値。</param>
         internal UniTask ExecuteAsync(string sql, params object[] arguments)
         {
             return UniTask.RunOnThreadPool(() =>

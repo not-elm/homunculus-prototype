@@ -6,6 +6,8 @@ namespace Hmcs.Llm
     public sealed class ChatMessage
     {
         /// <summary>話し手と文から、発言を作る。</summary>
+        /// <param name="role">話し手。</param>
+        /// <param name="text">発言の文。</param>
         /// <exception cref="ArgumentException">話し手が決まったものではないか、文が null である。</exception>
         public ChatMessage(ChatRole role, string text)
         {

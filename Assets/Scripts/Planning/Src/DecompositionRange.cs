@@ -24,6 +24,8 @@ namespace Hmcs.Planning
         internal DateTime End { get; }
 
         /// <summary>今の時刻を含む予定を探し、今の時刻から、その予定が終わるまでを範囲にする。</summary>
+        /// <param name="plan">予定を探す計画。</param>
+        /// <param name="now">今の時刻。秒以下は切り捨てる。</param>
         /// <returns>今の時刻が、計画の最初の予定より前か、計画の終わり以後なら null。</returns>
         internal static DecompositionRange Find(DailyPlan plan, DateTime now)
         {

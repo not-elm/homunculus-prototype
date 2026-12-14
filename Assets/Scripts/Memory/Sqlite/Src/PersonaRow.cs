@@ -51,6 +51,7 @@ namespace Hmcs.Memory.Sqlite
         public string CurrentGoal { get; set; }
 
         /// <summary>ペルソナを、<see cref="Columns"/> の順に並べた値にする。</summary>
+        /// <param name="persona">値にするペルソナ。</param>
         internal static object[] ToValues(Persona persona)
         {
             return new object[]
@@ -68,6 +69,7 @@ namespace Hmcs.Memory.Sqlite
         }
 
         /// <summary>ID を、表に入れる文字列にする。</summary>
+        /// <param name="id">文字列にする ID。</param>
         internal static string ToText(Guid id)
         {
             return id.ToString("D");
@@ -103,6 +105,7 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>性別を、表に入れる語にする。</summary>
         /// <remarks>enum の名前は使わない。コードで名前を変えただけで、保存済みのデータが読めなくなるためである。</remarks>
+        /// <param name="gender">語にする性別。</param>
         static string ToText(PersonaGender gender)
         {
             return gender switch

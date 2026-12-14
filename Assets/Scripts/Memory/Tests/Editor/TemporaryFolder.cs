@@ -16,6 +16,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>このフォルダの中のファイルのパスを返す。ファイルは作らない。</summary>
+        /// <param name="fileName">ファイルの名前。</param>
         internal string File(string fileName)
         {
             return Path.Combine(path, fileName);

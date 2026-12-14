@@ -21,6 +21,7 @@ LIMIT ?";
         readonly MemoryDatabase database;
 
         /// <summary>開いているデータベースの中の表を使う。閉じるのは、データベースの持ち主である。</summary>
+        /// <param name="database">使うデータベース。</param>
         internal SqliteChatHistoryStore(MemoryDatabase database)
         {
             this.database = database;
@@ -55,6 +56,9 @@ LIMIT ?";
         }
 
         /// <summary>新しいほうから読んだ行を、古い順に並べ直して、発言にする。</summary>
+        /// <param name="connection">読むのに使う接続。</param>
+        /// <param name="personaId">発言を読むキャラクターの ID。</param>
+        /// <param name="count">読む数。</param>
         static IReadOnlyList<ChatUtterance> ReadLatest(SQLiteConnection connection, Guid personaId, int count)
         {
             var rows = connection.QueryToEnd<ChatUtteranceRow>(SelectLatest, PersonaRow.ToText(personaId), count);

@@ -36,6 +36,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>登録のない識別子は、エラーにならず、見つからないと分かる。</summary>
+        /// <param name="id">登録のない識別子。</param>
         [TestCase("read")]
         [TestCase("STRETCH")]
         [TestCase("")]
@@ -69,6 +70,7 @@ namespace Hmcs.Actions.Tests.Editor
         }
 
         /// <summary>決まりに合う識別子は、記号や数字を含んでいても登録できる。</summary>
+        /// <param name="id">決まりに合う識別子。</param>
         [TestCase("a.b_c-1")]
         [TestCase("7")]
         [TestCase("a")]

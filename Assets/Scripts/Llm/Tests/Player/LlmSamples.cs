@@ -20,6 +20,7 @@ namespace Hmcs.Llm.Tests.Player
         }");
 
         /// <summary>偽の接続先につなぐ。</summary>
+        /// <param name="server">つなぐ、偽の接続先。</param>
         /// <param name="silenceLimit">何も届かないまま待つ時間の上限。決めなければ、テストの中では超えない長さにする。</param>
         internal static OpenAIConnection Connect(FakeServer server, TimeSpan? silenceLimit = null)
         {
@@ -27,6 +28,7 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>利用者の発言が 1 つだけの頼みを作る。</summary>
+        /// <param name="text">利用者の発言の文。</param>
         internal static LanguageModelRequest Request(string text = "こんにちは")
         {
             return new LanguageModelRequest("短く答える", new[] { new ChatMessage(ChatRole.User, text) });

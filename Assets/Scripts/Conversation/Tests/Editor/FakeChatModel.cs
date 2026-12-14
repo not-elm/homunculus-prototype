@@ -20,18 +20,23 @@ namespace Hmcs.Conversation.Tests.Editor
         internal IReadOnlyList<FakeChatCall> Calls => calls;
 
         /// <summary>次の頼みに、渡した部分を順に届けて、つないだものを全文として答えるようにする。</summary>
+        /// <param name="pieces">届ける部分。</param>
         internal void Reply(params string[] pieces)
         {
             ReplyWithUsage(null, pieces);
         }
 
         /// <summary>次の頼みに、渡した部分を順に届けて、使った量と一緒に答えるようにする。</summary>
+        /// <param name="usage">使った量。知らせないなら null。</param>
+        /// <param name="pieces">届ける部分。</param>
         internal void ReplyWithUsage(TokenUsage usage, params string[] pieces)
         {
             replies.Enqueue((onText, _) => UniTask.FromResult(Deliver(onText, pieces, usage)));
         }
 
         /// <summary>次の頼みに、渡した部分を順に届けたあとで、失敗するようにする。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        /// <param name="pieces">失敗の前に届ける部分。</param>
         internal void FailAfter(Exception error, params string[] pieces)
         {
             replies.Enqueue((onText, _) =>
@@ -50,6 +55,7 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>受けた頼みが、指定した数になるまで待つ。</summary>
+        /// <param name="count">待つ頼みの数。</param>
         internal UniTask WaitForCallsAsync(int count)
         {
             return UniTask.WaitUntil(() => calls.Count >= count).Timeout(CallTimeout);

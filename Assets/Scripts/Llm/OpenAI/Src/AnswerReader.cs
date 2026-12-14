@@ -18,6 +18,7 @@ namespace Hmcs.Llm.OpenAI
         bool isRefused;
 
         /// <summary>読む応答と、届いた部分を受け取る処理を決める。</summary>
+        /// <param name="response">読む応答。</param>
         /// <param name="onText">答えの一部が届くたびに、読んでいるスレッドで呼ばれる。要らなければ null。</param>
         internal AnswerReader(OpenAIResponse response, Action<string> onText)
         {
@@ -52,6 +53,7 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>知らせを 1 つ扱う。</summary>
+        /// <param name="data">知らせの中身。JSON のオブジェクトとして読めなかったなら null。</param>
         /// <returns>答えが終わったら、その答え。まだ続くなら null。</returns>
         LanguageModelAnswer Handle(JObject data)
         {
@@ -95,6 +97,7 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>終わりの知らせなら、答えにする。うまくいかなかった終わりなら、例外にする。</summary>
+        /// <param name="data">知らせの中身。</param>
         /// <returns>答え。終わりの知らせでなければ null。</returns>
         LanguageModelAnswer ReadEnd(JObject data)
         {

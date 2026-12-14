@@ -20,6 +20,7 @@ namespace Hmcs.Planning
         /// 日付の形をした文も、文のまま残す。既定の読み方だと、日付に変えられて、元の文に戻らない。
         /// 読めなかった理由の例外には、答えの一部が入るので、外へ出さない。
         /// </remarks>
+        /// <param name="json">読む JSON の文。</param>
         internal static JObject ReadObject(string json)
         {
             try
@@ -35,7 +36,9 @@ namespace Hmcs.Planning
         }
 
         /// <summary>時と分だけの時刻を読み、計画の日付か、その次の日の日付を付ける。</summary>
+        /// <param name="token">時刻が入っているはずの値。なければ null。</param>
         /// <param name="date">計画の日付。</param>
+        /// <param name="time">日付を付けた時刻。読めなかったときは使わない。</param>
         /// <returns>24 時間表記の時と分として読めたら true。</returns>
         internal static bool TryReadTime(JToken token, DateTime date, out DateTime time)
         {
@@ -46,6 +49,7 @@ namespace Hmcs.Planning
         }
 
         /// <summary>文を読む。文でないか、壊れた文字を含んでいれば null。</summary>
+        /// <param name="token">文が入っているはずの値。なければ null。</param>
         internal static string ReadCleanText(JToken token)
         {
             var text = ReadText(token);
@@ -58,6 +62,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>時と分だけの時刻に、計画の日付か、その次の日の日付を付ける。</summary>
+        /// <param name="date">計画の日付。</param>
+        /// <param name="timeOfDay">時と分だけの時刻。</param>
         static DateTime ToDateTime(DateTime date, TimeSpan timeOfDay)
         {
             var time = date + timeOfDay;

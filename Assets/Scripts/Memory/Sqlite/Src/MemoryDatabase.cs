@@ -41,6 +41,7 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
         /// <param name="databasePath">データベースのファイルの絶対パス。</param>
+        /// <param name="cancellationToken">取り消しの合図。開き始める前にだけ効く。</param>
         /// <exception cref="ArgumentException">保存先が絶対パスではない。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
         /// <exception cref="NotSupportedException">データベースの版が、このアプリの知っている版より新しい。</exception>
@@ -55,6 +56,8 @@ namespace Hmcs.Memory.Sqlite
         }
 
         /// <summary>仕事を 1 つ行い、その結果を返す。仕事は同期で書き、渡された接続を外へ持ち出さない。</summary>
+        /// <param name="work">行う仕事。接続を受け取り、メインスレッドの外で呼ばれる。</param>
+        /// <param name="cancellationToken">取り消しの合図。仕事を始める前にだけ効く。</param>
         /// <exception cref="IOException">データベースを使えない。</exception>
         /// <exception cref="ObjectDisposedException">すでに閉じ始めている。</exception>
         internal UniTask<T> RunAsync<T>(Func<SQLiteConnection, T> work, CancellationToken cancellationToken)
@@ -72,6 +75,8 @@ namespace Hmcs.Memory.Sqlite
         }
 
         /// <summary>仕事を列の最後に加える。取り消しは始める前にだけ効き、始めた仕事は最後まで行って結果を返す。</summary>
+        /// <param name="work">行う仕事。メインスレッドの外で呼ばれる。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         Task<T> Enqueue<T>(Func<T> work, CancellationToken cancellationToken)
         {
             RequireMainThread();
@@ -106,6 +111,7 @@ namespace Hmcs.Memory.Sqlite
         /// NUL を含むパスは、途中までのパスと取り違える。<see cref="Path.IsPathFullyQualified(string)"/> は
         /// NUL を断らないので、別に確かめる。
         /// </remarks>
+        /// <param name="databasePath">確かめる保存先。</param>
         static void RequireAbsolutePath(string databasePath)
         {
             if (Path.IsPathFullyQualified(databasePath) && !databasePath.Contains('\0')) return;

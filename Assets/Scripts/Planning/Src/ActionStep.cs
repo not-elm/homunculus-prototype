@@ -7,6 +7,10 @@ namespace Hmcs.Planning
     public sealed class ActionStep
     {
         /// <summary>行動、時刻、することの文から作る。</summary>
+        /// <param name="action">使う行動。</param>
+        /// <param name="start">始まる時刻。PC の現地の時刻で渡す。</param>
+        /// <param name="end">終わる時刻。PC の現地の時刻で渡す。</param>
+        /// <param name="detail">この行動で、具体的にすることの文。</param>
         internal ActionStep(ActionDefinition action, DateTime start, DateTime end, string detail)
         {
             Action = action;

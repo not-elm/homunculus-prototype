@@ -153,6 +153,7 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>番号を文にした発言を保存する。奇数は利用者、偶数はキャラクターの発言にする。</summary>
+        /// <param name="number">発言の番号。</param>
         UniTask AppendNumberedAsync(int number)
         {
             var speaker = number % 2 == 1 ? ChatSpeaker.User : ChatSpeaker.Character;

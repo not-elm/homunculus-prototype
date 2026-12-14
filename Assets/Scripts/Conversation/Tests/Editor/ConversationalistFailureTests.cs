@@ -139,6 +139,8 @@ BEGIN SELECT RAISE(ABORT, 'refused'); END";
         }
 
         /// <summary>保存されている発言を読めなければ、AI に頼まずに、読めなかったと知らせる。</summary>
+        /// <param name="column">書き換える列の名前。</param>
+        /// <param name="value">発言として読めない値。</param>
         [TestCase("speaker", "robot")]
         [TestCase("time", "昼ごろ")]
         public async Task ReplyAsync_StoredUtteranceUnreadable_FailsWithoutCallingModel(string column, string value)
@@ -183,6 +185,7 @@ BEGIN SELECT RAISE(ABORT, 'refused'); END";
         }
 
         /// <summary>文が空か空白だけの発言は断る。</summary>
+        /// <param name="text">空か空白だけの文。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase("　\n")]

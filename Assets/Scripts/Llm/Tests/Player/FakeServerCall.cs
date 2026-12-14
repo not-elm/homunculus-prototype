@@ -45,6 +45,7 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>次の頼みを 1 つ受け取る。</summary>
+        /// <param name="client">頼みが届く接続。</param>
         /// <returns>届いた頼み。その前に接続が切れたら null。</returns>
         internal static async Task<FakeServerCall> ReceiveAsync(TcpClient client)
         {
@@ -61,6 +62,8 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>ヘッダーと本文が最後まで届いていれば、頼みとして読む。</summary>
+        /// <param name="client">頼みが届いた接続。</param>
+        /// <param name="received">これまでに届いた中身。</param>
         static FakeServerCall TryParse(TcpClient client, byte[] received)
         {
             var all = HeadEncoding.GetString(received);
@@ -77,6 +80,8 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>まとめて答える。</summary>
+        /// <param name="status">状態コード。</param>
+        /// <param name="body">答えの本文。</param>
         /// <param name="extraHeaders">加えるヘッダー。1 行ごとに改行（CRLF）で終える。</param>
         internal Task SendAsync(int status, string body, string extraHeaders = "")
         {
@@ -86,6 +91,7 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>まだ続きがあることにして、本文の途中までを送る。</summary>
+        /// <param name="part">送る、本文の途中まで。</param>
         internal Task SendPartAsync(string part)
         {
             const int missing = 100;
@@ -94,6 +100,8 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>文章を 1 つ送るたびに待ちながら、終わりの知らせまで送る。</summary>
+        /// <param name="texts">順に送る文章。</param>
+        /// <param name="waitAsync">1 つ送るたびに待つ処理。</param>
         internal async Task SendTextsAsync(IEnumerable<string> texts, Func<Task> waitAsync)
         {
             await StartEventsAsync();
@@ -121,6 +129,8 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>JSON かどうかを確かめずに、知らせを 1 つ送る。</summary>
+        /// <param name="data">知らせの中身。</param>
+        /// <param name="eventLine">中身の前に入れる、知らせの名前の行。改行で終える。なければ空にする。</param>
         internal Task SendRawEventAsync(string data, string eventLine = "")
         {
             var text = $"{eventLine}data: {data}\n\n";
@@ -134,6 +144,7 @@ namespace Hmcs.Llm.Tests.Player
         }
 
         /// <summary>渡された知らせを続けて送り、答えを終える。</summary>
+        /// <param name="events">送る知らせ。<see cref="FakeEvents"/> で作る。</param>
         internal async Task SendEventsAsync(params string[] events)
         {
             await StartEventsAsync().ConfigureAwait(false);

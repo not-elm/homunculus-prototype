@@ -42,6 +42,7 @@ namespace Hmcs.App
 #endif
 
         /// <summary>前後の空白と引用符を取る。何も残らなければ null。</summary>
+        /// <param name="value">読んだままの値。見つからなかったなら null。</param>
         static string Clean(string value)
         {
             var cleaned = value?.Trim().Trim('"', '\'').Trim();

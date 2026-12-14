@@ -47,6 +47,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>絵文字、改行、引用符は、変わらずに戻る。</summary>
+        /// <param name="currentGoal">現在の目標に入れて保存する文。</param>
         [TestCase("星座を覚える🌟\n絵を描く👩‍🎨")]
         [TestCase("1 行目\r\n2 行目\n")]
         [TestCase("It's \"quoted\"; DROP TABLE personas; --")]
@@ -68,6 +69,7 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>性別は、4 つとも同じ値で戻る。</summary>
+        /// <param name="gender">保存する性別。</param>
         [TestCase(PersonaGender.Male)]
         [TestCase(PersonaGender.Female)]
         [TestCase(PersonaGender.Neither)]

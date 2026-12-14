@@ -29,18 +29,21 @@ namespace Hmcs.Memory.Sqlite
         public string Activity { get; set; }
 
         /// <summary>日付を、表に入れる文字列にする。文字の順番が、日付の順番と同じになる。</summary>
+        /// <param name="date">文字列にする日付。</param>
         internal static string ToDateText(DateTime date)
         {
             return date.ToString(DateFormat, CultureInfo.InvariantCulture);
         }
 
         /// <summary>始まる時刻を、表に入れる文字列にする。文字の順番が、時刻の順番と同じになる。</summary>
+        /// <param name="start">文字列にする時刻。</param>
         internal static string ToStartText(DateTime start)
         {
             return start.ToString(StartFormat, CultureInfo.InvariantCulture);
         }
 
         /// <summary>1 つの計画のすべての行を、計画にする。</summary>
+        /// <param name="personaId">計画を立てたペルソナの ID。</param>
         /// <param name="rows">1 行以上を、始まる時刻の順に並べる。</param>
         /// <exception cref="IOException">値が計画の決まりに合わない。ほかのツールで書き換えられたときに起きる。</exception>
         internal static DailyPlan ToPlan(Guid personaId, IReadOnlyList<PlanEntryRow> rows)

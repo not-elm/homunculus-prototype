@@ -22,6 +22,8 @@ namespace Hmcs.Conversation
         readonly ConversationTurns turns = new ConversationTurns();
 
         /// <summary>返事を頼む AI、発言の保存先、時計から作る。AI も保存先も閉じない。</summary>
+        /// <param name="languageModel">返事を頼む AI。</param>
+        /// <param name="history">発言の保存先。</param>
         /// <param name="clock">PC の現地の時刻を返す。発言を保存するたびに呼ぶ。</param>
         public Conversationalist(ILanguageModel languageModel, IChatHistoryStore history, Func<DateTime> clock)
         {
@@ -36,11 +38,13 @@ namespace Hmcs.Conversation
         /// 失敗するか、利用者の発言を保存したあとに取り消されると、利用者の発言は残り、返事は保存されない。
         /// それまでに <paramref name="onText"/> に渡した部分は取り消せないので、画面に出した分は、呼ぶ側が消す。
         /// </remarks>
+        /// <param name="persona">返事をするペルソナ。</param>
         /// <param name="text">利用者の発言の文。</param>
         /// <param name="plan">ペルソナの今日の計画。なければ null。</param>
         /// <param name="onText">
         /// 返事の届いた部分を、届いた順に受け取る。メインスレッドで呼ばれる。ここで投げた例外は、頼んだ側にそのまま届く。
         /// </param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <returns>保存した返事。文は、<paramref name="onText"/> に渡した部分を順につないだものと同じである。</returns>
         /// <exception cref="ArgumentException">引数が決まりに合わない。何も保存しない。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
@@ -98,6 +102,8 @@ namespace Hmcs.Conversation
         }
 
         /// <summary>届いた返事を、今の時刻のキャラクターの発言にする。</summary>
+        /// <param name="persona">返事をしたペルソナ。</param>
+        /// <param name="answer">AI から届いた返事。</param>
         /// <exception cref="LlmException">返事が、空白だけか、保存できない文字を含んでいる。</exception>
         ChatUtterance ToReply(Persona persona, LanguageModelAnswer answer)
         {

@@ -9,6 +9,7 @@ namespace Hmcs.Llm.Tests.Editor
         const string AnySchema = "{}";
 
         /// <summary>空、使えない文字を含む、末尾に改行がある名前では、作れない。</summary>
+        /// <param name="name">決まりに合わない名前。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase("計画")]

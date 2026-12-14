@@ -21,6 +21,7 @@ ORDER BY start";
         readonly MemoryDatabase database;
 
         /// <summary>開いているデータベースの中の表を使う。閉じるのは、データベースの持ち主である。</summary>
+        /// <param name="database">使うデータベース。</param>
         internal SqliteDailyPlanStore(MemoryDatabase database)
         {
             this.database = database;

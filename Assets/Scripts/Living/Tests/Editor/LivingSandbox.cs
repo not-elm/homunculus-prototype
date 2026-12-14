@@ -93,6 +93,7 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>行動の並びを、求められる形の答えにする。</summary>
+        /// <param name="steps">始まる時刻、行動の識別子、することの文の組。</param>
         internal static LanguageModelAnswer StepsAnswer(params (string Start, string ActionId, string Detail)[] steps)
         {
             var items = steps.Select(step => new JObject
@@ -116,6 +117,8 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>行動を作って、登録簿に登録する。片付けは <see cref="DisposeAsync"/> が行う。</summary>
+        /// <param name="id">行動の識別子。</param>
+        /// <param name="description">行動の説明。</param>
         internal FakeAction Register(string id, string description)
         {
             var action = FakeAction.Create(id, description);
@@ -137,18 +140,21 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>計画を、AI に頼まずに保存する。</summary>
+        /// <param name="plan">保存する計画。</param>
         internal UniTask SavePlanAsync(DailyPlan plan)
         {
             return database.DailyPlans.SaveAsync(plan, CancellationToken.None);
         }
 
         /// <summary>12 月の指定した日と、それより前の計画のうち、いちばん新しいものを読む。なければ null。</summary>
+        /// <param name="day">12 月の日。</param>
         internal UniTask<DailyPlan> FindPlanAsync(int day)
         {
             return database.DailyPlans.FindLatestAsync(Persona.Id, At(day, 0).Date, CancellationToken.None);
         }
 
         /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。</param>
         internal UniTask ExecuteAsync(string sql)
         {
             return UniTask.RunOnThreadPool(() =>

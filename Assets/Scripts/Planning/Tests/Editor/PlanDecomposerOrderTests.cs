@@ -127,6 +127,7 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>並びが、範囲の始まりから終わりまで、隙間も重なりもなく続いていることを確かめる。</summary>
+        /// <param name="schedule">確かめる行動の並び。</param>
         static void AssertJoined(ActionSchedule schedule)
         {
             Assert.That(schedule.Steps.First().Start, Is.EqualTo(schedule.Start));

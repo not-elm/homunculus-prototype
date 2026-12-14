@@ -26,6 +26,10 @@ namespace Hmcs.Living
         readonly RetryPace pace = new RetryPace();
 
         /// <summary>計画を作る部品、予定を分ける部品、行動の登録簿、行動を実行する部品、時計から作る。どれも閉じない。</summary>
+        /// <param name="planner">計画を作る部品。</param>
+        /// <param name="decomposer">予定を、行動の並びに分ける部品。</param>
+        /// <param name="actions">行動の登録簿。</param>
+        /// <param name="runner">行動を実行する部品。</param>
         /// <param name="clock">PC の現地の時刻を返す。待っている間は、毎フレーム呼ぶ。</param>
         public DayLoop(
             DailyPlanner planner,
@@ -65,6 +69,8 @@ namespace Hmcs.Living
         /// 取り消されたら、実行中の行動が終わるのを待ってから、<see cref="OperationCanceledException"/> で終わる。
         /// 知らせを受け取る処理が例外を投げたときも、その例外で終わる。終わったあとは、もう一度呼べる。
         /// </remarks>
+        /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="cancellationToken">1 日を止めるための、取り消しの合図。</param>
         /// <exception cref="ArgumentNullException">ペルソナがない。</exception>
         /// <exception cref="InvalidOperationException">
         /// メインスレッドの外から呼んだ。すでに回している。または、行動が 1 つも登録されていない。
@@ -110,6 +116,8 @@ namespace Hmcs.Living
         }
 
         /// <summary>そのときの時刻から、するべきことを決め直すことを、くり返す。</summary>
+        /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask LiveAsync(Persona persona, CancellationToken cancellationToken)
         {
             DailyPlan plan = null;
@@ -124,6 +132,9 @@ namespace Hmcs.Living
         }
 
         /// <summary>その時刻の 1 日の計画を用意する。</summary>
+        /// <param name="persona">計画を立てるペルソナ。</param>
+        /// <param name="now">今の時刻。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <returns>用意した計画。頼み直しを待ったなら null。</returns>
         async UniTask<DailyPlan> PrepareAsync(Persona persona, DateTime now, CancellationToken cancellationToken)
         {
@@ -136,6 +147,10 @@ namespace Hmcs.Living
         }
 
         /// <summary>その時刻を含む予定を、行動の並びに分け、並びの行動を順に実行する。</summary>
+        /// <param name="persona">予定を持つペルソナ。</param>
+        /// <param name="plan">今の時刻を含む計画。</param>
+        /// <param name="now">今の時刻。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask FollowEntryAsync(Persona persona, DailyPlan plan, DateTime now, CancellationToken cancellationToken)
         {
             var schedule = await AskAsync(
@@ -148,6 +163,8 @@ namespace Hmcs.Living
 
         /// <summary>AI に頼む。頼み直せる失敗なら、間を空けて待ってから、null を返す。</summary>
         /// <remarks>待ったあとは、同じ頼みを送り直さない。待っている間に、予定や日が変わっているかもしれない。</remarks>
+        /// <param name="ask">AI に頼む処理。</param>
+        /// <param name="cancellationToken">頼み直しを待つのをやめるための、取り消しの合図。</param>
         async UniTask<T> AskAsync<T>(Func<UniTask<T>> ask, CancellationToken cancellationToken) where T : class
         {
             try
@@ -179,6 +196,8 @@ namespace Hmcs.Living
         /// <remarks>
         /// 行動が早く終わっても、例外で終わっても、終わりの時刻まで待つ。やり直すと、すぐ終わる行動が、毎フレーム実行され続ける。
         /// </remarks>
+        /// <param name="step">実行する行動。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask PerformAsync(ActionStep step, CancellationToken cancellationToken)
         {
             if (clock() >= step.End) return;
@@ -190,6 +209,8 @@ namespace Hmcs.Living
         }
 
         /// <summary>時計がその時刻になるまで、毎フレーム時計を読んで待つ。</summary>
+        /// <param name="time">待つのを終える時刻。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask WaitUntilAsync(DateTime time, CancellationToken cancellationToken)
         {
             while (clock() < time) await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);

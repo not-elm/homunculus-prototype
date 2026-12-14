@@ -92,6 +92,8 @@ BEGIN SELECT RAISE(ABORT, 'refused'); END");
         }
 
         /// <summary>指定した日までの計画のうち、いちばん新しいものだけを返す。先の日付の計画は返さない。</summary>
+        /// <param name="day">指定する、12 月の日。</param>
+        /// <param name="expectedDay">返るはずの計画の、12 月の日。</param>
         [TestCase(14, 13)]
         [TestCase(13, 13)]
         [TestCase(12, 10)]
@@ -119,6 +121,7 @@ BEGIN SELECT RAISE(ABORT, 'refused'); END");
         }
 
         /// <summary>始まる時刻が読めない予定や、その日の外に始まる予定があると、読めなかったと分かるエラーになる。</summary>
+        /// <param name="start">計画の予定として読めない、始まる時刻。</param>
         [TestCase("昼ごろ")]
         [TestCase("2026-12-13T09:00:30")]
         [TestCase("2026-12-20T09:00")]
@@ -190,6 +193,8 @@ BEGIN SELECT RAISE(ABORT, 'refused'); END");
         }
 
         /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。値を入れる所は「?」にする。</param>
+        /// <param name="arguments">「?」に入れる値。</param>
         UniTask ExecuteAsync(string sql, params object[] arguments)
         {
             return UniTask.RunOnThreadPool(() =>

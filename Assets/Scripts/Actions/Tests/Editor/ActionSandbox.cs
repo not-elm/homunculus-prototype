@@ -28,12 +28,16 @@ namespace Hmcs.Actions.Tests.Editor
         internal ActionRunner Runner { get; }
 
         /// <summary>テストの日の、PC の現地の時刻。</summary>
+        /// <param name="hour">時。</param>
+        /// <param name="minute">分。</param>
         internal static DateTime At(int hour, int minute)
         {
             return new DateTime(2026, 12, 14, hour, minute, 0);
         }
 
         /// <summary>テスト用の行動を作る。片付けは <see cref="Dispose"/> が行う。</summary>
+        /// <param name="id">行動の識別子。</param>
+        /// <param name="description">行動の説明。</param>
         internal FakeAction Create(string id = "wave", string description = "手を振る。")
         {
             var action = FakeAction.Create(id, description);

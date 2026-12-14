@@ -8,6 +8,7 @@ namespace Hmcs.Llm.Tests.Editor
     public sealed class OpenAIConnectionTests
     {
         /// <summary>空、空白だけ、改行、日本語、空白を含む API キーでは作れず、エラーの文にキーは出ない。</summary>
+        /// <param name="apiKey">使えない API キー。</param>
         [TestCase(null)]
         [TestCase("")]
         [TestCase("   ")]
@@ -24,6 +25,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>モデルの名前が空なら、モデルを作れない。</summary>
+        /// <param name="modelName">空か空白だけの名前。</param>
         [TestCase(null)]
         [TestCase(" ")]
         public void CreateLanguageModel_BlankName_Throws(string modelName)

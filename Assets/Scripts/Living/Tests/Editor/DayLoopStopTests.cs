@@ -34,6 +34,7 @@ namespace Hmcs.Living.Tests.Editor
         }
 
         /// <summary>利用者の手当てが要る失敗と、頼み方の誤りでは、頼み直さずに止まり、同じ失敗を知らせる。</summary>
+        /// <param name="kind">待っても直らない失敗の種類。</param>
         [TestCase(LlmFailureKind.NeedsUserAction)]
         [TestCase(LlmFailureKind.InvalidRequest)]
         public async Task RunAsync_FailureThatWaitingCannotFix_StopsWithSameFailure(LlmFailureKind kind)

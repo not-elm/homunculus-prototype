@@ -202,6 +202,7 @@ namespace Hmcs.Llm.Tests.Player
             internal Task ClosedByClient => closedByClient.Task;
 
             /// <summary>部分を受け取る。</summary>
+            /// <param name="text">届いた部分。</param>
             internal void Receive(string text)
             {
                 Pieces.Add(text);

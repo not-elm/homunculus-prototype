@@ -12,6 +12,10 @@ namespace Hmcs.Llm.Tests.Editor
     public sealed class LanguageModelFailureTests
     {
         /// <summary>状態コードと誤りの名前から、種類が決まる。</summary>
+        /// <param name="status">接続先が返す状態コード。</param>
+        /// <param name="type">誤りの種類の名前。</param>
+        /// <param name="code">誤りの名前。なければ null。</param>
+        /// <param name="expected">決まるはずの失敗の種類。</param>
         [TestCase(302, "x", null, LlmFailureKind.Temporary)]
         [TestCase(408, "x", null, LlmFailureKind.Temporary)]
         [TestCase(409, "x", null, LlmFailureKind.Temporary)]
@@ -39,6 +43,8 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>答えの途中で届いた誤りの名前から、種類が決まる。</summary>
+        /// <param name="code">誤りの名前。なければ null。</param>
+        /// <param name="expected">決まるはずの失敗の種類。</param>
         [TestCase("server_error", LlmFailureKind.Temporary)]
         [TestCase("rate_limit_exceeded", LlmFailureKind.Temporary)]
         [TestCase("server_is_overloaded", LlmFailureKind.Temporary)]
@@ -170,6 +176,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>中身のない答えは、使えない答えになる。</summary>
+        /// <param name="text">中身のない答えの文。</param>
         [TestCase("")]
         [TestCase(" \n")]
         public async Task StreamTextAsync_BlankAnswer_IsUnusable(string text)
@@ -208,6 +215,10 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>接続先の説明に API キーの一部や頼んだ文章が入っていても、エラーには出ない。</summary>
+        /// <param name="status">接続先が返す状態コード。</param>
+        /// <param name="code">誤りの名前。</param>
+        /// <param name="message">秘密が入っている、誤りの説明。</param>
+        /// <param name="secret">エラーに出てはいけない文字列。</param>
         [TestCase(401, "invalid_api_key", "Incorrect API key provided: sk-test-****6789.", "6789")]
         [TestCase(400, "invalid_prompt", "Invalid prompt: ひみつの相談", "ひみつ")]
         public async Task StreamTextAsync_SecretInErrorMessage_IsNotExposed(int status, string code, string message, string secret)
@@ -228,6 +239,8 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>文章を頼み、失敗することを確かめて、そのエラーを返す。</summary>
+        /// <param name="respond">偽の接続先の答え方。</param>
+        /// <param name="onText">答えの届いた部分を受け取る処理。渡さなければ、何もしない。</param>
         static async Task<LlmException> FailAsync(Func<FakeServerCall, Task> respond, Action<string> onText = null)
         {
             using var server = new FakeServer(respond);

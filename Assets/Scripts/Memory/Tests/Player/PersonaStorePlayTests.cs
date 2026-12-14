@@ -161,6 +161,7 @@ namespace Hmcs.Memory.Tests.Player
         }
 
         /// <summary>処理が投げた例外を返す。成功したら null を返す。</summary>
+        /// <param name="running">終わるのを待つ処理。</param>
         static async UniTask<Exception> CatchAsync(UniTask running)
         {
             try

@@ -101,6 +101,7 @@ namespace Hmcs.Planning.Tests.Editor
         }
 
         /// <summary>使える予定が 1 つもない答えは、使えない答えだったと分かる失敗にし、何も保存しない。使った量も知らせる。</summary>
+        /// <param name="answer">使える予定のない答えの文。</param>
         [TestCase(@"{""entries"":[]}")]
         [TestCase(@"{""entries"":[{""start_time"":""ひみつ"",""activity"":""ひみつ""}]}")]
         [TestCase(@"{""entries"":""ひみつ""}")]

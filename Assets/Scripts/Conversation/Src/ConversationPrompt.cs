@@ -21,6 +21,7 @@ namespace Hmcs.Conversation
 - 知らないことは、知らないと答える。";
 
         /// <summary>材料をまとめて、頼みを作る。</summary>
+        /// <param name="persona">返事をするペルソナ。</param>
         /// <param name="plan">今日の計画。なければ null。</param>
         /// <param name="recent">これまでのやり取り。古い順に並べ、最後を、今の利用者の発言にする。</param>
         internal static LanguageModelRequest CreateRequest(Persona persona, DailyPlan plan, IReadOnlyList<ChatUtterance> recent)
@@ -39,6 +40,7 @@ namespace Hmcs.Conversation
         }
 
         /// <summary>日付、曜日、時刻を文にする。日付は、午前 4 時で区切らない、暦の日付である。</summary>
+        /// <param name="time">文にする時刻。</param>
         static string ToMomentText(DateTime time)
         {
             return $"{PromptText.ToDateText(time.Date)} {PromptText.ToClockText(time, time.Date)}";

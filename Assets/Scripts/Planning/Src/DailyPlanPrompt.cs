@@ -45,6 +45,8 @@ namespace Hmcs.Planning
         internal static JsonAnswerFormat AnswerFormat => new JsonAnswerFormat("daily_plan", Schema);
 
         /// <summary>計画の材料をまとめて、頼みを作る。</summary>
+        /// <param name="persona">計画を立てるペルソナ。</param>
+        /// <param name="abilities">キャラクターにできること。1 つずつ文で書く。</param>
         /// <param name="start">計画の始まり。</param>
         /// <param name="previous">前回の計画。なければ null。</param>
         internal static LanguageModelRequest CreateRequest(

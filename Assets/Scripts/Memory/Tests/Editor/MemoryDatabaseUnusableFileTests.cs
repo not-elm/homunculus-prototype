@@ -145,6 +145,8 @@ namespace Hmcs.Memory.Tests.Editor
         }
 
         /// <summary>ほかのツールと同じように、別の接続から行を書き換える。</summary>
+        /// <param name="sql">実行する SQL。値を入れる所は「?」にする。</param>
+        /// <param name="value">「?」に入れる値。</param>
         void RewriteRow(string sql, string value)
         {
             using var connection = new SQLiteConnection(databasePath);

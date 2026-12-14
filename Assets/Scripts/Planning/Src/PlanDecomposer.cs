@@ -16,6 +16,7 @@ namespace Hmcs.Planning
         readonly ILanguageModel languageModel;
 
         /// <summary>分け方を頼む AI から作る。AI は閉じない。</summary>
+        /// <param name="languageModel">分け方を頼む AI。</param>
         public PlanDecomposer(ILanguageModel languageModel)
         {
             this.languageModel = languageModel;
@@ -26,9 +27,11 @@ namespace Hmcs.Planning
         /// メインスレッドから呼ぶ。同じ予定を重ねて頼まないことは、呼ぶ側が受け持つ。
         /// AI の答えのうち、使えない行動は取り除く。その分は、前の行動が長く続く。
         /// </remarks>
+        /// <param name="persona">予定を持つペルソナ。</param>
         /// <param name="plan">ペルソナの、今の時刻を含む計画。</param>
         /// <param name="actions">使える行動。1 つ以上を、識別子が重ならないように渡す。行動は、この中からだけ選ぶように頼む。</param>
         /// <param name="now">今の時刻。PC の現地の時刻で渡す。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         /// <exception cref="ArgumentException">引数が決まりに合わない。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
         /// <exception cref="LlmException">AI に予定を分けてもらえない。</exception>
@@ -65,6 +68,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>行動の一覧を確かめ、頼んでいる間に変わらないように写しを返す。</summary>
+        /// <param name="actions">確かめる行動の一覧。</param>
+        /// <param name="paramName">例外に入れる、引数の名前。</param>
         static ActionDefinition[] RequireChoices(IReadOnlyList<ActionDefinition> actions, string paramName)
         {
             if (actions == null) throw new ArgumentNullException(paramName);

@@ -75,6 +75,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>使った量が数として読めなければ、0 ではなく、分からないことにする。番号が読めなくても、文章は受け取れる。</summary>
+        /// <param name="usage">接続先が知らせる、数として読めない使った量の JSON。</param>
         [TestCase("{}")]
         [TestCase(@"{""input_tokens"":12}")]
         [TestCase(@"{""input_tokens"":""many"",""output_tokens"":3}")]
@@ -150,6 +151,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>JSON として読めない答えは、使えない答えになる。量は分かり、答えの中身はエラーに出ない。</summary>
+        /// <param name="text">JSON として読めない答えの文。</param>
         [TestCase(@"{""himitsu"":ひみつ}")]
         [TestCase(@"{""himitsu"":1")]
         [TestCase(@"{""himitsu"":1} himitsu")]

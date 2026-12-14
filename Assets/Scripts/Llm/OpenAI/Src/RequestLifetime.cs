@@ -17,6 +17,7 @@ namespace Hmcs.Llm.OpenAI
         readonly TimeSpan silenceLimit;
 
         /// <summary>何も届かないまま待つ時間を、今から数え始める。</summary>
+        /// <param name="silenceLimit">何も届かないまま待つ時間の上限。</param>
         /// <param name="caller">呼ぶ側の取り消し。</param>
         /// <param name="closing">接続を閉じるときに取り消される。</param>
         internal RequestLifetime(TimeSpan silenceLimit, CancellationToken caller, CancellationToken closing)
@@ -52,6 +53,7 @@ namespace Hmcs.Llm.OpenAI
 
         /// <summary>通信を行い、その失敗を、呼ぶ側に約束した例外にする。</summary>
         /// <remarks>止めたときに出る例外の型は、止めた瞬間によって変わる。型ではなく、止めた理由を見て決める。</remarks>
+        /// <param name="communicate">通信を行う処理。</param>
         internal async Task<T> GuardAsync<T>(Func<Task<T>> communicate)
         {
             try

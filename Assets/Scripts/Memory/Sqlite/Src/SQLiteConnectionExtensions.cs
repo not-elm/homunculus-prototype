@@ -10,6 +10,9 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>問い合わせの結果を、最後の行まで読む。</summary>
         /// <remarks>パッケージの Query は、読み取り中のエラーを捨て、そこまでの行だけを返すので、代わりに使う。</remarks>
+        /// <param name="connection">問い合わせに使う接続。</param>
+        /// <param name="sql">問い合わせの SQL。値を入れる所は「?」にする。</param>
+        /// <param name="arguments">「?」に入れる値。SQL に出てくる順に並べる。</param>
         /// <exception cref="SQLiteException">最後の行まで読めない。</exception>
         internal static List<T> QueryToEnd<T>(this SQLiteConnection connection, string sql, params object[] arguments)
             where T : new()

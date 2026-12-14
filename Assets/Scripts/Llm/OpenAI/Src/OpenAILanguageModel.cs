@@ -15,6 +15,8 @@ namespace Hmcs.Llm.OpenAI
         readonly string modelName;
 
         /// <summary>使う接続と、モデルの名前を決める。</summary>
+        /// <param name="connection">使う接続。</param>
+        /// <param name="modelName">OpenAI のモデルの名前。</param>
         internal OpenAILanguageModel(OpenAIConnection connection, string modelName)
         {
             this.connection = connection;
@@ -69,6 +71,10 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>受信が終わるまで、届いた部分を呼ぶ側に渡す。渡せなくなったら、受信を終わらせる。</summary>
+        /// <param name="pieces">届いた部分の列。受信する側が、届いた順に足していく。</param>
+        /// <param name="onText">部分を受け取る、呼ぶ側の処理。</param>
+        /// <param name="receiving">動いている受信。</param>
+        /// <param name="lifetime">この頼みを、いつ止めるかを受け持つもの。</param>
         static async UniTask DeliverAsync(
             ConcurrentQueue<string> pieces,
             Action<string> onText,
@@ -103,6 +109,7 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>成功しても失敗しても、処理が終わるまで待つ。</summary>
+        /// <param name="running">終わるのを待つ処理。</param>
         static async UniTask WaitForEndAsync(Task running)
         {
             await Task.WhenAny(running).AsUniTask();

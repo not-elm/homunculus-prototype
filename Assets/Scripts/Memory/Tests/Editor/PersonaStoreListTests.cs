@@ -124,6 +124,7 @@ namespace Hmcs.Memory.Tests.Editor
 
         /// <summary>並びを指定しない読み込みが、逆の順に返るようにする。</summary>
         /// <remarks>設定は接続ごとに持つので、データベースと同じ接続で変える。</remarks>
+        /// <param name="database">読み込みの順番を変えるデータベース。</param>
         static async UniTask ReverseUnorderedReadsAsync(MemoryDatabase database)
         {
             await database.RunAsync(

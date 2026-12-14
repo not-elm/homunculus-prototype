@@ -45,6 +45,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>列の数、番号、長さのどれかが合わない答えは、使えない答えになる。</summary>
+        /// <param name="body">接続先が返す、合わない答えの本文。</param>
         [TestCaseSource(nameof(MismatchedBodies))]
         public async Task EmbedAsync_MismatchedAnswer_IsUnusable(string body)
         {
@@ -73,6 +74,7 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>空の文章や null が混じっていれば、何も送らずに断る。</summary>
+        /// <param name="blank">混ぜる、空の文章か null。</param>
         [TestCase("")]
         [TestCase(null)]
         public async Task EmbedAsync_BlankText_SendsNothing(string blank)
@@ -88,6 +90,9 @@ namespace Hmcs.Llm.Tests.Editor
         }
 
         /// <summary>名前が空か、長さが 1 より小さければ、モデルを作れない。</summary>
+        /// <param name="modelName">モデルの名前。</param>
+        /// <param name="dimensions">埋め込みの長さ。</param>
+        /// <param name="paramName">断る理由になるはずの、引数の名前。</param>
         [TestCase(" ", 2, "modelName")]
         [TestCase("test-embedding", 0, "dimensions")]
         public void CreateEmbeddingModel_InvalidArgument_Throws(string modelName, int dimensions, string paramName)

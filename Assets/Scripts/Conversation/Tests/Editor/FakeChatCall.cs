@@ -8,6 +8,8 @@ namespace Hmcs.Conversation.Tests.Editor
     internal sealed class FakeChatCall
     {
         /// <summary>受けた頼みと、取り消しの合図から作る。</summary>
+        /// <param name="request">受けた頼み。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal FakeChatCall(LanguageModelRequest request, CancellationToken cancellationToken)
         {
             Request = request;

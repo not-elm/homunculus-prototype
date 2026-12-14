@@ -23,6 +23,7 @@ namespace Hmcs.App
         [SerializeField] ActionDefinition[] builtInActions;
 
         /// <summary>キャラクターの 1 日を、取り消されるまで回す。止まった理由は、ログに出す。</summary>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTaskVoid LiveAsync(CancellationToken cancellationToken)
         {
             try
@@ -103,6 +104,7 @@ namespace Hmcs.App
         }
 
         /// <summary>していることを、ログに出す。AI が書いた文（予定の文、行動ですることの文）は出さない。</summary>
+        /// <param name="loop">していることを知らせる、1 日を回す部品。</param>
         static void LogEvents(DayLoop loop)
         {
             loop.PlanReady += plan =>

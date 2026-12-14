@@ -8,6 +8,9 @@ namespace Hmcs.Planning.Tests.Editor
     internal sealed class FakeCall
     {
         /// <summary>受け取ったものから作る。</summary>
+        /// <param name="request">受けた頼み。</param>
+        /// <param name="format">求められた答えの形。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal FakeCall(LanguageModelRequest request, JsonAnswerFormat format, CancellationToken cancellationToken)
         {
             Request = request;

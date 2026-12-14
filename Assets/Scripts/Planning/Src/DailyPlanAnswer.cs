@@ -11,6 +11,8 @@ namespace Hmcs.Planning
     internal static class DailyPlanAnswer
     {
         /// <summary>答えの中の使える予定だけで、始まりから次の午前 4 時まで、隙間のない計画を作る。</summary>
+        /// <param name="answer">AI の答え。</param>
+        /// <param name="personaId">計画を立てるペルソナの ID。</param>
         /// <param name="start">計画の始まり。分までにする。</param>
         /// <exception cref="LlmException">使える予定が 1 つもない。</exception>
         internal static DailyPlan ToPlan(LanguageModelAnswer answer, Guid personaId, DateTime start)
@@ -23,6 +25,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>使える予定だけを、答えの順に読む。</summary>
+        /// <param name="json">AI の答えの文。</param>
+        /// <param name="date">計画の日付。</param>
         static IEnumerable<PlanEntry> ReadEntries(string json, DateTime date)
         {
             var items = PlanJson.ReadObject(json)?["entries"] as JArray ?? new JArray();
@@ -30,6 +34,8 @@ namespace Hmcs.Planning
         }
 
         /// <summary>予定を 1 つ読む。使えなければ null。</summary>
+        /// <param name="item">予定 1 つ分の JSON。</param>
+        /// <param name="date">計画の日付。</param>
         static PlanEntry ReadEntry(JObject item, DateTime date)
         {
             if (!PlanJson.TryReadTime(item["start_time"], date, out var start)) return null;
@@ -49,6 +55,8 @@ namespace Hmcs.Planning
         /// 予定は次の予定まで続くので、始まりより前の予定は、最後の 1 つだけがまだ続いている。
         /// 始まる時刻を計画の始まりにそろえ、同じ時刻の予定のうち最後のものを残すと、その 1 つが残る。
         /// </remarks>
+        /// <param name="start">計画の始まり。</param>
+        /// <param name="entries">使える予定。答えの順に並べる。</param>
         static PlanEntry[] FillFrom(DateTime start, IEnumerable<PlanEntry> entries)
         {
             var filled = entries

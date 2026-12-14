@@ -49,6 +49,11 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>キャラクターに話しかける。渡さなかったものは、用意してあるものを使う。</summary>
+        /// <param name="text">利用者の発言の文。</param>
+        /// <param name="plan">今日の計画。なければ null。</param>
+        /// <param name="persona">話しかけるペルソナ。</param>
+        /// <param name="onText">返事の届いた部分を受け取る処理。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         internal UniTask<ChatUtterance> SayAsync(
             string text,
             DailyPlan plan = null,
@@ -60,18 +65,21 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>保存されている発言を、足した順にすべて読む。</summary>
+        /// <param name="persona">発言を読むペルソナ。渡さなければ、用意してあるペルソナにする。</param>
         internal UniTask<IReadOnlyList<ChatUtterance>> HistoryAsync(Persona persona = null)
         {
             return database.ChatHistory.ReadLatestAsync((persona ?? Persona).Id, EveryUtterance, CancellationToken.None);
         }
 
         /// <summary>保存されている発言の文を、足した順にすべて読む。</summary>
+        /// <param name="persona">発言を読むペルソナ。渡さなければ、用意してあるペルソナにする。</param>
         internal async UniTask<string[]> HistoryTextsAsync(Persona persona = null)
         {
             return (await HistoryAsync(persona)).Select(utterance => utterance.Text).ToArray();
         }
 
         /// <summary>会話の部品を通さずに、発言を保存する。</summary>
+        /// <param name="utterance">保存する発言。</param>
         internal UniTask AppendAsync(ChatUtterance utterance)
         {
             return database.ChatHistory.AppendAsync(utterance, CancellationToken.None);
@@ -93,6 +101,8 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>ほかのツールと同じように、別の接続から、表の値の決まりを外して SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。値を入れる所は「?」にする。</param>
+        /// <param name="arguments">「?」に入れる値。</param>
         internal UniTask ExecuteAsync(string sql, params object[] arguments)
         {
             return UniTask.RunOnThreadPool(() =>

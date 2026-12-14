@@ -18,6 +18,9 @@ namespace Hmcs.Llm.OpenAI
         readonly int dimensions;
 
         /// <summary>使う接続、モデルの名前、埋め込みの長さを決める。</summary>
+        /// <param name="connection">使う接続。</param>
+        /// <param name="modelName">OpenAI のモデルの名前。</param>
+        /// <param name="dimensions">埋め込みの長さ。</param>
         internal OpenAIEmbeddingModel(OpenAIConnection connection, string modelName, int dimensions)
         {
             this.connection = connection;
@@ -69,6 +72,8 @@ namespace Hmcs.Llm.OpenAI
         }
 
         /// <summary>番号の順に並べ直して、埋め込みを読む。</summary>
+        /// <param name="data">答えの中の、埋め込みの並び。なければ null。</param>
+        /// <param name="count">頼んだ文章の数。</param>
         /// <returns>文章と同じ順番の埋め込み。数、番号、長さのどれかが合わなければ null。</returns>
         float[][] ReadVectors(JArray data, int count)
         {
