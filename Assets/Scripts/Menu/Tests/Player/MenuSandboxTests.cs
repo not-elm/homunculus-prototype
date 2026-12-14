@@ -18,6 +18,7 @@ namespace Hmcs.Menu.Tests.Player
         [UnitySetUp]
         public IEnumerator CreateSandbox()
         {
+            Sandbox?.Dispose();
             Sandbox = new MenuSandbox();
             yield return MenuSandbox.WaitFrames();
             Sandbox.ReplaceInput();
@@ -28,14 +29,14 @@ namespace Hmcs.Menu.Tests.Player
         [TearDown]
         public void DisposeSandbox()
         {
-            MenuSandbox.DisposeCurrent();
+            Sandbox?.Dispose();
         }
 
         /// <summary>準備が失敗して残った場を片付ける。</summary>
         [OneTimeTearDown]
         public void DisposeLeftSandbox()
         {
-            MenuSandbox.DisposeCurrent();
+            Sandbox?.Dispose();
         }
     }
 }

@@ -24,8 +24,6 @@ namespace Hmcs.Menu.Tests.Player
         const string SettingsPath = "Assets/UI Toolkit/MenuSettings.asset";
         const string TreePath = "Assets/UI Toolkit/menu.uxml";
 
-        static MenuSandbox current;
-
         readonly InputTestFixture input = new InputTestFixture();
         readonly List<GameObject> owned = new List<GameObject>();
         readonly GameObject eventSystem;
@@ -36,11 +34,9 @@ namespace Hmcs.Menu.Tests.Player
         VisualElement root;
         bool isInputReplaced;
 
-        /// <summary>場を作る。メニューに項目はなく、入力はまだ差し替えない。前の場が残っていれば、先に片付ける。</summary>
+        /// <summary>場を作る。メニューに項目はなく、入力はまだ差し替えない。</summary>
         internal MenuSandbox()
         {
-            DisposeCurrent();
-            current = this;
             eventSystem = Create("EventSystem", typeof(EventSystem));
             camera = Create("Camera", typeof(Camera), typeof(PhysicsRaycaster)).GetComponent<Camera>();
             camera.transform.position = new Vector3(0f, 0f, -10f);
@@ -153,18 +149,10 @@ namespace Hmcs.Menu.Tests.Player
             for (var i = 0; i < 4; i++) yield return null;
         }
 
-        /// <summary>片付けていない場があれば、片付ける。</summary>
+        /// <summary>置いたものと、テスト用の入力を片付ける。2 回呼んでもよい。</summary>
         /// <remarks>片付けないと、テスト用の入力が、再生を止めたあともエディターに残り、本物のマウスとキーボードが効かなくなる。</remarks>
-        internal static void DisposeCurrent()
-        {
-            current?.Dispose();
-        }
-
-        /// <summary>置いたものと、テスト用の入力を片付ける。</summary>
         public void Dispose()
         {
-            if (current == this) current = null;
-
             RestoreInput();
             for (var i = owned.Count - 1; i >= 0; i--)
             {
