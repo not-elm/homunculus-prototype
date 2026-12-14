@@ -27,8 +27,8 @@ namespace Hmcs.Conversation
         internal static LanguageModelRequest CreateRequest(Persona persona, DailyPlan plan,
             IReadOnlyList<ChatUtterance> recent)
         {
-            var current = recent[-1];
-            var previous = recent.Count > 1 ? recent[-2] : null;
+            var current = recent[^1];
+            var previous = recent.Count > 1 ? recent[^2] : null;
             var instructions = string.Join("\n\n", Rules, "# 人物\n" + PromptText.Describe(persona),
                 "# 今\n" + ToMomentText(current.Time),
                 "# 前の発言\n" + (previous == null ? "なし。これが初めての会話である。" : ToMomentText(previous.Time)),
