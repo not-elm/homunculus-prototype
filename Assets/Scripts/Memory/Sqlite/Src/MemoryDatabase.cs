@@ -27,6 +27,7 @@ namespace Hmcs.Memory.Sqlite
         {
             Personas = new SqlitePersonaStore(this);
             DailyPlans = new SqliteDailyPlanStore(this);
+            ChatHistory = new SqliteChatHistoryStore(this);
         }
 
         /// <summary>ペルソナの保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
@@ -34,6 +35,9 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>計画の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
         public IDailyPlanStore DailyPlans { get; }
+
+        /// <summary>発言の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
+        public IChatHistoryStore ChatHistory { get; }
 
         /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
         /// <param name="databasePath">データベースのファイルの絶対パス。</param>

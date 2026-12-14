@@ -3,6 +3,7 @@ using System.Linq;
 using Hmcs.Actions;
 using Hmcs.Llm;
 using Hmcs.Memory;
+using Hmcs.Prompting;
 
 namespace Hmcs.Planning
 {
@@ -53,20 +54,20 @@ namespace Hmcs.Planning
             var date = plan.Date;
             var material = string.Join("\n\n", new[]
             {
-                "# 人物\n" + PlanText.Describe(persona),
-                "# 日付\n" + PlanText.ToDateText(date),
+                "# 人物\n" + PromptText.Describe(persona),
+                "# 日付\n" + PromptText.ToDateText(date),
                 "# 今日の計画\n" + Describe(plan),
                 "# 分ける予定\n" + range.Entry.Activity,
-                $"# 分ける範囲\n始まり: {PlanText.ToClockText(range.Start, date)}\n終わり: {PlanText.ToClockText(range.End, date)}",
-                "# 使える行動\n" + PlanText.ToList(actions.Select(action => $"{action.Id}: {action.Description}"))
+                $"# 分ける範囲\n始まり: {PromptText.ToClockText(range.Start, date)}\n終わり: {PromptText.ToClockText(range.End, date)}",
+                "# 使える行動\n" + PromptText.ToList(actions.Select(action => $"{action.Id}: {action.Description}"))
             });
             return new LanguageModelRequest(Instructions, new[] { new ChatMessage(ChatRole.User, material) });
         }
 
         static string Describe(DailyPlan plan)
         {
-            return PlanText.ToList(
-                plan.Entries.Select(entry => $"{PlanText.ToClockText(entry.Start, plan.Date)} {entry.Activity}"));
+            return PromptText.ToList(
+                plan.Entries.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}"));
         }
     }
 }

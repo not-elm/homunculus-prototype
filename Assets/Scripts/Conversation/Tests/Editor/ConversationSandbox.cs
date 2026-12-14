@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Hmcs.Memory;
+using Hmcs.Memory.Sqlite;
+using Hmcs.Memory.Tests.Editor;
+using SQLite;
+
+namespace Hmcs.Conversation.Tests.Editor
+{
+    /// <summary>テスト 1 つぶんの、データベース、偽の AI、手で進める時計、ペルソナ、会話の部品。</summary>
+    internal sealed class ConversationSandbox : IUniTaskAsyncDisposable
+    {
+        const int EveryUtterance = 1000;
+
+        readonly TemporaryFolder folder = new TemporaryFolder();
+
+        MemoryDatabase database;
+
+        ConversationSandbox()
+        {
+        }
+
+        /// <summary>偽の AI。</summary>
+        internal FakeChatModel Model { get; } = new FakeChatModel();
+
+        /// <summary>時計が返す時刻。テストが書き換える。</summary>
+        internal DateTime Now { get; set; } = DailyPlanSamples.At(13, 10, 20);
+
+        /// <summary>試す相手。</summary>
+        internal Conversationalist Talker { get; private set; }
+
+        /// <summary>何も指定しないときに、話しかけるペルソナ。</summary>
+        internal Persona Persona { get; } = PersonaSamples.Create();
+
+        /// <summary>何も指定しないときに、届いた返事の部分をためる所。</summary>
+        internal List<string> Received { get; } = new List<string>();
+
+        string DatabasePath => folder.File("memory.db");
+
+        /// <summary>空のデータベースを開いて作る。</summary>
+        internal static async UniTask<ConversationSandbox> CreateAsync()
+        {
+            var sandbox = new ConversationSandbox();
+            await sandbox.OpenAsync();
+            return sandbox;
+        }
+
+        /// <summary>キャラクターに話しかける。渡さなかったものは、用意してあるものを使う。</summary>
+        internal UniTask<ChatUtterance> SayAsync(
+            string text,
+            DailyPlan plan = null,
+            Persona persona = null,
+            Action<string> onText = null,
+            CancellationToken cancellationToken = default)
+        {
+            return Talker.ReplyAsync(persona ?? Persona, text, plan, onText ?? Received.Add, cancellationToken);
+        }
+
+        /// <summary>保存されている発言を、足した順にすべて読む。</summary>
+        internal UniTask<IReadOnlyList<ChatUtterance>> HistoryAsync(Persona persona = null)
+        {
+            return database.ChatHistory.ReadLatestAsync((persona ?? Persona).Id, EveryUtterance, CancellationToken.None);
+        }
+
+        /// <summary>保存されている発言の文を、足した順にすべて読む。</summary>
+        internal async UniTask<string[]> HistoryTextsAsync(Persona persona = null)
+        {
+            return (await HistoryAsync(persona)).Select(utterance => utterance.Text).ToArray();
+        }
+
+        /// <summary>会話の部品を通さずに、発言を保存する。</summary>
+        internal UniTask AppendAsync(ChatUtterance utterance)
+        {
+            return database.ChatHistory.AppendAsync(utterance, CancellationToken.None);
+        }
+
+        /// <summary>待っている続きが進めるだけ進むように、数フレーム待ち、保存先の仕事が終わるのも待つ。</summary>
+        internal async UniTask SettleAsync()
+        {
+            for (var frame = 0; frame < 5; frame++) await UniTask.Yield();
+
+            await HistoryAsync();
+        }
+
+        /// <summary>アプリを閉じて開き直したときと同じ状態にする。</summary>
+        internal async UniTask ReopenAsync()
+        {
+            await database.DisposeAsync();
+            await OpenAsync();
+        }
+
+        /// <summary>ほかのツールと同じように、別の接続から、表の値の決まりを外して SQL を実行する。</summary>
+        internal UniTask ExecuteAsync(string sql, params object[] arguments)
+        {
+            return UniTask.RunOnThreadPool(() =>
+            {
+                using var connection = new SQLiteConnection(DatabasePath);
+                connection.Execute("PRAGMA ignore_check_constraints = ON");
+                connection.Execute(sql, arguments);
+            });
+        }
+
+        /// <summary>データベースを閉じて、ファイルを消す。</summary>
+        public async UniTask DisposeAsync()
+        {
+            await database.DisposeAsync();
+            folder.Dispose();
+        }
+
+        async UniTask OpenAsync()
+        {
+            database = await MemoryDatabase.OpenAsync(DatabasePath, CancellationToken.None);
+            Talker = new Conversationalist(Model, database.ChatHistory, () => Now);
+        }
+    }
+}

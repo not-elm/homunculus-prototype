@@ -30,6 +30,18 @@ CREATE TABLE plan_entries (
   PRIMARY KEY (persona_id, plan_date, start)
 ) STRICT, WITHOUT ROWID";
 
+        const string CreateChatUtterances = @"
+CREATE TABLE chat_utterances (
+  seq        INTEGER PRIMARY KEY,
+  persona_id TEXT    NOT NULL,
+  speaker    TEXT    NOT NULL CHECK (speaker IN ('user', 'character')),
+  time       TEXT    NOT NULL,
+  text       TEXT    NOT NULL CHECK (trim(text) <> '')
+) STRICT";
+
+        const string CreateChatUtterancesIndex =
+            "CREATE INDEX chat_utterances_by_persona ON chat_utterances (persona_id, seq)";
+
         /// <summary>版ごとの移行。n 番目の要素は、版 n を n + 1 にする SQL である。</summary>
         /// <remarks>
         /// 配布したあとの要素は変えず、末尾に足す。
@@ -39,6 +51,7 @@ CREATE TABLE plan_entries (
         {
             new[] { CreatePersonas },
             new[] { CreatePlanEntries },
+            new[] { CreateChatUtterances, CreateChatUtterancesIndex }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>
