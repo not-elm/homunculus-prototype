@@ -67,6 +67,18 @@ namespace Hmcs.Actions.Tests.Editor
             Assert.That(action.EndsAt, Is.EqualTo(At(10, 30)));
         }
 
+        /// <summary>行動に、実行の部品を作るときに決めた体が渡る。</summary>
+        [Test]
+        public async Task RunAsync_Always_GivesActionTheBody()
+        {
+            var action = sandbox.Create();
+            action.Finish();
+
+            await sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+
+            Assert.That(action.Body, Is.SameAs(sandbox.Body));
+        }
+
         /// <summary>途中で例外を投げる行動は、「失敗した」になり、原因が分かる。</summary>
         [Test]
         public async Task RunAsync_ActionThrows_ReportsFailureWithCause()

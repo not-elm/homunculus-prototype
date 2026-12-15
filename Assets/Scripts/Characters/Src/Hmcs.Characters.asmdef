@@ -1,7 +1,10 @@
 {
     "name": "Hmcs.Characters",
     "rootNamespace": "Hmcs",
-    "references": [],
+    "references": [
+        "Hmcs.Actions",
+        "UniTask"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -16,6 +16,8 @@
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
         "Hmcs.Menu",
+        "Hmcs.Mods",
+        "Hmcs.Mods.Host",
         "Hmcs.Planning",
         "Hmcs.Talk"
     ],

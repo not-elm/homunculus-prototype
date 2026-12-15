@@ -2,7 +2,8 @@
     "name": "Hmcs.App.Editor",
     "rootNamespace": "Hmcs",
     "references": [
-        "Hmcs.App"
+        "Hmcs.App",
+        "Hmcs.Mods.Editor"
     ],
     "includePlatforms": [
         "Editor"

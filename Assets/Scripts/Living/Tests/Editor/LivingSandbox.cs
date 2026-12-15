@@ -181,7 +181,7 @@ namespace Hmcs.Living.Tests.Editor
         {
             Planner = new DailyPlanner(Model, database.DailyPlans);
             Decomposer = new PlanDecomposer(Model);
-            Runner = new ActionRunner(() => Now);
+            Runner = new ActionRunner(() => Now, new FakeBody());
             Read = Register("read", "椅子に座って、本を読む。");
             Stretch = Register("stretch", "立ち上がって、体を伸ばす。");
             Sleep = Register("sleep", "ベッドで眠る。");

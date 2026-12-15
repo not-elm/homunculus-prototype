@@ -48,8 +48,24 @@ namespace Hmcs.App
         {
             var apiKey = ApiKeySource.Find();
             var actions = RegisterBuiltInActions();
-            if (!HasApiKey(apiKey)) return;
+            var mods = await LoadModsAsync(cancellationToken);
+            try
+            {
+                RegisterModActions(mods, actions);
+                if (HasApiKey(apiKey)) await LiveWithAiAsync(apiKey, actions, cancellationToken);
+            }
+            finally
+            {
+                UnloadMods(mods);
+            }
+        }
 
+        /// <summary>データベースと AI につなぎ、会話の相手を用意して、キャラクターの 1 日を、取り消されるまで回す。</summary>
+        /// <param name="apiKey">AI の API キー。</param>
+        /// <param name="actions">キャラクターが選べる行動。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        async UniTask LiveWithAiAsync(string apiKey, ActionRegistry actions, CancellationToken cancellationToken)
+        {
             var databasePath = Path.Combine(Application.persistentDataPath, DatabaseFileName);
             var database = await MemoryDatabase.OpenAsync(databasePath, cancellationToken);
             try
@@ -122,6 +138,12 @@ namespace Hmcs.App
             }
         }
 
+        /// <summary>キャラクターの体を待ってから、1 日を回す。体のない行動の実行は、起きない。</summary>
+        /// <param name="database">計画の保存先を持つデータベース。</param>
+        /// <param name="model">計画と予定を頼む AI。</param>
+        /// <param name="actions">キャラクターが選べる行動。</param>
+        /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopAsync(
             MemoryDatabase database,
             ILanguageModel model,
@@ -129,11 +151,12 @@ namespace Hmcs.App
             Persona persona,
             CancellationToken cancellationToken)
         {
+            var body = await WaitForBodyAsync(cancellationToken);
             var loop = new DayLoop(
                 new DailyPlanner(model, database.DailyPlans),
                 new PlanDecomposer(model),
                 actions,
-                new ActionRunner(() => DateTime.Now),
+                new ActionRunner(() => DateTime.Now, body),
                 () => DateTime.Now);
             LogEvents(loop);
             loop.PlanReady += talkPartner.UsePlan;

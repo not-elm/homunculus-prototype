@@ -15,7 +15,8 @@ namespace Hmcs.Actions.Tests.Editor
         {
             Now = At(10, 0);
             Registry = new ActionRegistry();
-            Runner = new ActionRunner(() => Now);
+            Body = new FakeBody();
+            Runner = new ActionRunner(() => Now, Body);
         }
 
         /// <summary>実行の部品が読む、今の時刻。テストが進める。</summary>
@@ -24,7 +25,10 @@ namespace Hmcs.Actions.Tests.Editor
         /// <summary>空の登録簿。</summary>
         internal ActionRegistry Registry { get; }
 
-        /// <summary><see cref="Now"/> を時計にした、実行の部品。</summary>
+        /// <summary>実行の部品が行動に渡す、テスト用の体。</summary>
+        internal FakeBody Body { get; }
+
+        /// <summary><see cref="Now"/> を時計にし、<see cref="Body"/> を体にした、実行の部品。</summary>
         internal ActionRunner Runner { get; }
 
         /// <summary>テストの日の、PC の現地の時刻。</summary>

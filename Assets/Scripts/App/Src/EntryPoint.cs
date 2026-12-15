@@ -18,6 +18,7 @@ namespace Hmcs.App
                     Debug.Log(vrm10Meta != null ? vrm10Meta.Name : vrm0Meta?.title)
             );
             ConnectMenu(instance);
+            GiveBody(instance);
         }
     }
 }

@@ -46,6 +46,12 @@ namespace Hmcs.App.Editor
 
         static bool TryBuild()
         {
+            if (!BuiltInMods.TryBuildAll(BuildTarget.StandaloneWindows64))
+            {
+                Debug.LogError($"{LogPrefix} 組み込みの MOD をビルドできなかったので、アプリをビルドしない。");
+                return false;
+            }
+
             var summary = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),

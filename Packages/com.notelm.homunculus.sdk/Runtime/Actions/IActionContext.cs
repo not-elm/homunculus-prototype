@@ -11,5 +11,8 @@ namespace Hmcs.Actions
     {
         /// <summary>持ち時間の終わり。PC の現地の時刻である。</summary>
         DateTime EndsAt { get; }
+
+        /// <summary>この行動をするキャラクターの体。null にはならない。</summary>
+        ICharacterBody Body { get; }
     }
 }

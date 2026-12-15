@@ -6,18 +6,21 @@ namespace Hmcs.Actions.Host
 {
     /// <summary>行動を、1 つずつ実行する。持ち時間が来たら終わらせ、頼まれたら途中で止める。</summary>
     /// <remarks>
-    /// どのメンバーもメインスレッドから呼ぶ。続きもメインスレッドで動く。
+    /// キャラクターごとに 1 つ作る。どのメンバーもメインスレッドから呼ぶ。続きもメインスレッドで動く。
     /// 行動に止まるよう伝えたあとは、行動が実際に終わるまで待つ。止まらない行動があると、実行は終わらない。
     /// </remarks>
     public sealed class ActionRunner
     {
         readonly Func<DateTime> clock;
+        readonly ICharacterBody body;
 
-        /// <summary>今の時刻を返す時計から作る。</summary>
+        /// <summary>今の時刻を返す時計と、行動をするキャラクターの体から作る。</summary>
         /// <param name="clock">PC の現地の時刻を返す。持ち時間が来たかを確かめるために、毎フレーム呼ぶ。</param>
-        public ActionRunner(Func<DateTime> clock)
+        /// <param name="body">実行する行動に渡す、キャラクターの体。</param>
+        public ActionRunner(Func<DateTime> clock, ICharacterBody body)
         {
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            this.body = body ?? throw new ArgumentNullException(nameof(body));
         }
 
         /// <summary>行動を実行していて、まだ終わっていないか。</summary>
@@ -79,7 +82,7 @@ namespace Hmcs.Actions.Host
         {
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var run = new ActionRun();
-            WatchAsync(action, new ActionContext(endsAt), stop.Token, run).Forget();
+            WatchAsync(action, new ActionContext(endsAt, body), stop.Token, run).Forget();
 
             var timeLimitReached = await WaitForEndAsync(run, endsAt, stop);
 

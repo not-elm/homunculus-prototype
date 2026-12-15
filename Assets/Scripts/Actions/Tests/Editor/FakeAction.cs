@@ -22,6 +22,9 @@ namespace Hmcs.Actions.Tests.Editor
         /// <summary>受け取った、持ち時間の終わり。まだ始まっていなければ null。</summary>
         internal DateTime? EndsAt { get; private set; }
 
+        /// <summary>受け取った体。まだ始まっていなければ null。</summary>
+        internal ICharacterBody Body { get; private set; }
+
         /// <summary>止まるよう伝えられたか。</summary>
         internal bool StopRequested => stop.IsCancellationRequested;
 
@@ -40,6 +43,7 @@ namespace Hmcs.Actions.Tests.Editor
         {
             Starts++;
             EndsAt = context.EndsAt;
+            Body = context.Body;
             stop = cancellationToken;
             if (startError != null) throw startError;
 

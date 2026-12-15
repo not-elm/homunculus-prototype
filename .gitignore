@@ -116,3 +116,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Built-in mods are built from Assets/Mods (menu: Homunculus/組み込みの MOD をビルド)
+/[Aa]ssets/StreamingAssets/Mods/
+/[Aa]ssets/StreamingAssets/Mods.meta

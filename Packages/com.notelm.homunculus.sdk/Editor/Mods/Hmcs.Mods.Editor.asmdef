@@ -1,0 +1,19 @@
+{
+    "name": "Hmcs.Mods.Editor",
+    "rootNamespace": "Hmcs.Mods.Editor",
+    "references": [
+        "Hmcs.Actions",
+        "Hmcs.Mods"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
