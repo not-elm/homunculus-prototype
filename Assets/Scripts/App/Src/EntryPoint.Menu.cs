@@ -20,9 +20,10 @@ namespace Hmcs.App
                 return;
             }
 
-            menu.AddItem("アプリを終了", AppExit.Quit);
             var body = BodyColliders.Attach(
                 character.transform, bone => character.TryGetBoneTransform(bone, out var found) ? found : null);
+            AddTalkItem(body.Trunk);
+            menu.AddItem("アプリを終了", AppExit.Quit);
             CharacterMenuTrigger.Attach(character.gameObject, menu, body.Trunk);
         }
     }

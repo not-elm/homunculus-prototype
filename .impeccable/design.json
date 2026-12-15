@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T00:00:00Z",
+  "title": "Design System: Homunculus",
+  "extensions": {
+    "colorMeta": {
+      "surface": { "role": "neutral", "displayName": "夜の面", "canonical": "rgba(28, 30, 34, 0.98)", "tonalRamp": ["#1c1e22", "#32353b", "#4b4f57", "#676b74", "#868a93", "#a8abb3", "#cdcfd4", "#f0f1f3"] },
+      "text": { "role": "neutral", "displayName": "明るい文字", "canonical": "rgb(240, 241, 243)", "tonalRamp": ["#1c1e22", "#32353b", "#4b4f57", "#676b74", "#868a93", "#a8abb3", "#cdcfd4", "#f0f1f3"] },
+      "text-muted": { "role": "neutral", "displayName": "引いた文字", "canonical": "rgb(168, 171, 179)", "tonalRamp": ["#1c1e22", "#32353b", "#4b4f57", "#676b74", "#868a93", "#a8abb3", "#cdcfd4", "#f0f1f3"] },
+      "text-pressed": { "role": "neutral", "displayName": "白", "canonical": "rgb(255, 255, 255)", "tonalRamp": ["#1c1e22", "#32353b", "#4b4f57", "#676b74", "#868a93", "#a8abb3", "#cdcfd4", "#ffffff"] },
+      "accent": { "role": "primary", "displayName": "送る青", "canonical": "rgb(76, 141, 255)", "tonalRamp": ["#14233f", "#2d456f", "#2f5fb8", "#3a78e8", "#4c8dff", "#68a0ff", "#a3c4ff", "#e3edff"] },
+      "accent-hover": { "role": "primary", "displayName": "明るい青", "canonical": "rgb(104, 160, 255)", "tonalRamp": ["#14233f", "#2d456f", "#2f5fb8", "#3a78e8", "#4c8dff", "#68a0ff", "#a3c4ff", "#e3edff"] },
+      "accent-pressed": { "role": "primary", "displayName": "押した青", "canonical": "rgb(58, 120, 232)", "tonalRamp": ["#14233f", "#2d456f", "#2f5fb8", "#3a78e8", "#4c8dff", "#68a0ff", "#a3c4ff", "#e3edff"] },
+      "accent-disabled": { "role": "primary", "displayName": "沈んだ青", "canonical": "rgb(45, 69, 111)", "tonalRamp": ["#14233f", "#2d456f", "#2f5fb8", "#3a78e8", "#4c8dff", "#68a0ff", "#a3c4ff", "#e3edff"] },
+      "icon-disabled": { "role": "neutral", "displayName": "送れない間の矢印", "canonical": "rgb(108, 110, 113)", "tonalRamp": ["#1c1e22", "#32353b", "#4b4f57", "#6c6e71", "#868a93", "#a8abb3", "#cdcfd4", "#f0f1f3"] },
+      "notice": { "role": "neutral", "displayName": "琥珀の知らせ", "canonical": "rgb(232, 196, 124)", "tonalRamp": ["#2e2412", "#574421", "#836733", "#b08c48", "#d3ad63", "#e8c47c", "#f1dbab", "#faf1dc"] }
+    },
+    "typographyMeta": {
+      "body": { "displayName": "Body", "purpose": "返事、知らせ、入力欄、メニューの項目。フォントは同梱せず、OS のフォントで出る。行の間はフォントの既定のままである。" }
+    },
+    "shadows": [
+      { "name": "浮く面", "value": "0 8px 24px rgba(0, 0, 0, 0.35)", "purpose": "吹き出しと入力欄に使う。" }
+    ],
+    "motion": [],
+    "breakpoints": [],
+    "unity": {
+      "colorSpace": "linear",
+      "panelScale": { "mode": "ScaleWithScreenSize", "referenceResolution": "1200x800" },
+      "panelSortingOrder": { "menu": 100, "talk": 0 },
+      "svgImport": { "viewportOptions": "PreserveViewport" },
+      "selectionColor": "rgba(76, 141, 255, 0.35)",
+      "scrollDragger": { "width": "4px", "rounded": "2px", "color": "rgba(240, 241, 243, 0.28)", "hoverColor": "rgba(240, 241, 243, 0.45)" }
+    }
+  },
+  "components": [
+    {
+      "name": "吹き出し",
+      "kind": "card",
+      "refersTo": "bubble",
+      "description": "いちばん新しい返事を 1 つだけ見せる面。しっぽは付けない。ブラウザーでは色を sRGB で重ねるので、ここでは不透明度を 0.92 にしている。USS では 0.98 である。",
+      "html": "<div class=\"ds-bubble\">おはよう。午前中は星座の本を読んで、お昼はパスタを作るつもり。</div>",
+      "css": ".ds-bubble { box-sizing: border-box; width: 320px; max-height: 240px; padding: 12px 16px; border-radius: 14px; background: rgba(28, 30, 34, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); color: #f0f1f3; font-size: 14px; }"
+    },
+    {
+      "name": "吹き出し（待つ間）",
+      "kind": "card",
+      "refersTo": "bubble",
+      "description": "返事を待つ間は、動かない「…」を出す。",
+      "html": "<div class=\"ds-bubble-waiting\">…</div>",
+      "css": ".ds-bubble-waiting { box-sizing: border-box; width: 320px; padding: 12px 16px; border-radius: 14px; background: rgba(28, 30, 34, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); color: #f0f1f3; font-size: 14px; }"
+    },
+    {
+      "name": "吹き出し（知らせ）",
+      "kind": "card",
+      "refersTo": "bubble-notice",
+      "description": "返事ではない知らせ。文字を琥珀にし、文も返事と読み違えない書き方にする。",
+      "html": "<div class=\"ds-bubble-notice\">返事を受け取れませんでした。少し待ってから、もう一度送ってください。</div>",
+      "css": ".ds-bubble-notice { box-sizing: border-box; width: 320px; padding: 12px 16px; border-radius: 14px; background: rgba(28, 30, 34, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); color: #e8c47c; font-size: 14px; }"
+    },
+    {
+      "name": "入力欄",
+      "kind": "input",
+      "refersTo": "entry",
+      "description": "端の丸い 1 行の面。右に送るボタンと閉じるボタンを置く。",
+      "html": "<div class=\"ds-entry\"><input class=\"ds-entry-input\" placeholder=\"話しかける…\"><button class=\"ds-entry-send\" title=\"送る\" disabled><svg viewBox=\"0 0 14 14\" width=\"14\" height=\"14\"><path d=\"M7 11.5 V2.5 M3 6.2 L7 2.5 L11 6.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><button class=\"ds-entry-close\" title=\"閉じる\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\"><path d=\"M2 2 L10 10 M10 2 L2 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg></button></div>",
+      "css": ".ds-entry { box-sizing: border-box; display: flex; align-items: center; width: 320px; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; background: rgba(28, 30, 34, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); } .ds-entry-input { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: none; outline: none; background: transparent; color: #f0f1f3; font-size: 14px; caret-color: #4c8dff; } .ds-entry-input::placeholder { color: #a8abb3; } .ds-entry-input::selection { background: rgba(76, 141, 255, 0.35); } .ds-entry-send { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0 0 0 8px; padding: 0; border: none; border-radius: 14px; background: #4c8dff; color: #ffffff; } .ds-entry-send:disabled { background: #2d456f; color: #6c6e71; } .ds-entry-close { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 40px; margin: 0; padding: 0; border: none; background: transparent; color: #a8abb3; } .ds-entry-close:hover, .ds-entry-close:focus-visible { color: #f0f1f3; outline: none; } .ds-entry-close:active { color: #ffffff; }"
+    },
+    {
+      "name": "送るボタン",
+      "kind": "button",
+      "refersTo": "button-send",
+      "description": "青い丸に白い上向きの矢印。青を使う 2 か所のうちの 1 つ。",
+      "html": "<button class=\"ds-send\" title=\"送る\"><svg viewBox=\"0 0 14 14\" width=\"14\" height=\"14\"><path d=\"M7 11.5 V2.5 M3 6.2 L7 2.5 L11 6.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": ".ds-send { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 14px; background: #4c8dff; color: #ffffff; } .ds-send:hover, .ds-send:focus-visible { background: #68a0ff; outline: none; } .ds-send:active { background: #3a78e8; }"
+    },
+    {
+      "name": "送るボタン（送れない間）",
+      "kind": "button",
+      "refersTo": "button-send-disabled",
+      "description": "opacity で薄くせず、沈んだ青と灰の矢印を、そのまま書く。",
+      "html": "<button class=\"ds-send-disabled\" title=\"送る\" disabled><svg viewBox=\"0 0 14 14\" width=\"14\" height=\"14\"><path d=\"M7 11.5 V2.5 M3 6.2 L7 2.5 L11 6.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": ".ds-send-disabled { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 14px; background: #2d456f; color: #6c6e71; opacity: 1; }"
+    },
+    {
+      "name": "閉じるボタン",
+      "kind": "button",
+      "refersTo": "button-close",
+      "description": "地のない斜めの十字。どの状態でも地は透明のままで、十字の色だけが変わる。この見本では、十字が見えるよう、入力欄の面の色を下に敷いている。",
+      "html": "<button class=\"ds-close\" title=\"閉じる\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\"><path d=\"M2 2 L10 10 M10 2 L2 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg></button>",
+      "css": ".ds-close { display: flex; align-items: center; justify-content: center; width: 30px; height: 40px; padding: 0; border: none; background: rgba(28, 30, 34, 0.92); color: #a8abb3; } .ds-close:hover, .ds-close:focus-visible { color: #f0f1f3; outline: none; } .ds-close:active { color: #ffffff; }"
+    },
+    {
+      "name": "メニュー（古い形）",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "右クリックのメニュー。角丸 8px、影なしで、まだ決まりに合っていない。新しい面の手本にしない。",
+      "html": "<div class=\"ds-menu\"><button class=\"ds-menu-item\">話しかける</button><button class=\"ds-menu-item\">アプリを終了</button></div>",
+      "css": ".ds-menu { box-sizing: border-box; display: flex; flex-direction: column; min-width: 160px; width: 160px; padding: 4px; border-radius: 8px; background: rgba(28, 30, 34, 0.92); } .ds-menu-item { min-height: 32px; margin: 0; padding: 0 12px; border: none; border-radius: 4px; background: rgba(255, 255, 255, 0); color: #f0f1f3; font-size: 14px; text-align: left; } .ds-menu-item:hover, .ds-menu-item:focus-visible { background: rgba(255, 255, 255, 0.06); color: #ffffff; outline: none; } .ds-menu-item:active { background: rgba(255, 255, 255, 0.1); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "いつもの形",
+    "overview": "この種のアプリでなじみのある形である。半透明の暗いパネル、角丸、明るい文字に、青の 1 色を使う。独自の世界観は持たせない。主役はキャラクターで、UI は引く。\n\n後ろには、利用者の壁紙やほかのアプリが来る。明るい画面の上でも暗い画面の上でも読めるよう、面が自分の暗い地を持つ。\n\n元にしたのは、出荷した会話の画面（`Assets/UI Toolkit/talk.uss`、`talk.uxml`）である。Unity 6000.7 の UI Toolkit で作る。USS は CSS の一部しか持たない。右クリックのメニュー（`menu.uss`）は古い形のままで、まだこの決まりに合わせていない。",
+    "keyCharacteristics": [
+      "暗い面 1 色、明るい文字 1 色、青 1 色である。",
+      "動きも光もない。",
+      "チャットのアプリに見せない。置くのは、いちばん新しい返事 1 つと入力欄 1 つだけである。"
+    ],
+    "rules": [
+      { "name": "The Linear Blend Rule", "body": "この製品は、色をリニアの空間で重ねる。半透明の暗い面は、ブラウザーより明るく出る。面の不透明度は、USS では 0.98 にする。スケッチの 0.92 と同じ見え方になる。", "section": "colors" },
+      { "name": "The Written Colour Rule", "body": "`opacity` で薄くしない。同じ理由で、思ったより明るく出る。薄くした結果の色を、そのまま書く。送れない間の送るボタンは、`opacity: 1` と `accent-disabled` を書いている。", "section": "colors" },
+      { "name": "The One Blue Rule", "body": "青は、送るボタンとカーソルにだけ使う。ほかの所に青を足さない。", "section": "colors" },
+      { "name": "The Notice Rule", "body": "知らせは、琥珀の文字で出す。色だけに頼らず、文も返事と読み違えない書き方にする（例: 「返事を受け取れませんでした。少し待ってから、もう一度送ってください。」）。", "section": "colors" },
+      { "name": "The No Line-Height Rule", "body": "Unity 6000.7 の USS には `line-height` がない。行の間は、フォントの既定のままにする。行の間を前提にした高さを決めない。", "section": "typography" }
+    ],
+    "dos": [
+      "**Do** ボタンの `:hover`、`:focus`、`:active` の地を、実行時の既定のテーマに勝つ強さのセレクターで上書きする（例: `.talk-entry > .talk-close:hover:enabled`）。弱いと、既定の灰の地が出る。",
+      "**Do** アイコンを SVG のアセットにし、取り込みで表示域を残す（`ViewportOptions = PreserveViewport`。`.meta` では `viewportOptions: 1`）。残さないと、Unity が線の外形で切り取り、アイコンが大きく出る。",
+      "**Do** 矢印と十字を、絵のアセットで描く。",
+      "**Do** 明るい背景と暗い背景の両方で、面と文字が読めるかを確かめる。"
+    ],
+    "donts": [
+      "**Don't** チャットのアプリに見せない。過去のやり取りの一覧、利用者の発言の吹き出し、アバターや名前の欄、吹き出しのしっぽを足さない。",
+      "**Don't** 動きと光を足さない。待つ印は、動かない「…」である。",
+      "**Don't** `opacity` で薄くしない。結果の色を書く。",
+      "**Don't** `line-height` を書かない。この USS にはない。",
+      "**Don't** フォントを同梱した前提で、字の幅や高さを決めない。",
+      "**Don't** 文字の「×」や「↑」を、アイコンの代わりにしない。",
+      "**Don't** 前作のホログラム風の UI と光の色を持ち込まない。",
+      "**Don't** メニューの角丸 8px を、新しい面に写さない。"
+    ]
+  }
+}

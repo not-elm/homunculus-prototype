@@ -2,16 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Hmcs.Menu
+namespace Hmcs.Overlay
 {
     /// <summary>頭と胴の当たり判定が、画面のどこに映っているかを調べる。</summary>
-    internal static class TrunkProjection
+    public static class TrunkProjection
     {
         /// <summary>頭と胴が映っている範囲を囲む四角を、パネルの座標で返す。</summary>
         /// <param name="trunk">頭と胴の当たり判定。1 つ以上ある。</param>
         /// <param name="panel">座標を合わせるパネル。</param>
         /// <param name="camera">キャラクターを映しているカメラ。</param>
-        internal static Rect ToPanelRect(IReadOnlyList<Collider> trunk, IPanel panel, Camera camera)
+        public static Rect ToPanelRect(IReadOnlyList<Collider> trunk, IPanel panel, Camera camera)
         {
             var min = Vector2.positiveInfinity;
             var max = Vector2.negativeInfinity;

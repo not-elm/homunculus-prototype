@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit で作る。今あるのは、キャラクターの右クリックで開くメニューだけである。
+Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit で作る。今あるのは、キャラクターの右クリックで開くメニューと、そこから開く会話の画面である。
 
 ## Users
 
@@ -56,14 +56,15 @@ VRM キャラクターが生成 AI で自律して 1 日を過ごし、利用者
 ## Brand Commitments
 
 - 製品名は Homunculus である。
-- 前作のホログラム風の UI と光の色の指定は引き継がない。見た目の方向は決まっていない。
+- 前作のホログラム風の UI と光の色の指定は引き継がない。
+- 見た目は、この種のアプリでなじみのある形にする。半透明の暗いパネル、角丸、明るい文字に、青の 1 色である。独自の世界観は持たせない。2026-12-14 に、3 つの案から選んだ。細かな決まりは、最初の画面を作ったあとに `DESIGN.md` に残す。
 
 ## Evidence on Hand
 
 - `Assets/Scripts/App/Src/EntryPoint.cs`: VRM を 1 体読み込む。読み込むファイルは開発機の絶対パスで、アプリに同梱する素材ではない。
 - 前作の仕様と実装: 隣のリポジトリ `desktop-homunculus2`（仕様書は `docs/spec/src/`）。参考にはするが、この製品の仕様ではない。
 - 拡張の読み込みの試作: 隣のフォルダー `hmcs-mod-spike`。Windows で、DLL とアセットの組を読めることを確かめた。macOS では確かめていない。
-- UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）だけである。項目は「アプリを終了」の 1 つ。
+- UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）と、会話の画面（`Assets/Scripts/Talk/`、`Assets/UI Toolkit/talk.uxml`）である。メニューの項目は「話しかける」と「アプリを終了」の 2 つ。「話しかける」は、API キーがあるときだけ出る。会話の画面は、キャラクターの横の吹き出しと入力欄で、過去のやり取りは並べない。
 - ロゴ、アプリのアイコン、スクリーンショット、利用者の声、利用実績はまだない。あるように書かない。
 
 ## Product Principles

@@ -2,6 +2,7 @@
     "name": "Hmcs.Menu",
     "rootNamespace": "Hmcs",
     "references": [
+        "Hmcs.Overlay",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

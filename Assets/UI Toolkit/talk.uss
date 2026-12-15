@@ -1,0 +1,178 @@
+.talk {
+    display: none;
+    position: absolute;
+    width: 320px;
+}
+
+.talk--open {
+    display: flex;
+}
+
+.talk-bubble {
+    display: none;
+    max-height: 240px;
+    margin-bottom: 8px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background-color: rgba(28, 30, 34, 0.98);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.talk-bubble--shown {
+    display: flex;
+}
+
+.talk-bubble > .unity-scroller--vertical {
+    position: absolute;
+    top: 12px;
+    right: 5px;
+    bottom: 12px;
+    width: 4px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.talk-bubble .unity-scroller__low-button,
+.talk-bubble .unity-scroller__high-button {
+    display: none;
+}
+
+.talk-bubble .unity-scroller__slider {
+    margin: 0;
+    padding: 0;
+    width: 4px;
+    min-width: 4px;
+}
+
+.talk-bubble .unity-base-slider__tracker {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.talk-bubble .unity-base-slider__dragger {
+    left: 0;
+    width: 4px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(240, 241, 243, 0.28);
+}
+
+.talk-bubble .unity-base-slider__dragger:hover {
+    background-color: rgba(240, 241, 243, 0.45);
+}
+
+.talk-text {
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.talk-text--notice {
+    color: rgb(232, 196, 124);
+}
+
+.talk-entry {
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+    padding: 0 6px 0 16px;
+    border-radius: 20px;
+    background-color: rgba(28, 30, 34, 0.98);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.talk-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    --unity-cursor-color: rgb(76, 141, 255);
+    --unity-selection-color: rgba(76, 141, 255, 0.35);
+}
+
+.talk-input > .unity-base-text-field__input {
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+}
+
+.talk-input > .unity-base-text-field__input--placeholder {
+    color: rgb(168, 171, 179);
+}
+
+.talk-send {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: rgb(76, 141, 255);
+}
+
+.talk-entry > .talk-send:hover:enabled,
+.talk-entry > .talk-send:focus:enabled {
+    background-color: rgb(104, 160, 255);
+}
+
+.talk-entry > .talk-send:active:enabled {
+    background-color: rgb(58, 120, 232);
+}
+
+.talk-entry > .talk-send:disabled {
+    opacity: 1;
+    background-color: rgb(45, 69, 111);
+}
+
+.talk-send__icon {
+    width: 14px;
+    height: 14px;
+    background-image: url("talk-send.svg");
+}
+
+.talk-send:disabled > .talk-send__icon {
+    -unity-background-image-tint-color: rgb(108, 110, 113);
+}
+
+.talk-close {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.talk-entry > .talk-close:hover:enabled,
+.talk-entry > .talk-close:focus:enabled,
+.talk-entry > .talk-close:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.talk-close__icon {
+    width: 12px;
+    height: 12px;
+    background-image: url("talk-close.svg");
+    -unity-background-image-tint-color: rgb(168, 171, 179);
+}
+
+.talk-close:hover > .talk-close__icon,
+.talk-close:focus > .talk-close__icon {
+    -unity-background-image-tint-color: rgb(240, 241, 243);
+}
+
+.talk-close:active > .talk-close__icon {
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}

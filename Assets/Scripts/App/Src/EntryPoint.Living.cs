@@ -4,9 +4,11 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hmcs.Actions;
 using Hmcs.Actions.Host;
+using Hmcs.Conversation;
 using Hmcs.Living;
 using Hmcs.Llm;
 using Hmcs.Llm.OpenAI;
+using Hmcs.Memory;
 using Hmcs.Memory.Sqlite;
 using Hmcs.Planning;
 using UnityEngine;
@@ -23,6 +25,7 @@ namespace Hmcs.App
         [SerializeField] ActionDefinition[] builtInActions;
 
         /// <summary>キャラクターの 1 日を、取り消されるまで回す。止まった理由は、ログに出す。</summary>
+        /// <remarks>データベースと AI の接続は、取り消されるまで開いておく。1 日が止まっても、会話はそのまま使える。</remarks>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTaskVoid LiveAsync(CancellationToken cancellationToken)
         {
@@ -36,8 +39,8 @@ namespace Hmcs.App
             }
             catch (Exception error)
             {
-                Debug.LogException(error);
-                Debug.LogError($"{LogPrefix} キャラクターの 1 日が、失敗で止まった（{error.GetType().Name}）。");
+                LogDayFailure(error);
+                talkPartner.GiveUp(error);
             }
         }
 
@@ -45,7 +48,7 @@ namespace Hmcs.App
         {
             var apiKey = ApiKeySource.Find();
             var actions = RegisterBuiltInActions();
-            if (!CanLive(apiKey, actions)) return;
+            if (!HasApiKey(apiKey)) return;
 
             var databasePath = Path.Combine(Application.persistentDataPath, DatabaseFileName);
             var database = await MemoryDatabase.OpenAsync(databasePath, cancellationToken);
@@ -53,12 +56,21 @@ namespace Hmcs.App
             {
                 using var connection = new OpenAIConnection(apiKey);
                 var model = connection.CreateLanguageModel(ModelName);
-                await RunDayLoopAsync(database, model, actions, cancellationToken);
+                var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
+                talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now), persona);
+                await RunDayLoopUntilFailedAsync(database, model, actions, persona, cancellationToken);
+                await UniTask.WaitUntilCanceled(cancellationToken);
             }
             finally
             {
                 await database.DisposeAsync();
             }
+        }
+
+        static void LogDayFailure(Exception error)
+        {
+            Debug.LogException(error);
+            Debug.LogError($"{LogPrefix} キャラクターの 1 日が、失敗で止まった（{error.GetType().Name}）。");
         }
 
         ActionRegistry RegisterBuiltInActions()
@@ -72,25 +84,51 @@ namespace Hmcs.App
             return registry;
         }
 
-        static bool CanLive(string apiKey, ActionRegistry actions)
+        static bool HasApiKey(string apiKey)
         {
-            if (apiKey == null)
-            {
-                Debug.LogWarning(
-                    $"{LogPrefix} API キーが見つからないので、キャラクターの 1 日を回さない。環境変数 {ApiKeySource.VariableName} に入れる。");
-                return false;
-            }
+            if (apiKey != null) return true;
 
-            if (actions.All.Count > 0) return true;
-
-            Debug.LogWarning($"{LogPrefix} 行動が 1 つもつながれていないので、キャラクターの 1 日を回さない。");
+            Debug.LogWarning(
+                $"{LogPrefix} API キーが見つからないので、キャラクターの 1 日を回さない。環境変数 {ApiKeySource.VariableName} に入れる。");
             return false;
         }
 
-        static async UniTask RunDayLoopAsync(
-            MemoryDatabase database, ILanguageModel model, ActionRegistry actions, CancellationToken cancellationToken)
+        /// <summary>行動があれば、キャラクターの 1 日を回す。失敗で止まったら、ログに出して終わる。取り消されたら、その例外で終わる。</summary>
+        /// <param name="database">計画の保存先を持つデータベース。</param>
+        /// <param name="model">計画と予定を頼む AI。</param>
+        /// <param name="actions">キャラクターが選べる行動。</param>
+        /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        async UniTask RunDayLoopUntilFailedAsync(
+            MemoryDatabase database,
+            ILanguageModel model,
+            ActionRegistry actions,
+            Persona persona,
+            CancellationToken cancellationToken)
         {
-            var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
+            if (actions.All.Count == 0)
+            {
+                Debug.LogWarning($"{LogPrefix} 行動が 1 つもつながれていないので、キャラクターの 1 日を回さない。");
+                return;
+            }
+
+            try
+            {
+                await RunDayLoopAsync(database, model, actions, persona, cancellationToken);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                LogDayFailure(error);
+            }
+        }
+
+        async UniTask RunDayLoopAsync(
+            MemoryDatabase database,
+            ILanguageModel model,
+            ActionRegistry actions,
+            Persona persona,
+            CancellationToken cancellationToken)
+        {
             var loop = new DayLoop(
                 new DailyPlanner(model, database.DailyPlans),
                 new PlanDecomposer(model),
@@ -98,6 +136,7 @@ namespace Hmcs.App
                 new ActionRunner(() => DateTime.Now),
                 () => DateTime.Now);
             LogEvents(loop);
+            loop.PlanReady += talkPartner.UsePlan;
 
             Debug.Log($"{LogPrefix} キャラクターの 1 日を回し始める。行動は {actions.All.Count} 個。");
             await loop.RunAsync(persona, cancellationToken);

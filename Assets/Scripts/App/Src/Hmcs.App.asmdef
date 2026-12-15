@@ -9,13 +9,15 @@
         "Hmcs.Actions",
         "Hmcs.Actions.Host",
         "Hmcs.Characters",
+        "Hmcs.Conversation",
         "Hmcs.Living",
         "Hmcs.Llm",
         "Hmcs.Llm.OpenAI",
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
         "Hmcs.Menu",
-        "Hmcs.Planning"
+        "Hmcs.Planning",
+        "Hmcs.Talk"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
