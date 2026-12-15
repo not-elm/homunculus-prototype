@@ -107,6 +107,9 @@ namespace Hmcs.Talk.Tests.Player
         /// <summary>画面の大きさ。会話の画面の座標で返す。</summary>
         internal Vector2 PanelSize => talkRoot.layout.size;
 
+        /// <summary>IME が変換の候補を出す位置。会話の画面の座標で返す。</summary>
+        internal Vector2 ImePlace => RuntimePanelUtils.ScreenToPanel(talkRoot.panel, UnityEngine.Input.compositionCursorPos);
+
         /// <summary>何もない所の、画面の上の位置。左下の角の近くである。</summary>
         internal static Vector2 EmptyPlace => new Vector2(5f, 5f);
 

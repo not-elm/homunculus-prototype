@@ -94,6 +94,7 @@ namespace Hmcs.Talk
             isPlaced = false;
             talk.style.opacity = 0f;
             talk.AddToClassList(OpenClass);
+            StartPlacingIme();
         }
 
         void OnUILoaded(PanelRenderer source, VisualElement root, int version)
@@ -168,6 +169,7 @@ namespace Hmcs.Talk
             trunk = null;
             eventCamera = null;
             reply = null;
+            StopPlacingIme();
             DiscardContents();
             input.Blur();
             talk.RemoveFromClassList(OpenClass);
