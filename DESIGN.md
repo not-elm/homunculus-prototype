@@ -12,6 +12,10 @@ colors:
   accent-disabled: "#2d456f"
   icon-disabled: "#6c6e71"
   notice: "#e8c47c"
+  lifted: "#3a3d43"
+  lifted-hover: "#44474e"
+  lifted-pressed: "#4c4f57"
+  sunken: "#2a2c30"
 typography:
   body:
     fontSize: "14px"
@@ -62,6 +66,41 @@ components:
     textColor: "{colors.text}"
   button-close-active:
     textColor: "{colors.text-pressed}"
+  plan:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.bubble}"
+    padding: "12px 16px"
+    width: "320px"
+  plan-tab:
+    textColor: "{colors.text-muted}"
+    rounded: "14px"
+    padding: "0 12px"
+    height: "28px"
+  plan-tab-selected:
+    backgroundColor: "{colors.lifted}"
+    textColor: "{colors.text-pressed}"
+  plan-row-now:
+    backgroundColor: "{colors.lifted}"
+    textColor: "{colors.text-pressed}"
+    rounded: "6px"
+    padding: "6px 8px 8px 8px"
+  plan-row-now-hover:
+    backgroundColor: "{colors.lifted-hover}"
+  button-remake:
+    backgroundColor: "{colors.lifted}"
+    textColor: "{colors.text}"
+    rounded: "16px"
+    height: "32px"
+  button-remake-hover:
+    backgroundColor: "{colors.lifted-hover}"
+  button-remake-active:
+    backgroundColor: "{colors.lifted-pressed}"
+    textColor: "{colors.text-pressed}"
+  button-remake-disabled:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.icon-disabled}"
   menu:
     backgroundColor: "rgba(28, 30, 34, 0.92)"
     rounded: "8px"
@@ -108,6 +147,8 @@ components:
 - **明るい文字**（`text`）: 返事と、打った文に使う。
 - **引いた文字**（`text-muted`）: 何も打っていない間の文と、閉じる印に使う。
 - **琥珀の知らせ**（`notice`）: 返事ではない知らせの文字に使う。
+- **浮いた地**（`lifted`）: 面の上で、選んでいるもの、今のもの、押せるものの地に使う。計画の画面の、今の予定、開いた記録、選んでいる札、作り直すボタンである。重ねたときとフォーカスのときは `lifted-hover`、押したときは `lifted-pressed` にする。
+- **沈んだ地**（`sunken`）: 押せない間のボタンの地である。文字は、待てば戻るとき（作り直している間）は `text-muted`、戻らないときは `icon-disabled` にする。
 
 ### Named Rules
 
@@ -135,8 +176,11 @@ components:
 
 - 画面の縮尺は、`PanelSettings` で画面の大きさに合わせる。基準は 1200x800 である。値は、この基準での px である。
 - 会話の画面は、幅 320px で、キャラクターの頭と胴の右に置く。吹き出しと入力欄の間は 8px である。
+- 計画の画面は、幅 320px で、キャラクターの頭と胴の左に、上の端をそろえて置く。左に収まらなければ、右に置く。頭と胴との間は 12px である。
+- 計画の画面の一覧は、高さ 360px までで、超えたら中を縦に送る。送る印は、吹き出しと同じ、幅 4px の細い棒である。
 - 吹き出しの高さは 240px までで、超えたら中を縦に送る。送る印は幅 4px の細い棒で、矢印のボタンは出さない。
-- メニューのパネルは並びの順が 100、会話は 0 である。メニューは会話の上に描かれる。
+- メニューのパネルは並びの順が 100、会話は 0、計画は -10 である。上から、メニュー、会話、計画の順に描かれる。
+- USS の余白は、隣どうしで重ならない。ブラウザーのスケッチで、上下の余白が 1 つに重なっている所は、USS では、重なった結果の値を片方にだけ書く。
 - 余白は 8px、12px、16px を使う。入力欄の右だけは 6px で、送るボタンの丸を端の丸みに沿わせる。
 
 ## Elevation & Depth
@@ -145,7 +189,7 @@ components:
 
 **Shadow Vocabulary**
 
-- **浮く面**（`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35)`）: 吹き出しと入力欄に使う。
+- **浮く面**（`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35)`）: 吹き出し、入力欄、計画の画面に使う。
 
 ## Shapes
 
@@ -172,6 +216,18 @@ components:
 
 地のない、斜めの十字（12px）である。当たる範囲は 30x40px である。色は `text-muted` で、重ねたときは `text`、押したときは白にする。地は、どの状態でも透明のままである。
 
+### 計画の画面（`.plan`）
+
+「計画」と「ログ」を、上の札で切り替える 1 つの面である。面の形は、吹き出しと同じ（幅 320px、角丸 14px、余白 12px 16px、影は「浮く面」）である。行は、時刻の列（幅 64px、`text-muted`）と文を並べる。
+
+- **札**（`.plan-tab`）: 高さ 28px、角丸 14px。選んでいる札は、`lifted` の地に `text-pressed` である（`.plan-tab--selected`）。選んでいない札は、地がなく `text-muted` で、重ねたときとフォーカスのときは `text` にする。選んでいることを、文字の色だけで示さない。
+- **予定の行**（`.plan-row`）: 余白 3px 8px、角丸 6px。行の縦の広さで、予定の長さを示す（1 時間 16px、24px から 56px）。済んだ予定は、文を `text-muted` にする（`.plan-row--past`）。
+- **今の予定**（`.plan-row--now`）: `lifted` の地に、文を `text-pressed` で出す。中に、「いま」の札（`.plan-now`）と、今している行動を置く。行動に分けてあるときは、右に山形の印（`.plan-row__open`、12px）を出し、押すと、その場で行動の一覧（`.plan-steps`）が開く。開けるときだけ、重ねたときとフォーカスのときに `lifted-hover` にする。
+- **記録の行**（`.log-row`）: 要約（`text`）の 2px 下に、補足（`text-muted`）を置く。控えめな記録は要約も `text-muted`（`.log-row--thin`）、失敗の記録は補足を `notice` にする（`.log-row__sub--notice`）。詳しい中身のある行は、山形の印を出し、押すと `lifted` の地の中に中身が開く（`.log-row--open`）。
+- **作り直すボタン**（`.plan-remake`）: 幅いっぱい、高さ 32px、角丸 16px。`lifted` の地に `text` である。青にしない（The One Blue Rule）。作り直している間は、文を「作り直しています…」に替え、`sunken` の地に `text-muted` にする。作り直せないときは、`sunken` の地に `icon-disabled` にする。どちらも、`opacity: 1` を書く。
+- **空の文**（`.plan-empty`）と**知らせ**（`.plan-notice`）: 空の文は `text-muted`、知らせは `notice` である。知らせと作り直すボタンは、「計画」のときにだけ出す。
+- **閉じるボタン**（`.plan-close`）: 会話の画面と同じ、斜めの十字（12px）である。当たる範囲は 28px 四方である。
+
 ### メニュー（`.menu`、`.menu-item`）: 古い形
 
 色は同じだが、まだこの決まりに合っていない。角丸は 8px（項目は 4px）、面の不透明度は 0.92 で、影はない。項目は高さ 32px で、重ねたときは白の 6%、押したときは白の 10% を地にする。合わせるのは、別の変更である。新しい面の手本にしない。
@@ -184,6 +240,7 @@ components:
 - **Do** アイコンを SVG のアセットにし、取り込みで表示域を残す（`ViewportOptions = PreserveViewport`。`.meta` では `viewportOptions: 1`）。残さないと、Unity が線の外形で切り取り、アイコンが大きく出る。
 - **Do** 矢印と十字を、絵のアセットで描く。
 - **Do** 明るい背景と暗い背景の両方で、面と文字が読めるかを確かめる。
+- **Do** `ScrollView` の送る棒の決まりを、子孫のセレクターで書く（例: `.plan-list .unity-scroller--vertical`）。送る棒は、`ScrollView` の直の子ではない。`>` で書くと当たらず、棒が幅を取る。
 
 ### Don't:
 

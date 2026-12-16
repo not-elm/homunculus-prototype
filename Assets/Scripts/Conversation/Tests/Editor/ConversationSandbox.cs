@@ -32,6 +32,12 @@ namespace Hmcs.Conversation.Tests.Editor
         /// <summary>試す相手。</summary>
         internal Conversationalist Talker { get; private set; }
 
+        /// <summary>判断を答える、偽の AI。</summary>
+        internal FakeJudgeModel JudgeModel { get; } = new FakeJudgeModel();
+
+        /// <summary>試す相手。<see cref="JudgeModel"/> に頼み、時計は <see cref="Now"/> である。</summary>
+        internal ReplanJudge Judge { get; private set; }
+
         /// <summary>何も指定しないときに、話しかけるペルソナ。</summary>
         internal Persona Persona { get; } = PersonaSamples.Create();
 
@@ -62,6 +68,17 @@ namespace Hmcs.Conversation.Tests.Editor
             CancellationToken cancellationToken = default)
         {
             return Talker.ReplyAsync(persona ?? Persona, text, plan, onText ?? Received.Add, cancellationToken);
+        }
+
+        /// <summary>計画を変える必要が出たかを、判断してもらう。渡さなかったものは、用意してあるものを使う。</summary>
+        /// <param name="plan">今日の計画。</param>
+        /// <param name="reply">判断する返事。</param>
+        /// <param name="persona">会話をしているペルソナ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        internal UniTask<string> JudgeAsync(
+            DailyPlan plan, ChatUtterance reply, Persona persona = null, CancellationToken cancellationToken = default)
+        {
+            return Judge.JudgeAsync(persona ?? Persona, plan, reply, cancellationToken);
         }
 
         /// <summary>保存されている発言を、足した順にすべて読む。</summary>
@@ -124,6 +141,7 @@ namespace Hmcs.Conversation.Tests.Editor
         {
             database = await MemoryDatabase.OpenAsync(DatabasePath, CancellationToken.None);
             Talker = new Conversationalist(Model, database.ChatHistory, () => Now);
+            Judge = new ReplanJudge(JudgeModel, database.ChatHistory, () => Now);
         }
     }
 }

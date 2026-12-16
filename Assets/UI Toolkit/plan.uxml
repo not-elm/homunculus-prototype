@@ -1,0 +1,19 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Style src="plan.uss"/>
+    <ui:VisualElement name="plan" focusable="true" class="plan">
+        <ui:VisualElement name="plan-header" class="plan-header">
+            <ui:VisualElement name="plan-tabs" class="plan-tabs">
+                <ui:Button name="plan-tab-plan" text="計画" class="plan-tab"/>
+                <ui:Button name="plan-tab-log" text="ログ" class="plan-tab"/>
+            </ui:VisualElement>
+            <ui:Button name="plan-close" tooltip="閉じる" class="plan-close">
+                <ui:VisualElement picking-mode="Ignore" class="plan-close__icon"/>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:ScrollView name="plan-list" mode="Vertical" class="plan-list"/>
+        <ui:ScrollView name="plan-log" mode="Vertical" class="plan-list plan-log"/>
+        <ui:Label name="plan-empty" enable-rich-text="false" parse-escape-sequences="false" class="plan-empty"/>
+        <ui:Label name="plan-notice" enable-rich-text="false" parse-escape-sequences="false" class="plan-notice"/>
+        <ui:Button name="plan-remake" text="作り直す" class="plan-remake"/>
+    </ui:VisualElement>
+</ui:UXML>

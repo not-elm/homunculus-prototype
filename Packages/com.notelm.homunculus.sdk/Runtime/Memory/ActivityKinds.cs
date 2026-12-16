@@ -1,0 +1,15 @@
+namespace Hmcs.Memory
+{
+    /// <summary>記録の種類の名前のうち、アプリが決めているもの。</summary>
+    /// <remarks>
+    /// 種類は名前で持つ。ここにない名前でも、<see cref="ActivityRecord"/> の名前の決まりに合えば、保存して読み戻せる。
+    /// </remarks>
+    public static class ActivityKinds
+    {
+        /// <summary>キャラクターがした行動。</summary>
+        public const string Action = "action";
+
+        /// <summary>計画を作ったこと、作り直したこと。</summary>
+        public const string Plan = "plan";
+    }
+}

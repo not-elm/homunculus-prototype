@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit で作る。今あるのは、キャラクターの右クリックで開くメニューと、そこから開く会話の画面である。
+Unity 6000.7（URP）のデスクトップアプリ。VRM の読み込みは UniVRM（VRM 1.0）、非同期処理は UniTask を使う。UI は UI Toolkit で作る。今あるのは、キャラクターの右クリックで開くメニューと、そこから開く会話の画面と計画の画面である。
 
 ## Users
 
@@ -72,7 +72,9 @@ VRM キャラクターが生成 AI で自律して 1 日を過ごし、利用者
 - 拡張の作者の道具: SDK のエディター拡張（同じフォルダーの `ModDefinitionEditor`、`ModBuildWindow`、`ModBuildRunner`）。拡張の宣言のインスペクターと、メニュー「Homunculus/MOD のビルド」の一覧から、出力先と対象の OS を選んでビルドするか、この PC のアプリの `Mods` のフォルダーへ直接ビルドする（「アプリに入れる」）。出力先と対象の OS は、作者ごとの設定（`UserSettings/`）に覚える。Windows で、SDK だけを入れた別のプロジェクトから、アプリに入れられることを確かめた。macOS では確かめていない。
 - 利用者の拡張の読み込み: `Assets/Scripts/App/Src/EntryPoint.Mods.cs` が、同梱のフォルダー、利用者のフォルダーの順に読む。Windows で、ビルドしたアプリが、利用者のフォルダーに置いた拡張の行動を登録すること、壊れた拡張と別の OS 向けの拡張を飛ばして動き続けること、アプリが動いている間にも拡張を入れ替えられて、起動し直すと新しいものを読むことを確かめた。macOS では確かめていない。
 - 組み込みの拡張: ソースは `Assets/Mods/BuiltIn/`（識別子 `builtin`）。行動は、ご飯を食べる（`eat`）の 1 つで、アニメーションは仮のものである。成果物は `Assets/StreamingAssets/Mods/` にでき、Git には入れていない。`Assets/Mods/` を直したら、エディターのメニュー「Homunculus/組み込みの MOD をビルド」でビルドし直す。アプリのビルド（メニュー「Homunculus/ビルドして起動 (Windows)」）は、先に同じビルドを行う。
-- UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）と、会話の画面（`Assets/Scripts/Talk/`、`Assets/UI Toolkit/talk.uxml`）である。メニューの項目は「話しかける」と「アプリを終了」の 2 つ。「話しかける」は、API キーがあるときだけ出る。会話の画面は、キャラクターの横の吹き出しと入力欄で、過去のやり取りは並べない。
+- UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）と、会話の画面（`Assets/Scripts/Talk/`、`Assets/UI Toolkit/talk.uxml`）である。メニューの項目は「話しかける」「計画を見る」「アプリを終了」の 3 つ。「話しかける」と「計画を見る」は、API キーがあるときだけ出る。会話の画面は、キャラクターの横の吹き出しと入力欄で、過去のやり取りは並べない。
+- 計画の画面の実装: `Assets/Scripts/PlanView/`、`Assets/UI Toolkit/plan.uxml`。会話の画面の反対側に開き、「計画」と「ログ」を札で切り替える。「計画」は、今日の予定を時刻の順に並べ、今の予定の行に、今している行動を出す。今の予定を押すと、その予定を分けた行動の一覧が、その場で開く。「ログ」は、今日の行動と計画の記録を、起きた順に並べる。記録の種類は、今は行動と計画の 2 つである。
+- 計画の作り直し: 今日の計画の、今の時刻より後だけを、AI に作り直させる（`Assets/Scripts/Planning/Src/DailyPlanner.cs` の `ReplanAsync`）。きっかけは、計画の画面の「作り直す」と、返事のあとの判断（`Assets/Scripts/Conversation/Src/ReplanJudge.cs`。会話の中で、計画を変える必要が出たかを AI に判断させる）の 2 つである。
 - ロゴ、アプリのアイコン、スクリーンショット、利用者の声、利用実績はまだない。あるように書かない。
 
 ## Product Principles

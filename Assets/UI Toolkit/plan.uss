@@ -1,0 +1,440 @@
+.plan {
+    display: none;
+    position: absolute;
+    width: 320px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background-color: rgba(28, 30, 34, 0.98);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.plan--open {
+    display: flex;
+}
+
+.plan-header {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    margin-bottom: 4px;
+}
+
+.plan-tabs {
+    flex-direction: row;
+    flex-grow: 1;
+    margin-left: -8px;
+}
+
+.plan-tab {
+    height: 28px;
+    margin: 0;
+    padding: 0 12px;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.plan-tabs > .plan-tab:hover:enabled,
+.plan-tabs > .plan-tab:focus:enabled,
+.plan-tabs > .plan-tab:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(240, 241, 243);
+}
+
+.plan-tabs > .plan-tab--selected,
+.plan-tabs > .plan-tab--selected:hover:enabled,
+.plan-tabs > .plan-tab--selected:focus:enabled,
+.plan-tabs > .plan-tab--selected:active:enabled {
+    background-color: rgb(58, 61, 67);
+    color: rgb(255, 255, 255);
+}
+
+.plan-close {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 -8px 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.plan-header > .plan-close:hover:enabled,
+.plan-header > .plan-close:focus:enabled,
+.plan-header > .plan-close:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.plan-close__icon {
+    width: 12px;
+    height: 12px;
+    background-image: url("talk-close.svg");
+    -unity-background-image-tint-color: rgb(168, 171, 179);
+}
+
+.plan-close:hover > .plan-close__icon,
+.plan-close:focus > .plan-close__icon {
+    -unity-background-image-tint-color: rgb(240, 241, 243);
+}
+
+.plan-close:active > .plan-close__icon {
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.plan-list {
+    display: none;
+    max-height: 360px;
+    margin: 0 -8px;
+}
+
+.plan-list--shown {
+    display: flex;
+}
+
+.plan-list .unity-scroller--vertical {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 4px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.plan-list .unity-scroller__low-button,
+.plan-list .unity-scroller__high-button {
+    display: none;
+}
+
+.plan-list .unity-scroller__slider {
+    margin: 0;
+    padding: 0;
+    width: 4px;
+    min-width: 4px;
+}
+
+.plan-list .unity-base-slider__tracker {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.plan-list .unity-base-slider__dragger {
+    left: 0;
+    width: 4px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(240, 241, 243, 0.28);
+}
+
+.plan-list .unity-base-slider__dragger:hover {
+    background-color: rgba(240, 241, 243, 0.45);
+}
+
+.plan-row {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.plan-row__line {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.plan-row__time {
+    flex-shrink: 0;
+    width: 64px;
+    margin: 0;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.plan-row__activity {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-row--past .plan-row__activity {
+    color: rgb(168, 171, 179);
+}
+
+.plan-row--now {
+    margin: 2px 0;
+    padding-top: 6px;
+    padding-bottom: 8px;
+    background-color: rgb(58, 61, 67);
+}
+
+.plan-row--now .plan-row__activity {
+    color: rgb(255, 255, 255);
+}
+
+.plan-row--now.plan-openable:hover,
+.plan-row--now.plan-openable:focus {
+    background-color: rgb(68, 71, 78);
+}
+
+.plan-row__open {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+}
+
+.plan-row__open-icon {
+    width: 12px;
+    height: 12px;
+    background-image: url("plan-open.svg");
+    -unity-background-image-tint-color: rgb(168, 171, 179);
+}
+
+.plan-row__open--up > .plan-row__open-icon {
+    rotate: 180deg;
+}
+
+.plan-openable:hover .plan-row__open-icon,
+.plan-openable:focus .plan-row__open-icon {
+    -unity-background-image-tint-color: rgb(240, 241, 243);
+}
+
+.plan-now {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 8px;
+}
+
+.plan-now__label {
+    flex-shrink: 0;
+    width: 64px;
+    margin: 0;
+    padding: 0;
+    color: rgb(255, 255, 255);
+    font-size: 14px;
+}
+
+.plan-now__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.plan-now__detail {
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-now__span {
+    margin: 2px 0 0 0;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.plan-row--wait {
+    margin-bottom: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    background-color: rgb(58, 61, 67);
+}
+
+.plan-row--wait > .plan-now {
+    margin-top: 0;
+}
+
+.plan-steps {
+    margin-top: 0;
+}
+
+.plan-steps > .plan-now {
+    margin-top: 4px;
+}
+
+.plan-step {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 4px;
+    padding-left: 64px;
+}
+
+.plan-step__detail {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-step--past > .plan-step__detail {
+    color: rgb(168, 171, 179);
+}
+
+.plan-step__time {
+    flex-shrink: 0;
+    margin: 0 0 0 8px;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.log-row {
+    flex-shrink: 0;
+    margin-bottom: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.log-row__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.log-row__summary {
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.log-row__sub {
+    margin: 2px 0 0 0;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.log-row__sub--notice {
+    color: rgb(232, 196, 124);
+}
+
+.log-row--thin .log-row__summary {
+    color: rgb(168, 171, 179);
+}
+
+.log-row--open {
+    padding-top: 6px;
+    padding-bottom: 8px;
+    background-color: rgb(58, 61, 67);
+}
+
+.log-row--open .log-row__summary {
+    color: rgb(255, 255, 255);
+}
+
+.log-detail {
+    margin-top: 6px;
+}
+
+.log-detail__line {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 2px;
+}
+
+.log-detail__label {
+    flex-shrink: 0;
+    width: 48px;
+    margin: 0;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.log-detail__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0;
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-empty {
+    display: none;
+    margin: 0;
+    padding: 0;
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-empty--shown {
+    display: flex;
+}
+
+.plan-empty--last {
+    margin-bottom: 4px;
+}
+
+.plan-notice {
+    display: none;
+    margin: 12px 0 0 0;
+    padding: 0;
+    color: rgb(232, 196, 124);
+    font-size: 14px;
+    white-space: normal;
+}
+
+.plan-notice--shown {
+    display: flex;
+}
+
+.plan-remake {
+    display: none;
+    height: 32px;
+    margin: 12px 0 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 16px;
+    background-color: rgb(58, 61, 67);
+    color: rgb(240, 241, 243);
+    font-size: 14px;
+}
+
+.plan-remake--shown {
+    display: flex;
+}
+
+.plan > .plan-remake:hover:enabled,
+.plan > .plan-remake:focus:enabled {
+    background-color: rgb(68, 71, 78);
+    color: rgb(240, 241, 243);
+}
+
+.plan > .plan-remake:active:enabled {
+    background-color: rgb(76, 79, 87);
+    color: rgb(255, 255, 255);
+}
+
+.plan > .plan-remake:disabled {
+    opacity: 1;
+    background-color: rgb(42, 44, 48);
+    color: rgb(108, 110, 113);
+}
+
+.plan > .plan-remake--remaking:disabled {
+    color: rgb(168, 171, 179);
+}

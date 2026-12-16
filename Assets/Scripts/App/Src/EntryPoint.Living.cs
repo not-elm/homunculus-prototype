@@ -74,6 +74,8 @@ namespace Hmcs.App
                 var model = connection.CreateLanguageModel(ModelName);
                 var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
                 talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now), persona);
+                talkPartner.JudgeWith(
+                    new ReplanJudge(model, database.ChatHistory, () => DateTime.Now), planKeeper, cancellationToken);
                 await RunDayLoopUntilFailedAsync(database, model, actions, persona, cancellationToken);
                 await UniTask.WaitUntilCanceled(cancellationToken);
             }
@@ -152,14 +154,16 @@ namespace Hmcs.App
             CancellationToken cancellationToken)
         {
             var body = await WaitForBodyAsync(cancellationToken);
+            var planner = new DailyPlanner(model, database.DailyPlans);
             var loop = new DayLoop(
-                new DailyPlanner(model, database.DailyPlans),
+                planner,
                 new PlanDecomposer(model),
                 actions,
                 new ActionRunner(() => DateTime.Now, body),
                 () => DateTime.Now);
             LogEvents(loop);
             loop.PlanReady += talkPartner.UsePlan;
+            await KeepPlanAsync(planner, loop, database.ActivityLog, persona, cancellationToken);
 
             Debug.Log($"{LogPrefix} キャラクターの 1 日を回し始める。行動は {actions.All.Count} 個。");
             await loop.RunAsync(persona, cancellationToken);

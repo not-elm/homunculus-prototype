@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>計画の画面のスケッチ</title>
+<style>
+  html { background: #101216; }
+  body { margin: 0 auto; padding: 48px 40px 96px; width: 1200px; color: #c9ccd3; font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif; font-size: 15px; }
+  h1 { margin: 0 0 8px; font-size: 26px; font-weight: 600; color: #f0f1f3; }
+  h2 { margin: 72px 0 6px; font-size: 19px; font-weight: 600; color: #f0f1f3; }
+  .lead, .note { margin: 0 0 20px; max-width: 46em; line-height: 1.8; }
+  .cap { margin: 12px 0 0; line-height: 1.7; }
+  .cap b { display: block; color: #f0f1f3; font-weight: 600; }
+
+  .stage { position: relative; width: 1200px; overflow: hidden; border-radius: 6px; }
+  .wall { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .win { position: absolute; background: #f6f6f3; border-radius: 8px; box-shadow: 0 14px 40px rgba(8, 10, 24, .45); overflow: hidden; }
+  .win .bar { height: 30px; background: #e4e4df; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .win .bar i { width: 9px; height: 9px; border-radius: 50%; background: #b9b9b2; display: block; }
+  .win .doc { padding: 26px 34px; }
+  .win .doc b { display: block; height: 14px; width: 46%; background: #33363f; border-radius: 2px; margin-bottom: 20px; }
+  .win .doc s { display: block; height: 7px; background: #c9c9c2; border-radius: 2px; margin-bottom: 11px; }
+  .task { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: rgba(16, 18, 30, .82); display: flex; align-items: center; gap: 10px; padding: 0 16px; box-sizing: border-box; }
+  .task i { width: 20px; height: 20px; border-radius: 5px; background: rgba(255, 255, 255, .22); display: block; }
+  .task em { margin-left: auto; font-style: normal; font-size: 11px; color: rgba(255, 255, 255, .8); font-variant-numeric: tabular-nums; }
+  .task.light { background: rgba(244, 245, 248, .86); }
+  .task.light i { background: rgba(40, 46, 64, .22); }
+  .task.light em { color: rgba(30, 34, 48, .8); }
+  .chara { position: absolute; width: 200px; height: 420px; }
+
+  .talk { position: absolute; width: 320px; font-size: 14px; }
+  .talk-bubble { background: rgba(28, 30, 34, .92); border-radius: 14px; padding: 12px 16px; margin-bottom: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #f0f1f3; }
+  .talk-entry { display: flex; align-items: center; height: 40px; background: rgba(28, 30, 34, .92); border-radius: 20px; padding: 0 6px 0 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+  .talk-entry .text { flex: 1; color: #a8abb3; white-space: nowrap; }
+  .talk-entry .send { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #2d456f; }
+  .talk-entry .x { display: flex; align-items: center; justify-content: center; width: 30px; height: 40px; }
+
+  .plan { width: 320px; box-sizing: border-box; background: rgba(28, 30, 34, .92); border-radius: 14px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #f0f1f3; font-size: 14px; font-variant-numeric: tabular-nums; text-align: left; }
+  .stage .plan { position: absolute; }
+  .plan-header { display: flex; align-items: center; height: 28px; margin-bottom: 4px; }
+  .plan-tabs { flex: 1; display: flex; margin-left: -8px; }
+  .plan-tab { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; color: #a8abb3; }
+  .plan-tab.is-hover { color: #f0f1f3; }
+  .plan-tab.is-selected { background: #3a3d43; color: #fff; }
+  .plan-close { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -8px; }
+  .plan-list { position: relative; margin: 0 -8px; max-height: 360px; overflow: hidden; }
+  .plan-row { box-sizing: border-box; padding: 3px 8px; border-radius: 6px; }
+  .plan-row__line, .plan-now { display: flex; align-items: flex-start; }
+  .plan-row__time, .plan-now__label { flex: none; width: 64px; color: #a8abb3; }
+  .plan-row__activity, .plan-now__body { flex: 1; min-width: 0; }
+  .plan-row--past .plan-row__activity { color: #a8abb3; }
+  .plan-row--now { background: #3a3d43; padding-top: 6px; padding-bottom: 8px; margin: 2px 0; }
+  .plan-row--now .plan-row__activity { color: #fff; }
+  .plan-row--now.is-hover { background: #44474e; }
+  .plan-row__open { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+  .plan-now { margin-top: 8px; }
+  .plan-now__label { color: #fff; }
+  .plan-now__detail { display: block; }
+  .plan-now__span { display: block; margin-top: 2px; color: #a8abb3; }
+  .plan-row--wait { background: #3a3d43; padding-top: 6px; padding-bottom: 6px; margin-bottom: 4px; }
+  .plan-row--wait .plan-now { margin-top: 0; }
+  .plan-step { display: flex; margin-top: 4px; }
+  .plan-step__detail { flex: 1; min-width: 0; }
+  .plan-step__time { flex: none; margin-left: 8px; color: #a8abb3; }
+  .plan-step--past { color: #a8abb3; }
+  .plan-steps { margin-top: 4px; }
+  .plan-steps .plan-now { margin-top: 4px; }
+  .plan-list--scrolled { display: flex; flex-direction: column; justify-content: flex-end; }
+  .plan-list__content { flex: none; }
+  .plan-scroll { position: absolute; right: 0; width: 4px; border-radius: 2px; background: rgba(240, 241, 243, .3); }
+  .log-row { box-sizing: border-box; padding: 3px 8px; margin-bottom: 4px; border-radius: 6px; }
+  .log-row__body { flex: 1; min-width: 0; }
+  .log-row__summary, .log-row__sub { display: block; }
+  .log-row__sub { margin-top: 2px; color: #a8abb3; }
+  .log-row__sub--notice { color: #e8c47c; }
+  .log-row--thin .log-row__summary { color: #a8abb3; }
+  .log-row--open { background: #3a3d43; padding-top: 6px; padding-bottom: 8px; }
+  .log-row--open .log-row__summary { color: #fff; }
+  .log-plan { margin-top: 8px; }
+  .log-plan div { display: flex; margin-top: 2px; }
+  .log-plan time { flex: none; width: 48px; color: #a8abb3; }
+  .plan-empty { margin: 4px 0; color: #a8abb3; }
+  .plan-notice { margin: 12px 0 0; color: #e8c47c; }
+  .plan-remake { display: flex; align-items: center; justify-content: center; width: 100%; height: 32px; margin-top: 12px; border: 0; border-radius: 16px; background: #3a3d43; color: #f0f1f3; font: inherit; }
+  .plan-remake.is-hover { background: #44474e; }
+  .plan-remake.is-pressed { background: #4c4f57; color: #fff; }
+  .plan-remake.is-remaking { background: #2a2c30; color: #a8abb3; }
+  .plan-remake.is-disabled { background: #2a2c30; color: #6c6e71; }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 32px 24px; margin-top: 24px; }
+  .cell { width: 384px; }
+  .tile { display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; height: 520px; padding: 28px 0; border-radius: 6px; background: linear-gradient(180deg, #27304f 0%, #5a4f7c 58%, #c98572 100%); }
+  .tile.short { height: 300px; }
+  .tile.light { background: linear-gradient(180deg, #dfe8f3 0%, #f4efe6 100%); }
+  .pair { display: flex; gap: 24px; margin-top: 24px; }
+  .pair .cell { width: 588px; }
+  .states { width: 320px; }
+  .states p { margin: 16px 0 0; font-size: 13px; color: #c9ccd3; }
+  .states p:first-child { margin-top: 0; }
+  .states .plan-remake { margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>計画の画面のスケッチ</h1>
+<p class="lead">キャラクターの頭と胴の左に出る、今日の計画の面。予定は、長さに合わせて縦の広さを取る。今の予定の中に、今している行動を出す。上の札で、今日起きたことのログに切り替えられる。キャラクターとデスクトップは仮の絵で、大きさは実寸（1200 × 800 の画面）である。</p>
+
+<h2>行動しているとき</h2>
+<p class="note">暗い地の上。会話の画面と並べて使える。</p>
+<div class="stage" style="height:800px">
+  <svg class="wall" viewBox="0 0 960 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2a4a"/><stop offset=".55" stop-color="#5a4f7c"/><stop offset=".82" stop-color="#c98572"/><stop offset="1" stop-color="#eeb98a"/>
+    </linearGradient></defs>
+    <rect width="960" height="600" fill="url(#sky)"/>
+    <circle cx="742" cy="402" r="54" fill="#f6d3a2" opacity=".85"/>
+    <path d="M0 430 C120 380 220 410 330 372 C450 332 520 400 640 384 C760 368 860 330 960 372 V600 H0Z" fill="#3a3a62"/>
+    <path d="M0 492 C140 452 260 486 400 462 C560 434 700 484 960 440 V600 H0Z" fill="#262a4b"/>
+    <path d="M0 540 C200 512 420 548 620 524 C760 508 880 530 960 516 V600 H0Z" fill="#191d36"/>
+  </svg>
+  <div class="win" style="left:560px;top:90px;width:560px;height:420px" aria-hidden="true">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="doc"><b></b>
+      <s style="width:92%"></s><s style="width:88%"></s><s style="width:95%"></s><s style="width:61%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:90%"></s><s style="width:84%"></s><s style="width:93%"></s><s style="width:72%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:87%"></s><s style="width:94%"></s><s style="width:48%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:91%"></s><s style="width:79%"></s><s style="width:86%"></s><s style="width:55%"></s>
+    </div>
+  </div>
+  <svg class="chara" style="left:500px;top:300px" viewBox="0 0 200 420" role="img" aria-label="仮のキャラクター">
+    <path d="M50 74 C48 14 152 14 150 74 L156 156 C140 168 60 168 44 156Z" fill="#3f4a6b"/>
+    <rect x="92" y="110" width="16" height="18" fill="#efd2bf"/>
+    <ellipse cx="100" cy="80" rx="35" ry="39" fill="#f6dccb"/>
+    <path d="M62 82 C56 34 144 34 138 82 C130 58 118 60 102 56 C88 62 74 58 62 82Z" fill="#3f4a6b"/>
+    <ellipse cx="86" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/><ellipse cx="114" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/>
+    <path d="M95 103 Q100 106.5 105 103" fill="none" stroke="#b9796a" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M67 130 Q50 138 47 200 L44 248 L57 250 L62 200 Q64 160 72 142Z" fill="#dcd6cb"/>
+    <path d="M133 130 Q150 138 153 200 L156 248 L143 250 L138 200 Q136 160 128 142Z" fill="#dcd6cb"/>
+    <circle cx="50.5" cy="255" r="7" fill="#f6dccb"/><circle cx="149.5" cy="255" r="7" fill="#f6dccb"/>
+    <path d="M66 126 Q100 116 134 126 L142 232 Q100 242 58 232Z" fill="#ebe6dd"/>
+    <path d="M58 226 Q100 238 142 226 L156 302 Q100 316 44 302Z" fill="#36405c"/>
+    <rect x="76" y="304" width="18" height="60" fill="#f6dccb"/><rect x="106" y="304" width="18" height="60" fill="#f6dccb"/>
+    <rect x="75" y="358" width="20" height="34" fill="#f4f3ee"/><rect x="105" y="358" width="20" height="34" fill="#f4f3ee"/>
+    <ellipse cx="84" cy="397" rx="15" ry="7" fill="#2a2f45"/><ellipse cx="116" cy="397" rx="15" ry="7" fill="#2a2f45"/>
+  </svg>
+  <div class="plan" style="left:212px;top:330px">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  <div class="talk" style="left:670px;bottom:326px">
+    <div class="talk-bubble">16 時だね。じゃあ、それまでに散歩を済ませておくよ。</div>
+    <div class="talk-entry">
+      <div class="text">話しかける…</div>
+      <div class="send"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M7 11.5 V2.5 M3 6.2 L7 2.5 L11 6.2" fill="none" stroke="#6c6e71" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="x"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+    </div>
+  </div>
+  <div class="task" aria-hidden="true"><i></i><i></i><i></i><i></i><em>13:20</em></div>
+</div>
+
+<h2>明るい地の上</h2>
+<p class="note">明るいウィンドウに重なったとき。</p>
+<div class="stage" style="height:640px">
+  <svg class="wall" viewBox="0 0 960 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="day" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bcd6ee"/><stop offset=".6" stop-color="#e6eef3"/><stop offset="1" stop-color="#f6efe2"/>
+    </linearGradient></defs>
+    <rect width="960" height="600" fill="url(#day)"/>
+    <circle cx="760" cy="150" r="46" fill="#fff8e6"/>
+    <path d="M0 440 C140 400 240 428 360 398 C480 366 560 420 680 404 C790 390 880 366 960 392 V600 H0Z" fill="#c9dbc4"/>
+    <path d="M0 510 C160 476 300 508 440 486 C600 462 740 506 960 470 V600 H0Z" fill="#aecaa8"/>
+  </svg>
+  <div class="win" style="left:120px;top:48px;width:660px;height:500px" aria-hidden="true">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="doc"><b></b>
+      <s style="width:92%"></s><s style="width:88%"></s><s style="width:95%"></s><s style="width:61%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:90%"></s><s style="width:84%"></s><s style="width:93%"></s><s style="width:72%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:87%"></s><s style="width:94%"></s><s style="width:48%"></s><s style="width:0;margin-bottom:20px"></s>
+      <s style="width:91%"></s><s style="width:79%"></s><s style="width:86%"></s><s style="width:55%"></s>
+    </div>
+  </div>
+  <svg class="chara" style="left:500px;top:150px" viewBox="0 0 200 420" role="img" aria-label="仮のキャラクター">
+    <path d="M50 74 C48 14 152 14 150 74 L156 156 C140 168 60 168 44 156Z" fill="#3f4a6b"/>
+    <rect x="92" y="110" width="16" height="18" fill="#efd2bf"/>
+    <ellipse cx="100" cy="80" rx="35" ry="39" fill="#f6dccb"/>
+    <path d="M62 82 C56 34 144 34 138 82 C130 58 118 60 102 56 C88 62 74 58 62 82Z" fill="#3f4a6b"/>
+    <ellipse cx="86" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/><ellipse cx="114" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/>
+    <path d="M95 103 Q100 106.5 105 103" fill="none" stroke="#b9796a" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M67 130 Q50 138 47 200 L44 248 L57 250 L62 200 Q64 160 72 142Z" fill="#dcd6cb"/>
+    <path d="M133 130 Q150 138 153 200 L156 248 L143 250 L138 200 Q136 160 128 142Z" fill="#dcd6cb"/>
+    <circle cx="50.5" cy="255" r="7" fill="#f6dccb"/><circle cx="149.5" cy="255" r="7" fill="#f6dccb"/>
+    <path d="M66 126 Q100 116 134 126 L142 232 Q100 242 58 232Z" fill="#ebe6dd"/>
+    <path d="M58 226 Q100 238 142 226 L156 302 Q100 316 44 302Z" fill="#36405c"/>
+    <rect x="76" y="304" width="18" height="60" fill="#f6dccb"/><rect x="106" y="304" width="18" height="60" fill="#f6dccb"/>
+    <rect x="75" y="358" width="20" height="34" fill="#f4f3ee"/><rect x="105" y="358" width="20" height="34" fill="#f4f3ee"/>
+    <ellipse cx="84" cy="397" rx="15" ry="7" fill="#2a2f45"/><ellipse cx="116" cy="397" rx="15" ry="7" fill="#2a2f45"/>
+  </svg>
+  <div class="plan" style="left:212px;top:180px">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  <div class="task light" aria-hidden="true"><i></i><i></i><i></i><i></i><em>13:20</em></div>
+</div>
+
+<h2>画面が取る状態</h2>
+<p class="note">面だけを取り出して並べる。</p>
+<div class="grid">
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">次にすることを考えています…</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>次にすることを考えている</b>予定を行動に分けている間と、行動と行動の間。待つ印は、動かない「…」。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--wait"><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">最初の予定を待っています</span></div></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>最初の予定が始まる前</b>今の予定はない。待っていることを、いちばん上に出す。</p>
+</div>
+<div class="cell">
+  <div class="tile short">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <p class="plan-empty">まだ計画がありません。</p>
+    <button class="plan-remake is-disabled">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>計画がまだない</b>起動した直後など。計画ができたら、予定が並ぶ。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake is-remaking">作り直しています…</button>
+  </div>
+  </div>
+  <p class="cap"><b>作り直している</b>予定と今の行動は、そのまま出る。新しい計画ができたら、入れ替わる。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <p class="plan-notice">計画を作り直せませんでした。少し待ってから、もう一度試してください。</p>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>作り直せなかった</b>知らせは、琥珀の文字でボタンの上に出す。ボタンは、また押せる。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake is-disabled">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>1 日が止まっている</b>AI に頼めずに止まったとき。今の行動は出ず、ボタンは押せない。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list plan-list--scrolled">
+        <div class="plan-list__content">
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">07:00</span><span class="plan-row__activity">起きて顔を洗う</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">07:30</span><span class="plan-row__activity">朝食を食べる</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">08:00</span><span class="plan-row__activity">窓辺で日記を書く</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">10:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:00</span><span class="plan-row__activity">部屋を片付ける</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">13:00</span><span class="plan-row__activity">昼寝をする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">13:30</span><span class="plan-row__activity">本で読んだ夏の大三角を、スケッチブックに描き写す</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">こと座のベガから描き始める</span><span class="plan-now__span">13:45〜14:20</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:32px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:00</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">19:00</span><span class="plan-row__activity">音楽を聴く</span></div></div>
+        <div class="plan-row" style="min-height:32px"><div class="plan-row__line"><span class="plan-row__time">20:30</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">22:30</span><span class="plan-row__activity">星を見る</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">翌 01:00</span><span class="plan-row__activity">眠る</span></div></div>
+      </div>
+      <span class="plan-scroll" style="top:88px;height:270px"></span>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>予定が多い</b>一覧は 360px まで。開いたときは、今の予定が見える所まで送る。長い文は折り返す。次の日の時刻には「翌」を付ける。</p>
+</div>
+<div class="cell">
+  <div class="tile light">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>明るい地の上</b>面が半透明なので、明るい地では少し明るく出る。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="states">
+    <p>ふだん</p><button class="plan-remake">作り直す</button>
+    <p>重ねたとき、フォーカスがあるとき</p><button class="plan-remake is-hover">作り直す</button>
+    <p>押したとき</p><button class="plan-remake is-pressed">作り直す</button>
+    <p>作り直している間（押せない）</p><button class="plan-remake is-remaking">作り直しています…</button>
+    <p>作り直せないとき（押せない）</p><button class="plan-remake is-disabled">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>ボタンの状態</b>青は使わない。押せない間は、文字を引いた色にする。</p>
+</div>
+</div>
+
+<h2>ログを見る</h2>
+<p class="note">同じ面の中で、上の札を押して「計画」と「ログ」を切り替える。面も、メニューの項目も増やさない。</p>
+<div class="grid">
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab">計画</span><span class="plan-tab is-selected">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list plan-list--scrolled">
+        <div class="plan-list__content">
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">08:52</span><div class="log-row__body"><span class="log-row__summary">今日の計画を作った</span><span class="log-row__sub">予定 8 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">09:00</span><div class="log-row__body"><span class="log-row__summary">星座の本を開く</span><span class="log-row__sub">終えた・40 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">09:40</span><div class="log-row__body"><span class="log-row__summary">夏の星座の章を読む</span><span class="log-row__sub">終えた・1 時間 50 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">11:30</span><div class="log-row__body"><span class="log-row__summary">体を伸ばす</span><span class="log-row__sub">終えた・30 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:00</span><div class="log-row__body"><span class="log-row__summary">材料を切る</span><span class="log-row__sub">終えた・25 分</span></div></div></div>
+        <div class="log-row log-row--thin"><div class="plan-row__line"><span class="plan-row__time">12:25</span><div class="log-row__body"><span class="log-row__summary">パスタをゆでる</span><span class="log-row__sub">途中でやめた・20 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:45</span><div class="log-row__body"><span class="log-row__summary">計画を作り直した</span><span class="log-row__sub">会話から・残り 6 件 → 5 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:46</span><div class="log-row__body"><span class="log-row__summary">パスタをゆでる</span><span class="log-row__sub">終えた・24 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">13:10</span><div class="log-row__body"><span class="log-row__summary">ソースを煮詰める</span><span class="log-row__sub">しています</span></div></div></div>
+      </div>
+      <span class="plan-scroll" style="top:96px;height:262px"></span>
+    </div>
+  </div>
+  </div>
+  <p class="cap"><b>ログを開いたとき</b>今日起きたことを、起きた順に並べる。開いたときは、いちばん新しい記録まで送ってある。「作り直す」は、計画の側にだけ置く。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab">計画</span><span class="plan-tab is-selected">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list plan-list--scrolled">
+        <div class="plan-list__content">
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">08:52</span><div class="log-row__body"><span class="log-row__summary">今日の計画を作った</span><span class="log-row__sub">予定 8 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">09:00</span><div class="log-row__body"><span class="log-row__summary">星座の本を開く</span><span class="log-row__sub">終えた・40 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">09:40</span><div class="log-row__body"><span class="log-row__summary">夏の星座の章を読む</span><span class="log-row__sub">終えた・1 時間 50 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">11:30</span><div class="log-row__body"><span class="log-row__summary">体を伸ばす</span><span class="log-row__sub">終えた・30 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:00</span><div class="log-row__body"><span class="log-row__summary">材料を切る</span><span class="log-row__sub">終えた・25 分</span></div></div></div>
+        <div class="log-row log-row--thin"><div class="plan-row__line"><span class="plan-row__time">12:25</span><div class="log-row__body"><span class="log-row__summary">パスタをゆでる</span><span class="log-row__sub">途中でやめた・20 分</span></div></div></div>
+        <div class="log-row log-row--open"><div class="plan-row__line"><span class="plan-row__time">12:45</span><div class="log-row__body"><span class="log-row__summary">計画を作り直した</span><span class="log-row__sub">会話から・残り 6 件 → 5 件</span><span class="log-row__sub">16 時に一緒に絵を描く約束をした</span><div class="log-plan"><div><time>15:00</time>近所を散歩する</div><div><time>16:00</time>一緒に絵を描く</div><div><time>18:30</time>夕食を食べる</div><div><time>20:00</time>今日のことを考える</div><div><time>23:00</time>眠る</div></div></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 L6 4 L9.5 7.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:46</span><div class="log-row__body"><span class="log-row__summary">パスタをゆでる</span><span class="log-row__sub">終えた・24 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">13:10</span><div class="log-row__body"><span class="log-row__summary">ソースを煮詰める</span><span class="log-row__sub">しています</span></div></div></div>
+      </div>
+      <span class="plan-scroll" style="top:130px;height:228px"></span>
+    </div>
+  </div>
+  </div>
+  <p class="cap"><b>行を開いたとき</b>山形の印のある行は、押すとその場で開く。作り直した行には、補足の下に、理由と、作り直したあとの予定が出る。</p>
+</div>
+<div class="cell">
+  <div class="tile short">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab">計画</span><span class="plan-tab is-selected">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <p class="plan-empty">まだ記録がありません。</p>
+  </div>
+  </div>
+  <p class="cap"><b>まだ記録がない</b>その日の最初の記録ができるまで。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab">計画</span><span class="plan-tab is-selected">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">08:52</span><div class="log-row__body"><span class="log-row__summary">今日の計画を作った</span><span class="log-row__sub">予定 8 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">09:00</span><div class="log-row__body"><span class="log-row__summary">星座の本を開く</span><span class="log-row__sub">終えた・40 分</span></div></div></div>
+        <div class="log-row log-row--thin"><div class="plan-row__line"><span class="plan-row__time">12:25</span><div class="log-row__body"><span class="log-row__summary">パスタをゆでる</span><span class="log-row__sub">途中でやめた・20 分</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">12:45</span><div class="log-row__body"><span class="log-row__summary">計画を作り直した</span><span class="log-row__sub">会話から・残り 6 件 → 5 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">15:02</span><div class="log-row__body"><span class="log-row__summary">計画を作り直した</span><span class="log-row__sub">「作り直す」から・残り 4 件 → 5 件</span></div><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="log-row log-row--thin"><div class="plan-row__line"><span class="plan-row__time">16:40</span><div class="log-row__body"><span class="log-row__summary">計画を作り直せなかった</span><span class="log-row__sub">今の計画を続ける</span></div></div></div>
+        <div class="log-row"><div class="plan-row__line"><span class="plan-row__time">18:30</span><div class="log-row__body"><span class="log-row__summary">夕食を食べる</span><span class="log-row__sub log-row__sub--notice">失敗した</span></div></div></div>
+    </div>
+  </div>
+  </div>
+  <p class="cap"><b>行の書き方</b>行動は、始めた時刻、することの文、終わり方と長さ。途中でやめた行と作り直せなかった行は、引いた色。失敗は、琥珀の文字。</p>
+</div>
+<div class="cell">
+  <div class="tile short">
+  <div class="states">
+    <p>「計画」を選んでいる</p><div class="plan" style="margin-top:6px"><div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div></div>
+    <p>「ログ」に重ねたとき、フォーカスがあるとき</p><div class="plan" style="margin-top:6px"><div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab is-hover">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div></div>
+    <p>「ログ」を選んでいる</p><div class="plan" style="margin-top:6px"><div class="plan-header"><span class="plan-tabs"><span class="plan-tab">計画</span><span class="plan-tab is-selected">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div></div>
+  </div>
+  </div>
+  <p class="cap"><b>切り替えの札</b>面の上の左に置く。選んでいる札は、地を付ける。色だけに頼らない。</p>
+</div>
+</div>
+
+<h2>今の予定を開く</h2>
+<p class="note">今の予定の行を 1 回押すと、その場で行動の一覧が開く。開けるのは、行動に分けてある今の予定だけである。</p>
+<div class="grid">
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>閉じているとき</b>今している行動 1 つと、その時間を出す。行の右の端の山形が、開けることを示す。画面を開いたときは、閉じている。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now is-hover"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="#f0f1f3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>重ねたとき、フォーカスがあるとき</b>今の予定の行の地が、少し明るくなる。押すか、Enter で開く。</p>
+</div>
+<div class="cell">
+  <div class="tile">
+  <div class="plan">
+    <div class="plan-header"><span class="plan-tabs"><span class="plan-tab is-selected">計画</span><span class="plan-tab">ログ</span></span><span class="plan-close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
+    <div class="plan-list plan-list--scrolled">
+        <div class="plan-list__content">
+        <div class="plan-row plan-row--past" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">09:00</span><span class="plan-row__activity">星座の本を読む</span></div></div>
+        <div class="plan-row plan-row--past" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">11:30</span><span class="plan-row__activity">ストレッチをする</span></div></div>
+        <div class="plan-row plan-row--now"><div class="plan-row__line"><span class="plan-row__time">12:00</span><span class="plan-row__activity">昼食にパスタを作る</span><span class="plan-row__open"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5 L6 4 L9.5 7.5" fill="none" stroke="#a8abb3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="plan-steps"><div class="plan-step plan-step--past"><span class="plan-row__time"></span><span class="plan-step__detail">材料を切る</span></div><div class="plan-step plan-step--past"><span class="plan-row__time"></span><span class="plan-step__detail">パスタをゆでる</span></div><div class="plan-now"><span class="plan-now__label">いま</span><div class="plan-now__body"><span class="plan-now__detail">ソースを煮詰める</span><span class="plan-now__span">13:10〜13:40</span></div></div><div class="plan-step"><span class="plan-row__time"></span><span class="plan-step__detail">盛り付けて食べる</span><span class="plan-step__time">13:40</span></div><div class="plan-step"><span class="plan-row__time"></span><span class="plan-step__detail">皿を洗う</span><span class="plan-step__time">14:30</span></div></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">15:00</span><span class="plan-row__activity">近所を散歩する</span></div></div>
+        <div class="plan-row" style="min-height:40px"><div class="plan-row__line"><span class="plan-row__time">16:00</span><span class="plan-row__activity">一緒に絵を描く</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">18:30</span><span class="plan-row__activity">夕食を食べる</span></div></div>
+        <div class="plan-row" style="min-height:48px"><div class="plan-row__line"><span class="plan-row__time">20:00</span><span class="plan-row__activity">今日のことを考える</span></div></div>
+        <div class="plan-row" style="min-height:24px"><div class="plan-row__line"><span class="plan-row__time">23:00</span><span class="plan-row__activity">眠る</span></div></div>
+      </div>
+      <span class="plan-scroll" style="top:28px;height:330px"></span>
+    </div>
+    <button class="plan-remake">作り直す</button>
+  </div>
+  </div>
+  <p class="cap"><b>開いたとき</b>同じ行の中に、済んだ行動、今の行動、これからの行動が並ぶ。もう一度押すと閉じる。一覧が 360px を超えたら、送る。</p>
+</div>
+</div>
+</body>
+</html>

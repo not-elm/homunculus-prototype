@@ -25,6 +25,9 @@ namespace Hmcs.App
         Persona persona;
         Exception failure;
         DailyPlan plan;
+        ReplanJudge judge;
+        PlanKeeper planKeeper;
+        CancellationToken judgeStop;
 
         /// <summary>答えるための材料がそろったことを知らせる。待っていた発言に、答え始める。</summary>
         /// <param name="conversationalist">返事を作る、会話の部品。</param>
@@ -46,6 +49,17 @@ namespace Hmcs.App
             settled.TrySetResult();
         }
 
+        /// <summary>返事のあとに、計画を変える必要が出たかを判断し、出たら作り直しを頼むようにする。</summary>
+        /// <param name="judge">計画を変える必要が出たかを判断する部品。</param>
+        /// <param name="planKeeper">作り直しを頼む先の、計画の持ち主。</param>
+        /// <param name="judgeStop">判断と作り直しをやめる合図。会話の画面のものではなく、アプリの終わりの合図を渡す。</param>
+        internal void JudgeWith(ReplanJudge judge, PlanKeeper planKeeper, CancellationToken judgeStop)
+        {
+            this.judge = judge ?? throw new ArgumentNullException(nameof(judge));
+            this.planKeeper = planKeeper ?? throw new ArgumentNullException(nameof(planKeeper));
+            this.judgeStop = judgeStop;
+        }
+
         /// <summary>ペルソナの今日の計画を、新しいものに入れ替える。次の発言から、返事の材料になる。</summary>
         /// <param name="plan">用意された計画。</param>
         internal void UsePlan(DailyPlan plan)
@@ -65,12 +79,44 @@ namespace Hmcs.App
                 await settled.Task.AttachExternalCancellation(cancellationToken);
                 if (failure != null) ExceptionDispatchInfo.Capture(failure).Throw();
 
-                await conversationalist.ReplyAsync(persona, text, plan, onText, cancellationToken);
+                var reply = await conversationalist.ReplyAsync(persona, text, plan, onText, cancellationToken);
+                StartJudging(reply);
             }
             catch (Exception error) when (NoticeFor(error) is { } notice)
             {
                 Debug.LogWarning($"{LogPrefix} 返事を作れなかった（{KindOf(error)}）。");
                 throw new TalkFailedException(notice, error);
+            }
+        }
+
+        /// <summary>出し終えた返事について、計画を変える必要が出たかの判断を、待たずに始める。1 日を回していないか、今日の計画がなければ、始めない。</summary>
+        /// <param name="reply">出し終えた返事。</param>
+        void StartJudging(ChatUtterance reply)
+        {
+            if (judge == null || plan == null || !planKeeper.CanRemake) return;
+
+            JudgeAsync(plan, reply).Forget();
+        }
+
+        /// <summary>計画を変える必要が出たかを判断し、出たら、その理由で作り直しを頼む。失敗は、種類だけをログに出す。頼み直さない。</summary>
+        /// <param name="judged">判断の材料にする計画。</param>
+        /// <param name="reply">出し終えた返事。</param>
+        async UniTaskVoid JudgeAsync(DailyPlan judged, ChatUtterance reply)
+        {
+            try
+            {
+                var reason = await judge.JudgeAsync(persona, judged, reply, judgeStop);
+                if (reason == null)
+                {
+                    Debug.Log($"{LogPrefix} 会話のあとに、計画を変える必要はないと判断した。");
+                    return;
+                }
+
+                await planKeeper.RemakeForAsync(reason, judgeStop);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                Debug.LogWarning($"{LogPrefix} 計画を変える必要が出たかを、判断できなかった（{KindOf(error)}）。");
             }
         }
 

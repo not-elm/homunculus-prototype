@@ -18,10 +18,20 @@ namespace Hmcs.Planning
         internal static DailyPlan ToPlan(LanguageModelAnswer answer, Guid personaId, DateTime start)
         {
             var date = DailyPlan.DateAt(start);
+            return new DailyPlan(personaId, date, ToEntries(answer, date, start));
+        }
+
+        /// <summary>答えの中の使える予定だけを、始まりから隙間なく続く並びにして返す。</summary>
+        /// <param name="answer">AI の答え。</param>
+        /// <param name="date">計画の日付。</param>
+        /// <param name="start">並びの始まり。分までにする。</param>
+        /// <exception cref="LlmException">使える予定が 1 つもない。</exception>
+        internal static PlanEntry[] ToEntries(LanguageModelAnswer answer, DateTime date, DateTime start)
+        {
             var entries = FillFrom(start, ReadEntries(answer.Text, date));
             if (entries.Length == 0) throw NoUsableEntry(answer.Usage);
 
-            return new DailyPlan(personaId, date, entries);
+            return entries;
         }
 
         /// <summary>使える予定だけを、答えの順に読む。</summary>

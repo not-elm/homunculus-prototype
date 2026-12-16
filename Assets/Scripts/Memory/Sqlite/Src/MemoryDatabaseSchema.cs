@@ -42,6 +42,29 @@ CREATE TABLE chat_utterances (
         const string CreateChatUtterancesIndex =
             "CREATE INDEX chat_utterances_by_persona ON chat_utterances (persona_id, seq)";
 
+        const string CreateActivityRecords = @"
+CREATE TABLE activity_records (
+  seq        INTEGER PRIMARY KEY,
+  persona_id TEXT    NOT NULL,
+  time       TEXT    NOT NULL,
+  kind       TEXT    NOT NULL CHECK (trim(kind) <> ''),
+  tone       TEXT    NOT NULL CHECK (tone IN ('normal', 'quiet', 'failed')),
+  summary    TEXT    NOT NULL CHECK (trim(summary) <> ''),
+  note       TEXT    NOT NULL
+) STRICT";
+
+        const string CreateActivityRecordsIndex =
+            "CREATE INDEX activity_records_by_persona ON activity_records (persona_id, time, seq)";
+
+        const string CreateActivityRecordDetails = @"
+CREATE TABLE activity_record_details (
+  record_seq INTEGER NOT NULL REFERENCES activity_records (seq),
+  position   INTEGER NOT NULL,
+  label      TEXT    NOT NULL,
+  text       TEXT    NOT NULL CHECK (trim(text) <> ''),
+  PRIMARY KEY (record_seq, position)
+) STRICT, WITHOUT ROWID";
+
         /// <summary>版ごとの移行。n 番目の要素は、版 n を n + 1 にする SQL である。</summary>
         /// <remarks>
         /// 配布したあとの要素は変えず、末尾に足す。
@@ -51,7 +74,8 @@ CREATE TABLE chat_utterances (
         {
             new[] { CreatePersonas },
             new[] { CreatePlanEntries },
-            new[] { CreateChatUtterances, CreateChatUtterancesIndex }
+            new[] { CreateChatUtterances, CreateChatUtterancesIndex },
+            new[] { CreateActivityRecords, CreateActivityRecordsIndex, CreateActivityRecordDetails }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

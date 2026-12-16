@@ -30,6 +30,9 @@ namespace Hmcs.Planning
             this.plans = plans;
         }
 
+        /// <summary>計画を新しく作って、保存できた。保存されていた計画を返したときと、作り直したときには起きない。</summary>
+        public event Action<DailyPlan> PlanCreated;
+
         /// <summary>今日の計画を返す。保存されていなければ、今から次の午前 4 時までの計画を作り、保存してから返す。</summary>
         /// <remarks>
         /// メインスレッドから呼ぶ。同じペルソナの前の頼みが終わっていなければ、終わるのを待つ。
@@ -59,6 +62,45 @@ namespace Hmcs.Planning
             try
             {
                 return await FindOrCreateAsync(persona, abilities, now, cancellationToken);
+            }
+            finally
+            {
+                turn.Release();
+            }
+        }
+
+        /// <summary>今日の計画の、今の時刻より後を作り直し、保存してから返す。今の時刻より前に始まった予定は、そのまま残す。</summary>
+        /// <remarks>
+        /// メインスレッドから呼ぶ。同じペルソナの前の頼みが終わっていなければ、終わるのを待つ。
+        /// 取り消しは、保存を始める前にだけ効く。失敗したときと取り消したときは、保存されている計画は変わらない。
+        /// </remarks>
+        /// <param name="persona">計画を立てるペルソナ。</param>
+        /// <param name="abilities">キャラクターにできること。1 つ以上を、1 つずつ文で書く。</param>
+        /// <param name="reason">作り直す理由の文。null か空白だけなら、利用者に頼まれて考え直すものとして扱う。</param>
+        /// <param name="now">今の時刻。PC の現地の時刻で渡す。秒以下は切り捨てる。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>保存した計画。今日の計画が保存されていなければ、AI に頼まず、何も保存せずに、null を返す。</returns>
+        /// <exception cref="ArgumentException">引数が決まりに合わない。</exception>
+        /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
+        /// <exception cref="LlmException">AI に計画を作り直してもらえない。頼み直さない。</exception>
+        /// <exception cref="IOException">計画の保存先を使えない。または、保存されている計画を読めない。</exception>
+        public async UniTask<DailyPlan> ReplanAsync(
+            Persona persona,
+            IReadOnlyList<string> abilities,
+            string reason,
+            DateTime now,
+            CancellationToken cancellationToken)
+        {
+            RequireMainThread();
+            RequirePersona(persona, nameof(persona));
+            RequireAbilities(abilities, nameof(abilities));
+            RequireLocalTime(now, nameof(now));
+
+            var turn = TurnOf(persona.Id);
+            await turn.WaitAsync(cancellationToken);
+            try
+            {
+                return await RemakeAsync(persona, abilities, reason, ToWholeMinute(now), cancellationToken);
             }
             finally
             {
@@ -106,6 +148,7 @@ namespace Hmcs.Planning
 
             var plan = await CreateAsync(persona, abilities, ToWholeMinute(now), latest, cancellationToken);
             await plans.SaveAsync(plan, cancellationToken);
+            PlanCreated?.Invoke(plan);
             return plan;
         }
 
@@ -119,6 +162,32 @@ namespace Hmcs.Planning
             var request = DailyPlanPrompt.CreateRequest(persona, abilities, start, previous);
             var answer = await languageModel.GenerateJsonAsync(request, DailyPlanPrompt.AnswerFormat, cancellationToken);
             return DailyPlanAnswer.ToPlan(answer, persona.Id, start);
+        }
+
+        /// <summary>保存されている今日の計画の、始まりより後を作り直して、保存する。今日の計画がなければ null。</summary>
+        /// <param name="persona">計画を立てるペルソナ。</param>
+        /// <param name="abilities">キャラクターにできること。</param>
+        /// <param name="reason">作り直す理由。null か空白だけなら、理由なしとして扱う。</param>
+        /// <param name="start">作り直す範囲の始まり。分までにする。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        async UniTask<DailyPlan> RemakeAsync(
+            Persona persona,
+            IReadOnlyList<string> abilities,
+            string reason,
+            DateTime start,
+            CancellationToken cancellationToken)
+        {
+            var today = DailyPlan.DateAt(start);
+            var current = await plans.FindLatestAsync(persona.Id, today, cancellationToken);
+            if (current?.Date != today) return null;
+
+            var request = ReplanPrompt.CreateRequest(persona, abilities, current, start, reason);
+            var answer = await languageModel.GenerateJsonAsync(request, DailyPlanPrompt.AnswerFormat, cancellationToken);
+            var kept = current.Entries.Where(entry => entry.Start < start);
+            var remade = DailyPlanAnswer.ToEntries(answer, today, start);
+            var plan = new DailyPlan(persona.Id, today, kept.Concat(remade).ToArray());
+            await plans.SaveAsync(plan, cancellationToken);
+            return plan;
         }
 
         static DateTime ToWholeMinute(DateTime time)

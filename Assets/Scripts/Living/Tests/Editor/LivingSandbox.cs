@@ -60,6 +60,15 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary>試す相手。</summary>
         internal DayLoop Loop { get; private set; }
 
+        /// <summary>記録の、偽の保存先。</summary>
+        internal FakeActivityLogStore Log { get; } = new FakeActivityLogStore();
+
+        /// <summary><see cref="Planner"/> と <see cref="Loop"/> の知らせを受け取る、記録する部品。時計は <see cref="Now"/> である。</summary>
+        internal ActivityRecorder Recorder { get; private set; }
+
+        /// <summary><see cref="Recorder"/> が作ったと知らせた記録。知らされた順に並ぶ。</summary>
+        internal List<ActivityRecord> Records { get; } = new List<ActivityRecord>();
+
         /// <summary>行動 <c>read</c>。</summary>
         internal FakeAction Read { get; private set; }
 
@@ -187,6 +196,9 @@ namespace Hmcs.Living.Tests.Editor
             Sleep = Register("sleep", "ベッドで眠る。");
             Loop = new DayLoop(Planner, Decomposer, Registry, Runner, () => Now);
             Record(Loop);
+            Recorder = new ActivityRecorder(Log, () => Now);
+            Recorder.Follow(Planner, Loop);
+            Recorder.Recorded += Records.Add;
         }
 
         void Record(DayLoop loop)

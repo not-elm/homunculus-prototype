@@ -19,6 +19,7 @@
         "Hmcs.Mods",
         "Hmcs.Mods.Host",
         "Hmcs.Planning",
+        "Hmcs.PlanView",
         "Hmcs.Talk"
     ],
     "includePlatforms": [],
