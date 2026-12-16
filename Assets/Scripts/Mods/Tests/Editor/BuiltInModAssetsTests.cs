@@ -36,6 +36,15 @@ namespace Hmcs.Mods.Tests.Editor
             }
         }
 
+        /// <summary>ご飯を食べる行動の表示名は、「ご飯を食べる」である。</summary>
+        [Test]
+        public void Eat_DisplayName_IsEatAMeal()
+        {
+            var eat = LoadActions().Single(action => action.Id == "eat");
+
+            Assert.That(eat.DisplayName, Is.EqualTo("ご飯を食べる"));
+        }
+
         /// <summary>ご飯を食べる行動に、人型の、くり返すクリップがつながっている。</summary>
         [Test]
         public void Eat_Clip_IsLoopingHumanoidClip()

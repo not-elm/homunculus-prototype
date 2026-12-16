@@ -61,9 +61,9 @@ namespace Hmcs.PlanView.Tests.Player
             AssertShown(false);
         }
 
-        /// <summary>記録が、起きた順に、時刻、要約、補足を並べて出る。</summary>
+        /// <summary>記録が、起きた順に、時刻、要約、補足を並べて出る。補足のない記録は、補足を出さない。</summary>
         [UnityTest]
-        public IEnumerator Log_ThreeRecords_ListsThemInOrder()
+        public IEnumerator Log_FourRecords_ListsThemInOrder()
         {
             Sandbox.Source.Records = MorningRecords();
             yield return Sandbox.OpenAndWait();
@@ -73,25 +73,68 @@ namespace Hmcs.PlanView.Tests.Player
             Assert.That(Sandbox.LogTexts, Is.EqualTo(new[]
             {
                 ("08:52", "今日の計画を作った", "予定 3 件"),
-                ("09:00", "星座の本を開く", "終えた・40 分"),
+                ("09:00", "開始: ご飯を食べる", null),
+                ("09:40", "終了: ご飯を食べる", "終えた・40 分"),
                 ("12:45", "計画を作り直した", "会話から・残り 2 件 → 2 件")
             }));
             Assert.That(PlanSandbox.IsShown(Sandbox.Empty), Is.False);
         }
 
-        /// <summary>行動をしているときは、並びの最後に、その行動が、していることが分かる補足を付けて出る。</summary>
+        /// <summary>行動をしているときは、その行動を始めたことの行に、していることが分かる補足が付く。同じ行動を表す行は、ほかに出ない。</summary>
         [UnityTest]
-        public IEnumerator Log_Acting_ShowsCurrentStepLast()
+        public IEnumerator Log_Acting_MarksItsStartRow()
         {
-            Sandbox.Source.Records = MorningRecords();
-            Sandbox.Source.Steps = LunchSteps();
-            Sandbox.Source.CurrentStep = 2;
+            var start = LunchStart();
+            Sandbox.Source.Records = MorningRecords().Append(start).ToArray();
+            Sandbox.Source.RunningStart = start;
             yield return Sandbox.OpenAndWait();
 
             yield return Sandbox.Click(Sandbox.LogTab);
 
-            Assert.That(Sandbox.LogTexts.Count(), Is.EqualTo(4));
-            Assert.That(Sandbox.LogTexts.Last(), Is.EqualTo(("13:10", "ソースを煮詰める", "しています")));
+            Assert.That(Sandbox.LogTexts.Count(), Is.EqualTo(5));
+            Assert.That(Sandbox.LogTexts.Last(), Is.EqualTo(("13:10", "開始: ご飯を食べる", "しています")));
+            Assert.That(Sandbox.LogTexts.Count(texts => texts.Note == "しています"), Is.EqualTo(1));
+        }
+
+        /// <summary>
+        /// 開いている間に、今している行動が終わると、始めたことの行から補足が消え、終わったことの行が足される。
+        /// 補足は、記録が増えるのを待たずに、今している行動がなくなったときに消える。
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Log_ActingEnds_DropsMarkAndAddsEnd()
+        {
+            var start = LunchStart();
+            Sandbox.Source.Records = MorningRecords().Append(start).ToArray();
+            Sandbox.Source.RunningStart = start;
+            yield return Sandbox.OpenAndWait();
+            yield return Sandbox.Click(Sandbox.LogTab);
+
+            Sandbox.Source.RunningStart = null;
+            yield return PlanSandbox.WaitFrames();
+            Assert.That(Sandbox.LogTexts.Last(), Is.EqualTo(("13:10", "開始: ご飯を食べる", (string)null)));
+
+            Sandbox.Source.Records = Sandbox.Source.Records
+                .Append(Record(At(13, 13, 40), "終了: ご飯を食べる", "終えた・30 分"))
+                .ToArray();
+            yield return PlanSandbox.WaitFrames();
+
+            Assert.That(Sandbox.LogTexts.Skip(4), Is.EqualTo(new[]
+            {
+                ("13:10", "開始: ご飯を食べる", null), ("13:40", "終了: ご飯を食べる", "終えた・30 分")
+            }));
+        }
+
+        /// <summary>終わったことの記録がない行動でも、今している行動でなければ、始めたことの行に補足は付かない。</summary>
+        [UnityTest]
+        public IEnumerator Log_ClosedMidAction_ShowsStartWithoutMark()
+        {
+            Sandbox.Source.Records = MorningRecords().Append(LunchStart()).ToArray();
+            yield return Sandbox.OpenAndWait();
+
+            yield return Sandbox.Click(Sandbox.LogTab);
+
+            Assert.That(Sandbox.LogTexts.Last(), Is.EqualTo(("13:10", "開始: ご飯を食べる", (string)null)));
+            Assert.That(Sandbox.LogTexts.Count(texts => texts.Note == "しています"), Is.Zero);
         }
 
         /// <summary>補足のない記録は、補足を出さない。控えめな記録と、失敗の記録は、見分けられる。</summary>
@@ -100,9 +143,9 @@ namespace Hmcs.PlanView.Tests.Player
         {
             Sandbox.Source.Records = new[]
             {
-                Record(At(13, 9), "星座の本を開く"),
-                Record(At(13, 10), "パスタをゆでる", "途中でやめた・20 分", ActivityTone.Quiet),
-                Record(At(13, 11), "夕食を食べる", "失敗した・1 分未満", ActivityTone.Failed)
+                Record(At(13, 9), "開始: 本を読む"),
+                Record(At(13, 10), "終了: パスタをゆでる", "途中でやめた・20 分", ActivityTone.Quiet),
+                Record(At(13, 11), "終了: 夕食を食べる", "失敗した・1 分未満", ActivityTone.Failed)
             };
             yield return Sandbox.OpenAndWait();
 
@@ -185,36 +228,36 @@ namespace Hmcs.PlanView.Tests.Player
             Sandbox.Source.Records = MorningRecords();
             yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.LogTab);
-            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[2]), Is.True);
-            Assert.That(PlanSandbox.IsOpenMarkUp(Sandbox.LogRows[2]), Is.False);
+            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[3]), Is.True);
+            Assert.That(PlanSandbox.IsOpenMarkUp(Sandbox.LogRows[3]), Is.False);
 
-            yield return Sandbox.Click(Sandbox.LogRows[2].Q(className: "log-row__summary"));
-            AssertRemadeRecordIsOpen(Sandbox.LogRows[2]);
+            yield return Sandbox.Click(Sandbox.LogRows[3].Q(className: "log-row__summary"));
+            AssertRemadeRecordIsOpen(Sandbox.LogRows[3]);
 
-            yield return Sandbox.Click(Sandbox.LogRows[2].Q(className: "log-row__summary"));
+            yield return Sandbox.Click(Sandbox.LogRows[3].Q(className: "log-row__summary"));
 
-            Assert.That(Sandbox.LogRows[2].ClassListContains("log-row--open"), Is.False);
-            Assert.That(TextsOf(Sandbox.LogRows[2], "log-detail__text"), Is.Empty);
+            Assert.That(Sandbox.LogRows[3].ClassListContains("log-row--open"), Is.False);
+            Assert.That(TextsOf(Sandbox.LogRows[3], "log-detail__text"), Is.Empty);
             Assert.That(Sandbox.LogTexts.Last(), Is.EqualTo(("12:45", "計画を作り直した", "会話から・残り 2 件 → 2 件")));
         }
 
-        /// <summary>詳しい中身のない記録と、今している行動の行には、印がなく、押しても何も起きない。</summary>
+        /// <summary>詳しい中身のない記録の行には、今している行動の行も含めて、印がなく、押しても何も起きない。</summary>
         [UnityTest]
         public IEnumerator Record_WithoutDetailsClicked_DoesNothing()
         {
-            Sandbox.Source.Records = MorningRecords();
-            Sandbox.Source.Steps = LunchSteps();
-            Sandbox.Source.CurrentStep = 2;
+            var start = LunchStart();
+            Sandbox.Source.Records = MorningRecords().Append(start).ToArray();
+            Sandbox.Source.RunningStart = start;
             yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.LogTab);
-            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[1]), Is.False);
-            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[3]), Is.False);
+            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[2]), Is.False);
+            Assert.That(PlanSandbox.HasOpenMark(Sandbox.LogRows[4]), Is.False);
 
-            yield return Sandbox.Click(Sandbox.LogRows[1]);
-            yield return Sandbox.Click(Sandbox.LogRows[3]);
+            yield return Sandbox.Click(Sandbox.LogRows[2]);
+            yield return Sandbox.Click(Sandbox.LogRows[4]);
 
             Assert.That(Sandbox.LogRows.Any(row => row.ClassListContains("log-row--open")), Is.False);
-            Assert.That(Sandbox.LogRows.Count, Is.EqualTo(4));
+            Assert.That(Sandbox.LogRows.Count, Is.EqualTo(5));
         }
 
         /// <summary>記録の行は、フォーカスを当てて決定のキーを押しても開閉でき、開いたあとも、同じ行にフォーカスがある。</summary>
@@ -225,12 +268,12 @@ namespace Hmcs.PlanView.Tests.Player
             yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.LogTab);
 
-            yield return Sandbox.Submit(Sandbox.LogRows[2]);
-            Assert.That(Sandbox.LogRows[2].ClassListContains("log-row--open"), Is.True);
-            Assert.That(Sandbox.FocusedInPlan, Is.SameAs(Sandbox.LogRows[2]));
+            yield return Sandbox.Submit(Sandbox.LogRows[3]);
+            Assert.That(Sandbox.LogRows[3].ClassListContains("log-row--open"), Is.True);
+            Assert.That(Sandbox.FocusedInPlan, Is.SameAs(Sandbox.LogRows[3]));
 
-            yield return Sandbox.Submit(Sandbox.LogRows[2]);
-            Assert.That(Sandbox.LogRows[2].ClassListContains("log-row--open"), Is.False);
+            yield return Sandbox.Submit(Sandbox.LogRows[3]);
+            Assert.That(Sandbox.LogRows[3].ClassListContains("log-row--open"), Is.False);
         }
 
         /// <summary>開いた行は、記録が増えても開いたままで、「計画」に切り替えるか、画面を閉じると、閉じる。</summary>
@@ -241,21 +284,21 @@ namespace Hmcs.PlanView.Tests.Player
             Sandbox.Source.Records = MorningRecords();
             yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.LogTab);
-            yield return Sandbox.Click(Sandbox.LogRows[2].Q(className: "log-row__summary"));
+            yield return Sandbox.Click(Sandbox.LogRows[3].Q(className: "log-row__summary"));
 
-            Sandbox.Source.Records = Sandbox.Source.Records.Append(Record(At(13, 13), "材料を切る", "終えた・25 分")).ToArray();
+            Sandbox.Source.Records = Sandbox.Source.Records.Append(LunchStart()).ToArray();
             yield return PlanSandbox.WaitFrames();
-            Assert.That(Sandbox.LogRows[2].ClassListContains("log-row--open"), Is.True);
+            Assert.That(Sandbox.LogRows[3].ClassListContains("log-row--open"), Is.True);
 
             yield return Sandbox.Click(closesPanel ? Sandbox.CloseButton : Sandbox.PlanTab);
             if (closesPanel) yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.LogTab);
 
-            Assert.That(Sandbox.LogRows.Count, Is.EqualTo(4));
+            Assert.That(Sandbox.LogRows.Count, Is.EqualTo(5));
             Assert.That(Sandbox.LogRows.Any(row => row.ClassListContains("log-row--open")), Is.False);
         }
 
-        /// <summary>記録が 1 つもなく、行動もしていないときは、記録がまだないことが出る。記録ができると、記録が出る。</summary>
+        /// <summary>記録が 1 つもないときは、記録がまだないことが出る。記録ができると、記録が出る。</summary>
         [UnityTest]
         public IEnumerator Log_NoRecords_ShowsThatThereAreNoneUntilOneIsMade()
         {

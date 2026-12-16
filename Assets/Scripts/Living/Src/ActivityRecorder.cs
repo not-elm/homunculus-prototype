@@ -15,10 +15,13 @@ namespace Hmcs.Living
     /// どのメンバーもメインスレッドから呼ぶ。知らせも、メインスレッドで起きる。
     /// 記録は、作ったらすぐに <see cref="Recorded"/> で知らせ、保存は、待たずに、作った順に 1 つずつ行う。
     /// 保存に失敗しても、例外を投げない。開発用のログに、記録の種類までを出して、次へ進む。
+    /// 行動は、始めたときと終えたときに、表示名で 1 件ずつ記録する。行動の「することの文」は、記録に入れない。
     /// </remarks>
     public sealed class ActivityRecorder
     {
         const string LogPrefix = "[Living]";
+        const string StartedMark = "開始: ";
+        const string EndedMark = "終了: ";
         const string Finished = "終えた";
         const string Failed = "失敗した";
         const string Abandoned = "途中でやめた";
@@ -56,6 +59,13 @@ namespace Hmcs.Living
 
         /// <summary>記録を作った。保存が終わるのを待たずに、作った順に起きる。</summary>
         public event Action<ActivityRecord> Recorded;
+
+        /// <summary>今している行動の、始めたことの記録。行動をしていないか、その記録を作れなかったときは null。</summary>
+        /// <remarks>
+        /// 始めたことの記録を <see cref="Recorded"/> で知らせる前に入れ、終わりを記録して知らせる前に null に戻す。
+        /// 起動し直す前に始めた行動の記録は、持たない。
+        /// </remarks>
+        public ActivityRecord RunningStart { get; private set; }
 
         /// <summary>計画を作る部品と、1 日を回す役の知らせを受け取り始める。</summary>
         /// <param name="planner">計画を作る部品。計画を新しく作ったことを受け取る。</param>
@@ -99,6 +109,35 @@ namespace Hmcs.Living
         {
             Add(ActivityKinds.Plan, () => new ActivityRecord(
                 personaId, Now(), ActivityKinds.Plan, ActivityTone.Quiet, RemakeFailed, KeepsCurrentPlan, null));
+        }
+
+        /// <summary>実行中の行動が書いた文を、そのまま要約にして記録する。行動をしていなければ、文を見ずに、何もしない。</summary>
+        /// <remarks>
+        /// 行動に渡すものから、行動を実行している間に呼ばれる。乗り換えで終わりを記録した行動が、止まるまでの間に書いた文は、ここで落ちる。
+        /// 文が決まりに合わないときは、記録を作らずに、例外を呼んだ側へ返す。保存の失敗は、返さない。
+        /// </remarks>
+        /// <param name="text">行動が書いた文。</param>
+        /// <exception cref="ArgumentException">文が null、空、空白だけのどれかか、保存できない文字を含んでいる。</exception>
+        public void RecordNote(string text)
+        {
+            if (running == null) return;
+
+            Publish(CreateNote(text));
+        }
+
+        /// <summary>行動が書いた文の記録を作る。</summary>
+        /// <param name="text">行動が書いた文。</param>
+        /// <exception cref="ArgumentException">文が決まりに合わない。引数の名前は <paramref name="text"/> にする。</exception>
+        ActivityRecord CreateNote(string text)
+        {
+            try
+            {
+                return new ActivityRecord(personaId, Now(), ActivityKinds.ActionNote, ActivityTone.Normal, text, "", null);
+            }
+            catch (ArgumentException error)
+            {
+                throw new ArgumentException("ログに書く文は、空や空白だけにできず、保存できない文字（NUL、対になっていないサロゲート）も使えません。", nameof(text), error);
+            }
         }
 
         /// <summary>記録に付ける、今の時刻。秒を切り捨てる。</summary>
@@ -150,7 +189,7 @@ namespace Hmcs.Living
                 ToDetails(plan.Entries, plan.Date).ToArray()));
         }
 
-        /// <summary>計画が用意されたことを受け取る。行動の途中なら、乗り換えで止められる行動として記録する。</summary>
+        /// <summary>計画が用意されたことを受け取る。行動の途中なら、乗り換えで止められる行動として、その終わりを記録する。</summary>
         /// <remarks>乗り換えのときは、行動を止める合図より先に、計画が用意されたと知らされる。止めた行動が終わったとは、知らされない。</remarks>
         /// <param name="plan">用意された計画。</param>
         void NoticePlan(DailyPlan plan)
@@ -161,10 +200,26 @@ namespace Hmcs.Living
             RecordStep(ActivityTone.Quiet, $"{Abandoned}・{DescribeTimeTaken()}");
         }
 
+        /// <summary>行動を始めたことを受け取り、その行動を覚えて、始めたことを記録する。</summary>
+        /// <param name="step">始めた行動。</param>
         void NoticeStart(ActionStep step)
         {
             running = step;
             runningSince = clock();
+            RunningStart = null;
+            if (!TryCreate(ActivityKinds.Action, () => CreateStart(step), out var record)) return;
+
+            RunningStart = record;
+            Publish(record);
+        }
+
+        /// <summary>覚えている行動を始めたことの記録を作る。時刻は、始めた時刻である。</summary>
+        /// <param name="step">始めた行動。</param>
+        ActivityRecord CreateStart(ActionStep step)
+        {
+            return new ActivityRecord(
+                personaId, ToWholeMinute(runningSince), ActivityKinds.Action, ActivityTone.Normal,
+                $"{StartedMark}{step.Action.DisplayName}", "", null);
         }
 
         void RecordEnd(ActionStep step, ActionResult result)
@@ -175,16 +230,16 @@ namespace Hmcs.Living
             else RecordStep(ActivityTone.Normal, $"{Finished}・{DescribeTimeTaken()}");
         }
 
-        /// <summary>覚えている行動を記録して、忘れる。</summary>
+        /// <summary>覚えている行動の終わりを、今の時刻で記録して、忘れる。</summary>
         /// <param name="tone">記録の調子。</param>
         /// <param name="note">記録の補足。</param>
         void RecordStep(ActivityTone tone, string note)
         {
             var step = running;
             running = null;
-            var since = runningSince;
+            RunningStart = null;
             Add(ActivityKinds.Action, () => new ActivityRecord(
-                personaId, ToWholeMinute(since), ActivityKinds.Action, tone, step.Detail, note, null));
+                personaId, Now(), ActivityKinds.Action, tone, $"{EndedMark}{step.Action.DisplayName}", note, null));
         }
 
         /// <summary>覚えている行動を始めてから今までの時間を、分を切り捨てて、文にする。</summary>
@@ -198,13 +253,18 @@ namespace Hmcs.Living
         }
 
         /// <summary>記録を作り、知らせて、保存の順番に並べる。記録を作れなければ、ログに種類を出して、何もしない。</summary>
-        /// <remarks>AI が書いた文には、保存できない文字が入りうる。記録を作れなくても、1 日を回すのは止めない。</remarks>
+        /// <remarks>AI が書いた文と、行動の表示名には、保存できない文字が入りうる。記録を作れなくても、1 日を回すのは止めない。</remarks>
         /// <param name="kind">作る記録の種類。作れなかったときに、ログに出す。</param>
         /// <param name="create">記録を作る処理。</param>
         void Add(string kind, Func<ActivityRecord> create)
         {
-            if (!TryCreate(kind, create, out var record)) return;
+            if (TryCreate(kind, create, out var record)) Publish(record);
+        }
 
+        /// <summary>作った記録を知らせて、保存の順番に並べる。保存は待たない。</summary>
+        /// <param name="record">作った記録。</param>
+        void Publish(ActivityRecord record)
+        {
             Recorded?.Invoke(record);
             unsaved.Enqueue(record);
             if (!saving) SaveUnsavedAsync().Forget();

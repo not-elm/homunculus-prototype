@@ -35,9 +35,9 @@ namespace Hmcs.Mods.Tests.Player
             Assert.That(mod.Actions.Select(action => action.Id), Is.EqualTo(new[] { "eat" }));
         }
 
-        /// <summary>行動は、MOD のアセンブリで定義した型のまま読み込まれ、識別子と、1 つの文の説明を読める。</summary>
+        /// <summary>行動は、MOD のアセンブリで定義した型のまま読み込まれ、識別子と、表示名と、1 つの文の説明を読める。</summary>
         [Test]
-        public async Task LoadAllAsync_ActionDefinedInMod_KeepsTypeIdAndDescription()
+        public async Task LoadAllAsync_ActionDefinedInMod_KeepsTypeIdDisplayNameAndDescription()
         {
             using var loaded = await BundledMods.LoadAsync();
 
@@ -45,6 +45,7 @@ namespace Hmcs.Mods.Tests.Player
 
             Assert.That(eat.GetType().FullName, Is.EqualTo(EatTypeName));
             Assert.That(eat.GetType().Assembly.GetName().Name, Is.EqualTo(BundledMods.BuiltInAssemblyName));
+            Assert.That(eat.DisplayName, Is.EqualTo("ご飯を食べる"));
             Assert.That(eat.Description, Does.EndWith("。").And.Not.Contain("\n"));
             Assert.That(eat.Description.Count(letter => letter == '。'), Is.EqualTo(1));
         }

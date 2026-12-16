@@ -6,8 +6,11 @@ namespace Hmcs.Memory
     /// </remarks>
     public static class ActivityKinds
     {
-        /// <summary>キャラクターがした行動。</summary>
+        /// <summary>キャラクターがした行動。始めたことと、終えたことを、アプリが書く。</summary>
         public const string Action = "action";
+
+        /// <summary>実行中の行動が、自分で書いた文。</summary>
+        public const string ActionNote = "action-note";
 
         /// <summary>計画を作ったこと、作り直したこと。</summary>
         public const string Plan = "plan";

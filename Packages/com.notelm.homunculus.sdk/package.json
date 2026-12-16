@@ -1,6 +1,6 @@
 {
   "name": "com.notelm.homunculus.sdk",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "displayName": "Homunculus SDK",
   "description": "Homunculus の拡張（MOD）を作るための約束。",
   "unity": "6000.7",

@@ -30,6 +30,10 @@ namespace Hmcs.PlanView
         /// </summary>
         IReadOnlyList<ActivityRecord> Records { get; }
 
+        /// <summary>今している行動を始めたことの記録。<see cref="Records"/> の中の、同じオブジェクトである。行動をしていなければ null。</summary>
+        /// <remarks>記録の並びからは推し量らず、1 日の今の状態から決める。そのため、途中で閉じた行動の記録は、これにならない。</remarks>
+        ActivityRecord RunningStart { get; }
+
         /// <summary>理由を付けずに、計画の、今の時刻より後を作り直す。</summary>
         /// <param name="cancellationToken">取り消しの合図。</param>
         /// <exception cref="PlanRemakeFailedException">作り直せなかった。画面に出す知らせの文を持つ。</exception>

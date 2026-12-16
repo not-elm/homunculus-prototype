@@ -155,15 +155,16 @@ namespace Hmcs.App
         {
             var body = await WaitForBodyAsync(cancellationToken);
             var planner = new DailyPlanner(model, database.DailyPlans);
+            var recorder = new ActivityRecorder(database.ActivityLog, () => DateTime.Now);
             var loop = new DayLoop(
                 planner,
                 new PlanDecomposer(model),
                 actions,
-                new ActionRunner(() => DateTime.Now, body),
+                new ActionRunner(() => DateTime.Now, body, recorder.RecordNote),
                 () => DateTime.Now);
             LogEvents(loop);
             loop.PlanReady += talkPartner.UsePlan;
-            await KeepPlanAsync(planner, loop, database.ActivityLog, persona, cancellationToken);
+            await KeepPlanAsync(planner, loop, recorder, database.ActivityLog, persona, cancellationToken);
 
             Debug.Log($"{LogPrefix} キャラクターの 1 日を回し始める。行動は {actions.All.Count} 個。");
             await loop.RunAsync(persona, cancellationToken);

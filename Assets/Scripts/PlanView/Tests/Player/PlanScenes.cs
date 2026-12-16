@@ -89,17 +89,27 @@ namespace Hmcs.PlanView.Tests.Player
                 details.Select(detail => new ActivityDetail(detail.Label, detail.Text)).ToArray());
         }
 
-        /// <summary>8 時 52 分の「今日の計画を作った」、9 時の行動「星座の本を開く」、12 時 45 分の「計画を作り直した」の記録を作る。</summary>
+        /// <summary>
+        /// 8 時 52 分の「今日の計画を作った」、9 時の「開始: ご飯を食べる」、9 時 40 分の「終了: ご飯を食べる」、
+        /// 12 時 45 分の「計画を作り直した」の記録を作る。
+        /// </summary>
         internal static ActivityRecord[] MorningRecords()
         {
             return new[]
             {
                 Record(At(13, 8, 52), "今日の計画を作った", "予定 3 件"),
-                Record(At(13, 9), "星座の本を開く", "終えた・40 分"),
+                Record(At(13, 9), "開始: ご飯を食べる"),
+                Record(At(13, 9, 40), "終了: ご飯を食べる", "終えた・40 分"),
                 Record(
                     At(13, 12, 45), "計画を作り直した", "会話から・残り 2 件 → 2 件", ActivityTone.Normal,
                     ("", "16 時に一緒に絵を描く約束をした"), ("15:00", "近所を散歩する"), ("16:00", "一緒に絵を描く"))
             };
+        }
+
+        /// <summary>13 時 10 分の「開始: ご飯を食べる」の記録を作る。呼ぶたびに、新しいインスタンスを返す。</summary>
+        internal static ActivityRecord LunchStart()
+        {
+            return Record(At(13, 13, 10), "開始: ご飯を食べる");
         }
 
         /// <summary>5 分おきの、行動の記録を並べる。最初の記録は、9 時である。</summary>

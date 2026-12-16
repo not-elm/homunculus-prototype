@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hmcs.Actions.Host;
@@ -24,8 +25,11 @@ namespace Hmcs.Mods.Tests.Player
             this.mods = mods;
             Time.captureDeltaTime = FrameTime;
             Humanoid = new TestHumanoid();
-            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator));
+            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator), Notes.Add);
         }
+
+        /// <summary>行動がログに書いた文。ご飯を食べる行動は書かないので、空のままのはずである。</summary>
+        internal List<string> Notes { get; } = new List<string>();
 
         /// <summary>行動が動かすヒューマノイド。</summary>
         internal TestHumanoid Humanoid { get; }

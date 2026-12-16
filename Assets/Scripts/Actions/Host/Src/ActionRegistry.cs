@@ -37,13 +37,14 @@ namespace Hmcs.Actions.Host
         /// <remarks>同じ識別子は、先に登録したものが残る。組み込みの行動を先に登録すれば、あとの登録で置き換えられない。</remarks>
         /// <param name="action">登録する行動。</param>
         /// <exception cref="ArgumentNullException">行動がない。または、アセットが破棄されている。</exception>
-        /// <exception cref="ArgumentException">識別子か説明が決まりに合わない。または、同じ識別子の行動が登録されている。</exception>
+        /// <exception cref="ArgumentException">識別子、表示名、説明のどれかが決まりに合わない。または、同じ識別子の行動が登録されている。</exception>
         public void Register(ActionDefinition action)
         {
             RequireMainThread();
             if (action == null) throw new ArgumentNullException(nameof(action));
 
             RequireId(action, nameof(action));
+            RequireDisplayName(action, nameof(action));
             RequireDescription(action, nameof(action));
             RequireNewId(action, nameof(action));
 
@@ -76,6 +77,13 @@ namespace Hmcs.Actions.Host
             throw new ArgumentException(
                 $"行動の識別子「{action.Id}」が決まりに合いません。英小文字、数字、-、_、. だけの 1〜64 文字で、英小文字か数字で始めてください。",
                 paramName);
+        }
+
+        static void RequireDisplayName(ActionDefinition action, string paramName)
+        {
+            if (!string.IsNullOrWhiteSpace(action.DisplayName)) return;
+
+            throw new ArgumentException($"行動「{action.Id}」の表示名が空です。", paramName);
         }
 
         static void RequireDescription(ActionDefinition action, string paramName)

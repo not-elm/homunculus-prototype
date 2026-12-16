@@ -75,6 +75,10 @@ namespace Hmcs.App
             }
         }
 
+        /// <inheritdoc />
+        /// <remarks>1 日が止まっている間は、null である。</remarks>
+        public ActivityRecord RunningStart => IsDayRunning ? recorder.RunningStart : null;
+
         bool IsDayRunning => loop != null && loop.IsRunning;
 
         /// <summary>今日の記録を、保存先から読む。1 日を回し始める前に、1 回呼ぶ。</summary>
@@ -275,7 +279,7 @@ namespace Hmcs.App
         }
 
         /// <summary>記録を、起きた時刻の順の所に足す。今日より前の記録は、足さない。</summary>
-        /// <remarks>行動の記録は、始めた時刻を持つ。終わったときに届くので、先に届いた記録より、前の時刻のことがある。</remarks>
+        /// <remarks>記録は、作った時刻の順に届くが、読み込んだ記録と混ざっても崩れないように、時刻で並べる。</remarks>
         /// <param name="record">足された記録。</param>
         void AddRecord(ActivityRecord record)
         {

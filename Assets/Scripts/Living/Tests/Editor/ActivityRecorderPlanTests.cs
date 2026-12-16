@@ -63,7 +63,7 @@ namespace Hmcs.Living.Tests.Editor
 
         /// <summary>保存されていた計画を読んだだけのときは、計画を作ったことを記録しない。</summary>
         [Test]
-        public async Task PlanReady_SavedPlan_RecordsNothing()
+        public async Task PlanReady_SavedPlan_RecordsNoPlan()
         {
             await sandbox.SavePlanAsync();
             sandbox.Model.ReplySteps(("09:00", "read", "図鑑を読む"));
@@ -72,7 +72,7 @@ namespace Hmcs.Living.Tests.Editor
             await Frames.UntilAsync(() => sandbox.Read.Starts == 1);
 
             Assert.That(sandbox.Events, Does.Contain("plan 12/13"));
-            Assert.That(sandbox.Records, Is.Empty);
+            Assert.That(sandbox.Records.Select(record => record.Kind), Has.None.EqualTo(ActivityKinds.Plan));
         }
 
         /// <summary>午前 4 時を過ぎて、次の日の計画を新しく作ったら、それを記録する。</summary>
@@ -151,7 +151,7 @@ namespace Hmcs.Living.Tests.Editor
                 Is.EqualTo("12:45=絵を描く準備をする|14:00=買い物に行く|16:00=絵を描く|19:00=夕食にする|翌 01:00=眠る"));
         }
 
-        /// <summary>行動の途中で乗り換えたときは、途中でやめた行動の記録が、計画を作り直したことの記録より前になる。</summary>
+        /// <summary>行動の途中で乗り換えたときは、途中でやめた行動の終わりの記録が、計画を作り直したことの記録より前になる。</summary>
         [Test]
         public async Task RecordRemade_AfterSwitchingWhileActing_ComesAfterAbandonedStep()
         {
@@ -166,9 +166,10 @@ namespace Hmcs.Living.Tests.Editor
             var remade = await sandbox.Loop.ReplanAsync(Reason, CancellationToken.None);
             sandbox.Recorder.RecordRemade(ReplanTrigger.Conversation, Reason, 2, remade, At(13, 9, 20));
 
-            Assert.That(
-                sandbox.Records.Select(record => (record.Summary, record.Note)),
-                Is.EqualTo(new[] { ("図鑑を読む", "途中でやめた・20 分"), ("計画を作り直した", "会話から・残り 2 件 → 2 件") }));
+            Assert.That(sandbox.Records.Select(record => (record.Summary, record.Note)), Is.EqualTo(new[]
+            {
+                ("開始: 本を読む", ""), ("終了: 本を読む", "途中でやめた・20 分"), ("計画を作り直した", "会話から・残り 2 件 → 2 件")
+            }));
         }
 
         /// <summary>計画がない、予定の数が負、きっかけが決まっていない値、のどれも断り、何も記録しない。</summary>
@@ -243,12 +244,17 @@ namespace Hmcs.Living.Tests.Editor
             await Frames.UntilAsync(() => sandbox.Stretch.Starts == 1);
             sandbox.Now = At(13, 9, 50);
             sandbox.Stretch.Finish();
-            await Frames.UntilAsync(() => sandbox.Log.Saved.Count == 1);
+            await Frames.UntilAsync(() => sandbox.Log.Saved.Count == 3);
 
             Assert.That(sandbox.Loop.IsRunning, Is.True);
-            Assert.That(sandbox.Records.Select(record => record.Summary), Is.EqualTo(new[] { "図鑑を読む", "体を伸ばす" }));
-            Assert.That(sandbox.Log.Saved.Single().Summary, Is.EqualTo("体を伸ばす"));
+            Assert.That(
+                sandbox.Records.Select(record => record.Summary),
+                Is.EqualTo(new[] { "開始: 本を読む", "終了: 本を読む", "開始: 体を伸ばす", "終了: 体を伸ばす" }));
+            Assert.That(
+                sandbox.Log.Saved.Select(record => record.Summary),
+                Is.EqualTo(new[] { "終了: 本を読む", "開始: 体を伸ばす", "終了: 体を伸ばす" }));
             Assert.That(logs, Has.None.Contains("図鑑を読む"));
+            Assert.That(logs, Has.None.Contains("本を読む"));
         }
 
         /// <summary>理由の文に、保存できない文字が入っていて、記録を作れないときは、例外を投げずに、ログに種類だけを出す。</summary>

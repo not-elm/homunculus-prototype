@@ -65,6 +65,7 @@ namespace Hmcs.PlanView
         IReadOnlyList<PlanStep> shownSteps;
         int shownStep;
         IReadOnlyList<ActivityRecord> shownRecords;
+        ActivityRecord shownRunningStart;
 
         /// <summary>今の時刻を返す。テストが差し替える。</summary>
         internal Func<DateTime> Clock { get; set; } = () => DateTime.Now;
@@ -238,7 +239,8 @@ namespace Hmcs.PlanView
                 && isRemaking == shownIsRemaking
                 && ReferenceEquals(source.Steps, shownSteps)
                 && source.CurrentStep == shownStep
-                && ReferenceEquals(source.Records, shownRecords);
+                && ReferenceEquals(source.Records, shownRecords)
+                && ReferenceEquals(source.RunningStart, shownRunningStart);
         }
 
         void Remember(DailyPlan live, int index, bool isRemaking)
@@ -250,6 +252,7 @@ namespace Hmcs.PlanView
             shownSteps = source.Steps;
             shownStep = source.CurrentStep;
             shownRecords = source.Records;
+            shownRunningStart = source.RunningStart;
             isStale = false;
         }
 
@@ -353,6 +356,7 @@ namespace Hmcs.PlanView
             shownPlan = null;
             shownSteps = null;
             shownRecords = null;
+            shownRunningStart = null;
         }
     }
 }

@@ -30,6 +30,9 @@ namespace Hmcs.PlanView.Tests.Player
         /// <inheritdoc />
         public IReadOnlyList<ActivityRecord> Records { get; set; } = Array.Empty<ActivityRecord>();
 
+        /// <inheritdoc />
+        public ActivityRecord RunningStart { get; set; }
+
         /// <summary>画面のボタンのほか（会話の中の判断）から始まった作り直しが、途中であるか。</summary>
         internal bool IsRemakingElsewhere { get; set; }
 

@@ -30,11 +30,7 @@ namespace Hmcs.PlanView
         /// <returns>行が 1 つ以上あれば、真。</returns>
         bool ShowLog()
         {
-            var rows = PlanLogRows.Create(
-                shownRecords ?? Array.Empty<ActivityRecord>(),
-                shownSteps ?? Array.Empty<PlanStep>(),
-                shownStep,
-                shownCanRemake);
+            var rows = PlanLogRows.Create(shownRecords ?? Array.Empty<ActivityRecord>(), shownRunningStart);
             var wasAtEnd = log.verticalScroller.value >= log.verticalScroller.highValue - EndSlack;
 
             log.Clear();

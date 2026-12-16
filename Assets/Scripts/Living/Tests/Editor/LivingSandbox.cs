@@ -20,7 +20,8 @@ namespace Hmcs.Living.Tests.Editor
 {
     /// <summary>テスト 1 つぶんの、データベース、偽の AI、偽の行動、手で進める時計、1 日を回す役、知らせの記録。</summary>
     /// <remarks>
-    /// 計画も分解も行動の実行も、本物の部品である。行動は、<c>read</c>、<c>stretch</c>、<c>sleep</c> の 3 つを登録してある。
+    /// 計画も分解も行動の実行も、本物の部品である。行動は、<c>read</c>（本を読む）、<c>stretch</c>（体を伸ばす）、
+    /// <c>sleep</c>（眠る）の 3 つを登録してある。括弧の中は表示名である。
     /// 時計は、12 月 13 日の 9 時 0 分に合わせてある。
     /// </remarks>
     internal sealed class LivingSandbox : IUniTaskAsyncDisposable
@@ -54,7 +55,7 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary>偽の AI に頼む、予定を分ける部品。</summary>
         internal PlanDecomposer Decomposer { get; private set; }
 
-        /// <summary><see cref="Now"/> を時計にした、行動を実行する部品。</summary>
+        /// <summary><see cref="Now"/> を時計にした、行動を実行する部品。行動が書いた文は、<see cref="Recorder"/> に渡す。</summary>
         internal ActionRunner Runner { get; private set; }
 
         /// <summary>試す相手。</summary>
@@ -128,9 +129,10 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary>行動を作って、登録簿に登録する。片付けは <see cref="DisposeAsync"/> が行う。</summary>
         /// <param name="id">行動の識別子。</param>
         /// <param name="description">行動の説明。</param>
-        internal FakeAction Register(string id, string description)
+        /// <param name="displayName">行動の表示名。null なら、識別子を入れる。</param>
+        internal FakeAction Register(string id, string description, string displayName = null)
         {
-            var action = FakeAction.Create(id, description);
+            var action = FakeAction.Create(id, description, displayName);
             created.Add(action);
             Registry.Register(action);
             return action;
@@ -190,13 +192,13 @@ namespace Hmcs.Living.Tests.Editor
         {
             Planner = new DailyPlanner(Model, database.DailyPlans);
             Decomposer = new PlanDecomposer(Model);
-            Runner = new ActionRunner(() => Now, new FakeBody());
-            Read = Register("read", "椅子に座って、本を読む。");
-            Stretch = Register("stretch", "立ち上がって、体を伸ばす。");
-            Sleep = Register("sleep", "ベッドで眠る。");
+            Recorder = new ActivityRecorder(Log, () => Now);
+            Runner = new ActionRunner(() => Now, new FakeBody(), Recorder.RecordNote);
+            Read = Register("read", "椅子に座って、本を読む。", "本を読む");
+            Stretch = Register("stretch", "立ち上がって、体を伸ばす。", "体を伸ばす");
+            Sleep = Register("sleep", "ベッドで眠る。", "眠る");
             Loop = new DayLoop(Planner, Decomposer, Registry, Runner, () => Now);
             Record(Loop);
-            Recorder = new ActivityRecorder(Log, () => Now);
             Recorder.Follow(Planner, Loop);
             Recorder.Recorded += Records.Add;
         }

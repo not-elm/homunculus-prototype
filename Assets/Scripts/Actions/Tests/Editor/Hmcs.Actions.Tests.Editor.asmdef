@@ -5,6 +5,7 @@
         "Hmcs.Actions",
         "Hmcs.Actions.BuiltIn",
         "Hmcs.Actions.Host",
+        "Hmcs.Memory",
         "Hmcs.Memory.Tests.Editor",
         "UniTask",
         "UnityEngine.TestRunner",

@@ -56,17 +56,18 @@ namespace Hmcs.App
         /// <remarks>記録を読めなかったときは、ログに種類を出し、記録なしで続ける。</remarks>
         /// <param name="planner">計画を作る部品。計画を新しく作ったことを、記録する部品に知らせる。</param>
         /// <param name="loop">これから回す、キャラクターの 1 日。</param>
-        /// <param name="store">記録の保存先。</param>
+        /// <param name="recorder">起きたことを記録する部品。行動が書いた文も、これが受け取る。</param>
+        /// <param name="store">記録の保存先。今日の記録を読む。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask KeepPlanAsync(
             DailyPlanner planner,
             DayLoop loop,
+            ActivityRecorder recorder,
             IActivityLogStore store,
             Persona persona,
             CancellationToken cancellationToken)
         {
-            var recorder = new ActivityRecorder(store, () => DateTime.Now);
             recorder.Follow(planner, loop);
             planKeeper.Follow(loop, recorder);
             try

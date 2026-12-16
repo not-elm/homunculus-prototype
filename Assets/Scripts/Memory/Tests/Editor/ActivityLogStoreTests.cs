@@ -145,6 +145,19 @@ namespace Hmcs.Memory.Tests.Editor
             Assert.That(ToTuples(await ReadDayAsync(16)), Is.EqualTo(ToTuples(new[] { record })));
         }
 
+        /// <summary>行動が書いた文の記録は、種類が <c>action-note</c> のまま、同じ値で返る。</summary>
+        [Test]
+        public async Task AppendAsync_ActionNoteKind_IsKept()
+        {
+            var record = Record(PersonaId, At(16, 9, 10), "疑問「星座の数」を調べた", ActivityKinds.ActionNote);
+            await AppendAsync(record);
+
+            var records = await ReadDayAsync(16);
+
+            Assert.That(ToTuples(records), Is.EqualTo(ToTuples(new[] { record })));
+            Assert.That(records.Single().Kind, Is.EqualTo("action-note"));
+        }
+
         /// <summary>読むときは、種類で絞らない。</summary>
         [Test]
         public async Task ReadAsync_MixedKinds_ReturnsAll()

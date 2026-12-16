@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: idle
   m_EditorClassIdentifier: Hmcs.Actions.BuiltIn::Hmcs.Actions.BuiltIn.PassTimeAction
   id: idle
+  displayName: "\u307C\u3093\u3084\u308A\u904E\u3054\u3059"
   description: "\u4F55\u3082\u305B\u305A\u306B\u3001\u307C\u3093\u3084\u308A\u904E\u3054\u3059\u3002"

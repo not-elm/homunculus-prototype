@@ -97,6 +97,23 @@ namespace Hmcs.Actions.Tests.Editor
             Assert.That(sandbox.Registry.All, Is.Empty);
         }
 
+        /// <summary>表示名が空か空白だけの行動は断り、一覧を変えない。</summary>
+        /// <param name="displayName">空か空白だけの表示名。</param>
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase("\n\t")]
+        [TestCase("　")]
+        public void Register_BlankDisplayName_IsRefused(string displayName)
+        {
+            var action = sandbox.Create("stretch", "立ち上がって、体を伸ばす。", displayName);
+
+            var error = Assert.Throws<ArgumentException>(() => sandbox.Registry.Register(action));
+
+            Assert.That(error.ParamName, Is.EqualTo("action"));
+            Assert.That(error.Message, Does.Contain("stretch").And.Contain("表示名"));
+            Assert.That(sandbox.Registry.All, Is.Empty);
+        }
+
         /// <summary>同じ識別子の 2 つ目は断り、1 つ目を残す。</summary>
         [Test]
         public void Register_SameIdTwice_KeepsFirst()

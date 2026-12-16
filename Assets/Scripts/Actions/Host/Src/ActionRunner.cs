@@ -13,14 +13,20 @@ namespace Hmcs.Actions.Host
     {
         readonly Func<DateTime> clock;
         readonly ICharacterBody body;
+        readonly Action<string> writeNote;
 
-        /// <summary>今の時刻を返す時計と、行動をするキャラクターの体から作る。</summary>
+        /// <summary>今の時刻を返す時計と、行動をするキャラクターの体と、行動が書いた文の書き手から作る。</summary>
         /// <param name="clock">PC の現地の時刻を返す。持ち時間が来たかを確かめるために、毎フレーム呼ぶ。</param>
         /// <param name="body">実行する行動に渡す、キャラクターの体。</param>
-        public ActionRunner(Func<DateTime> clock, ICharacterBody body)
+        /// <param name="writeNote">
+        /// 実行中の行動が <see cref="IActionContext.LogActivity"/> で書いた文を、メインスレッドで、その場で受け取る。
+        /// 文が決まりに合わなければ、<see cref="ArgumentException"/> を投げる。投げた例外は、行動に返る。
+        /// </param>
+        public ActionRunner(Func<DateTime> clock, ICharacterBody body, Action<string> writeNote)
         {
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             this.body = body ?? throw new ArgumentNullException(nameof(body));
+            this.writeNote = writeNote ?? throw new ArgumentNullException(nameof(writeNote));
         }
 
         /// <summary>行動を実行していて、まだ終わっていないか。</summary>
@@ -82,7 +88,7 @@ namespace Hmcs.Actions.Host
         {
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var run = new ActionRun();
-            WatchAsync(action, new ActionContext(endsAt, body), stop.Token, run).Forget();
+            WatchAsync(action, new ActionContext(endsAt, body, writeNote), stop.Token, run).Forget();
 
             var timeLimitReached = await WaitForEndAsync(run, endsAt, stop);
 
@@ -93,7 +99,7 @@ namespace Hmcs.Actions.Host
         }
 
         static async UniTaskVoid WatchAsync(
-            ActionDefinition action, IActionContext context, CancellationToken stop, ActionRun run)
+            ActionDefinition action, ActionContext context, CancellationToken stop, ActionRun run)
         {
             Exception error = null;
             try
@@ -106,6 +112,7 @@ namespace Hmcs.Actions.Host
             }
 
             await UniTask.SwitchToMainThread();
+            context.End();
             run.End(error);
         }
 

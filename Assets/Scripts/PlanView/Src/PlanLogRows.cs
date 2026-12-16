@@ -6,41 +6,32 @@ using Hmcs.Memory;
 
 namespace Hmcs.PlanView
 {
-    /// <summary>記録と、今している行動から、「ログ」の行の並びを決める。</summary>
+    /// <summary>記録と、今している行動を始めたことの記録から、「ログ」の行の並びを決める。</summary>
     internal static class PlanLogRows
     {
-        /// <summary>今している行動の行の、補足。</summary>
+        /// <summary>今している行動を始めたことの行に付ける、補足。</summary>
         internal const string ActingNote = "しています";
 
         const string ClockFormat = "HH:mm";
 
         /// <summary>「ログ」の行の並びを決める。</summary>
         /// <param name="records">今日の記録。起きた順に並べる。</param>
-        /// <param name="steps">いちばん新しく分けた予定の、行動の並び。分けていなければ空。</param>
-        /// <param name="currentStep">今している行動の、並びの中の番号。していなければ -1。</param>
-        /// <param name="canRemake">1 日を回していて、計画があるか。</param>
-        /// <returns>記録をそのままの順に 1 行ずつにし、行動をしていれば、最後にその行を足した並び。</returns>
-        internal static IReadOnlyList<PlanLogRow> Create(
-            IReadOnlyList<ActivityRecord> records, IReadOnlyList<PlanStep> steps, int currentStep, bool canRemake)
+        /// <param name="runningStart">今している行動を始めたことの記録。していなければ null。</param>
+        /// <returns>
+        /// 記録をそのままの順に 1 行ずつにした並び。<paramref name="runningStart"/> と同じオブジェクトの記録の行にだけ、補足「しています」を付ける。
+        /// </returns>
+        internal static IReadOnlyList<PlanLogRow> Create(IReadOnlyList<ActivityRecord> records, ActivityRecord runningStart)
         {
-            var rows = records.Select(ToRow).ToList();
-            if (canRemake && currentStep >= 0 && currentStep < steps.Count) rows.Add(ToActingRow(steps[currentStep]));
-
-            return rows;
+            return records.Select(record => ToRow(record, ReferenceEquals(record, runningStart))).ToList();
         }
 
-        static PlanLogRow ToRow(ActivityRecord record)
+        /// <summary>記録を 1 行にする。</summary>
+        /// <param name="record">行にする記録。</param>
+        /// <param name="isRunning">今している行動を始めたことの記録か。真なら、記録の補足の代わりに「しています」を出す。</param>
+        static PlanLogRow ToRow(ActivityRecord record, bool isRunning)
         {
             return new PlanLogRow(
-                ToClockText(record.Time), record.Summary, record.Note, record.Tone, record.Details, record);
-        }
-
-        /// <summary>今している行動の行を作る。記録ではないので、詳しい中身も、元の記録も持たない。</summary>
-        /// <param name="step">今している行動。</param>
-        static PlanLogRow ToActingRow(PlanStep step)
-        {
-            return new PlanLogRow(
-                ToClockText(step.Start), step.Detail, ActingNote, ActivityTone.Normal, Array.Empty<ActivityDetail>(), null);
+                ToClockText(record.Time), record.Summary, isRunning ? ActingNote : record.Note, record.Tone, record.Details, record);
         }
 
         static string ToClockText(DateTime time)

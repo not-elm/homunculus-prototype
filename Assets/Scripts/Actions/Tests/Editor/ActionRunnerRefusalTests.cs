@@ -113,14 +113,21 @@ namespace Hmcs.Actions.Tests.Editor
         [Test]
         public void Constructor_NoClock_IsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(null, sandbox.Body));
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(null, sandbox.Body, _ => { }));
         }
 
         /// <summary>体を渡さずには作れない。</summary>
         [Test]
         public void Constructor_NoBody_IsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), null));
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), null, _ => { }));
+        }
+
+        /// <summary>行動がログに書いた文の書き手を渡さずには作れない。</summary>
+        [Test]
+        public void Constructor_NoNoteWriter_IsRefused()
+        {
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), sandbox.Body, null));
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Hmcs.Actions.BuiltIn;
 using Hmcs.Actions.Host;
@@ -32,6 +33,18 @@ namespace Hmcs.Actions.Tests.Editor
                 Assert.That(action.Description, Does.EndWith("。").And.Not.Contain("\n"), action.Id);
                 Assert.That(action.Description.Count(letter => letter == '。'), Is.EqualTo(1), action.Id);
             }
+        }
+
+        /// <summary>表示名は、何もせずに過ごすが「ぼんやり過ごす」、考えごとをするが「考えごとをする」、眠るが「眠る」である。</summary>
+        [Test]
+        public void Assets_DisplayNames_AreAsDecided()
+        {
+            var displayNames = LoadAll().ToDictionary(action => action.Id, action => action.DisplayName);
+
+            Assert.That(displayNames, Is.EquivalentTo(new Dictionary<string, string>
+            {
+                ["idle"] = "ぼんやり過ごす", ["think"] = "考えごとをする", ["sleep"] = "眠る"
+            }));
         }
 
         static ActionDefinition[] LoadAll()
