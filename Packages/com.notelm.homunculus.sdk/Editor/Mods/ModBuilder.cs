@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using Hmcs.Actions;
 using UnityEditor;
 using UnityEditor.Build.Player;
@@ -15,7 +17,11 @@ namespace Hmcs.Mods.Editor
         /// <summary>何も指定しないときの出力先。プロジェクトのフォルダーから見たパスである。</summary>
         public const string DefaultOutputRoot = "Builds/Mods";
 
+        const string LogPrefix = "[Mods]";
         const string EditorFolderName = "Editor";
+        const string BundleNamePrefix = "hmcs-mod-";
+        const string EarlierOutputSuffix = ".old-";
+        const string NotSavedMessage = "MOD の宣言を、アセットとして保存してください。保存した場所が、MOD のフォルダーになります。";
 
         /// <summary>MOD をビルドし、出力先の下の、MOD の識別子の名前のフォルダーに、成果物を置く。</summary>
         /// <remarks>
@@ -49,7 +55,7 @@ namespace Hmcs.Mods.Editor
                 // NOTE: Unity は、出力先のフォルダーと同じ名前のファイルも書く。アセットをまとめたファイルの名前と重ねない。
                 BundleAssets(id, actions, target, Path.Combine(work, "bundles"), Path.Combine(staged, assetsFolder));
                 WriteManifest(id, assemblyFiles, staged);
-                return Replace(staged, Path.Combine(outputRoot, id).Replace('\\', '/'));
+                return ReplaceOutput(staged, Path.Combine(outputRoot, id).Replace('\\', '/'));
             }
             finally
             {
@@ -67,10 +73,7 @@ namespace Hmcs.Mods.Editor
             if (mod == null) throw new ArgumentNullException(nameof(mod));
 
             var modPath = AssetDatabase.GetAssetPath(mod);
-            if (string.IsNullOrEmpty(modPath))
-            {
-                throw new ArgumentException("MOD の宣言を、アセットとして保存してください。保存した場所が、MOD のフォルダーになります。", nameof(mod));
-            }
+            if (string.IsNullOrEmpty(modPath)) throw new ArgumentException(NotSavedMessage, nameof(mod));
 
             var folder = Path.GetDirectoryName(modPath)?.Replace('\\', '/');
             return AssetDatabase.FindAssets("t:" + nameof(ActionDefinition), new[] { folder })
@@ -80,21 +83,34 @@ namespace Hmcs.Mods.Editor
                 .ToArray();
         }
 
-        /// <summary>宣言の識別子と、アセンブリの欄を確かめ、成果物に入れる DLL のファイルの名前を返す。</summary>
+        /// <summary>ビルドを断られる間違いを、宣言から探す。</summary>
         /// <param name="mod">確かめる宣言。</param>
-        static string[] RequireValid(ModDefinition mod)
+        /// <returns>間違いを知らせる文。間違いがなければ、空である。</returns>
+        public static IReadOnlyList<string> FindProblems(ModDefinition mod)
         {
+            if (mod == null) throw new ArgumentNullException(nameof(mod));
+
+            var problems = new List<string>();
             if (!ModManifest.IsValidId(mod.Id))
             {
-                throw new ArgumentException(
-                    $"MOD の識別子「{mod.Id}」が決まりに合いません。英小文字、数字、-、_、. だけの 1〜64 文字で、英小文字か数字で始めてください。",
-                    nameof(mod));
+                problems.Add($"MOD の識別子「{mod.Id}」が決まりに合いません。英小文字、数字、-、_、. だけの 1〜64 文字で、英小文字か数字で始めてください。");
             }
 
             if (mod.Assemblies.Any(assembly => assembly == null))
             {
-                throw new ArgumentException($"MOD「{mod.Id}」のアセンブリの並びに、何も選んでいない欄があります。", nameof(mod));
+                problems.Add($"MOD「{mod.Id}」のアセンブリの並びに、何も選んでいない欄があります。");
             }
+
+            if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(mod))) problems.Add(NotSavedMessage);
+            return problems;
+        }
+
+        /// <summary>宣言の識別子と、アセンブリの欄を確かめ、成果物に入れる DLL のファイルの名前を返す。</summary>
+        /// <param name="mod">確かめる宣言。</param>
+        static string[] RequireValid(ModDefinition mod)
+        {
+            var problem = FindProblems(mod).FirstOrDefault();
+            if (problem != null) throw new ArgumentException(problem, nameof(mod));
 
             return mod.AssemblyFileNames.ToArray();
         }
@@ -171,9 +187,10 @@ namespace Hmcs.Mods.Editor
             string id, IReadOnlyList<string> actions, BuildTarget target, string bundlesFolder, string destinationFolder)
         {
             Directory.CreateDirectory(bundlesFolder);
-            var build = new AssetBundleBuild { assetBundleName = ModManifest.AssetsFileName, assetNames = actions.ToArray() };
+            var bundleName = BundleNameFor(id);
+            var build = new AssetBundleBuild { assetBundleName = bundleName, assetNames = actions.ToArray() };
             var manifest = BuildPipeline.BuildAssetBundles(bundlesFolder, new[] { build }, BuildAssetBundleOptions.None, target);
-            var bundled = Path.Combine(bundlesFolder, ModManifest.AssetsFileName);
+            var bundled = Path.Combine(bundlesFolder, bundleName);
             if (manifest == null || !File.Exists(bundled))
             {
                 throw new InvalidOperationException($"MOD「{id}」のアセットを、まとめられませんでした。コンソールのエラーを直してください。");
@@ -183,6 +200,21 @@ namespace Hmcs.Mods.Editor
             File.Copy(bundled, Path.Combine(destinationFolder, ModManifest.AssetsFileName), true);
         }
 
+        /// <summary>アセットをまとめるときの名前を、MOD の識別子から作る。MOD ごとに違う名前になる。</summary>
+        /// <remarks>
+        /// Unity は、まとめるときの名前が同じファイルを、2 つ同時には開かない。成果物のファイルの名前は、どの MOD も同じなので、
+        /// まとめるときだけ、違う名前にする。識別子の <c>.</c> は、Unity が別の意味に読むので、識別子そのものは使わない。
+        /// </remarks>
+        /// <param name="id">MOD の識別子。</param>
+        static string BundleNameFor(string id)
+        {
+            using (var sha1 = SHA1.Create())
+            {
+                var hash = sha1.ComputeHash(Encoding.UTF8.GetBytes(id));
+                return BundleNamePrefix + string.Concat(hash.Take(8).Select(part => part.ToString("x2")));
+            }
+        }
+
         static void WriteManifest(string id, IEnumerable<string> assemblyFiles, string staged)
         {
             var sdk = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(ModManifest).Assembly);
@@ -190,16 +222,87 @@ namespace Hmcs.Mods.Editor
             File.WriteAllText(Path.Combine(staged, ModManifest.FileName), manifest.ToJson());
         }
 
-        /// <summary>出力先の、前の成果物を消して、組み立てた成果物を置く。</summary>
+        /// <summary>出力先の、前の成果物を、組み立てた成果物に入れ替える。</summary>
+        /// <remarks>
+        /// 前の成果物は、先に別の名前に変え、新しいものを置けてから消す。名前を変えられなければ、何も変えずに断るので、
+        /// 前の成果物が欠けることはない。
+        /// </remarks>
         /// <param name="staged">組み立てた成果物のフォルダー。</param>
         /// <param name="destination">成果物を置くフォルダー。</param>
         /// <returns>成果物を置いたフォルダー。</returns>
-        static string Replace(string staged, string destination)
+        /// <exception cref="InvalidOperationException">前の成果物を、入れ替えられない。</exception>
+        internal static string ReplaceOutput(string staged, string destination)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destination)) ?? destination);
-            FileUtil.DeleteFileOrDirectory(destination);
-            FileUtil.CopyFileOrDirectory(staged, destination);
+            var target = Path.GetFullPath(destination);
+            Directory.CreateDirectory(Path.GetDirectoryName(target) ?? target);
+            var earlier = SetAsideEarlierOutput(target);
+            try
+            {
+                CopyFolder(staged, target);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                RestoreEarlierOutput(earlier, target);
+                throw new InvalidOperationException($"成果物を置けませんでした（{destination}）。{error.Message}", error);
+            }
+
+            DiscardEarlierOutput(earlier);
             return destination;
+        }
+
+        /// <summary>前の成果物があれば、同じ場所で、別の名前に変える。</summary>
+        /// <param name="target">成果物を置くフォルダー。</param>
+        /// <returns>別の名前にしたフォルダー。前の成果物がなければ null。</returns>
+        static string SetAsideEarlierOutput(string target)
+        {
+            if (!Directory.Exists(target)) return null;
+
+            var earlier = target + EarlierOutputSuffix + Guid.NewGuid().ToString("N").Substring(0, 8);
+            try
+            {
+                Directory.Move(target, earlier);
+                return earlier;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    $"前の成果物を入れ替えられません（{target}）。ほかのプログラムが、中のファイルを開いています。閉じてから、やり直してください。",
+                    error);
+            }
+        }
+
+        static void RestoreEarlierOutput(string earlier, string target)
+        {
+            if (Directory.Exists(target)) Directory.Delete(target, true);
+            if (earlier != null) Directory.Move(earlier, target);
+        }
+
+        static void DiscardEarlierOutput(string earlier)
+        {
+            if (earlier == null) return;
+
+            try
+            {
+                Directory.Delete(earlier, true);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"{LogPrefix} 前の成果物を消せなかった。手で消す: {earlier}（{error.Message}）");
+            }
+        }
+
+        static void CopyFolder(string source, string destination)
+        {
+            Directory.CreateDirectory(destination);
+            foreach (var file in Directory.GetFiles(source))
+            {
+                File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+            }
+
+            foreach (var folder in Directory.GetDirectories(source))
+            {
+                CopyFolder(folder, Path.Combine(destination, Path.GetFileName(folder)));
+            }
         }
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 
@@ -10,12 +9,12 @@ namespace Hmcs.Mods.Editor
     /// <summary>MOD の宣言。識別子と、MOD に含めるコードのアセンブリを持つアセットである。</summary>
     /// <remarks>
     /// MOD の中身は、このアセットを置いたフォルダーと、その下のフォルダーにあるものである。
-    /// ビルドは、インスペクターの歯車のメニューか、<see cref="ModBuilder"/> から行う。
+    /// ビルドは、インスペクターのボタンか、メニュー「Homunculus/MOD のビルド」の一覧から行う。
+    /// スクリプトからは、<see cref="ModBuildRunner"/> を呼ぶ。
     /// </remarks>
     [CreateAssetMenu(fileName = "mod", menuName = "Homunculus/MOD")]
     public sealed class ModDefinition : ScriptableObject
     {
-        const string LogPrefix = "[Mods]";
         const string AssemblyExtension = ".dll";
 
         [SerializeField] string id;
@@ -33,19 +32,6 @@ namespace Hmcs.Mods.Editor
         public IReadOnlyList<string> AssemblyFileNames =>
             Assemblies.Where(assembly => assembly != null).Select(AssemblyFileName).ToArray();
 
-        [ContextMenu("ビルド (Windows)")]
-        void BuildForWindows()
-        {
-            try
-            {
-                var folder = ModBuilder.Build(this, ModBuilder.DefaultOutputRoot, BuildTarget.StandaloneWindows64);
-                Debug.Log($"{LogPrefix} MOD「{id}」をビルドした: {folder}");
-            }
-            catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)
-            {
-                Debug.LogError($"{LogPrefix} MOD「{id}」をビルドできなかった。{error.Message}");
-            }
-        }
 
         static string AssemblyFileName(AssemblyDefinitionAsset assembly)
         {

@@ -29,15 +29,32 @@ namespace Hmcs.Mods.Host
         {
             if (rootFolder == null) throw new ArgumentNullException(nameof(rootFolder));
 
+            return await LoadAllAsync(new[] { rootFolder }, cancellationToken);
+        }
+
+        /// <summary>複数のフォルダーの直下の MOD を、フォルダーを渡した順に、すべて読み込む。</summary>
+        /// <remarks>
+        /// フォルダーごとの決まりは、フォルダーを 1 つ渡すときと同じである。結果は、1 つにまとめて返す。
+        /// 先に読んだフォルダーに、同じ名前の MOD のフォルダーがあれば、あとのものは、宣言のファイルも読まずに、失敗として返す。
+        /// 先のものが読めたかどうかは、見ない。MOD の識別子は、フォルダーの名前と同じなので、名前で重なりが分かる。
+        /// </remarks>
+        /// <param name="rootFolders">MOD のフォルダーを並べた、フォルダーの並び。先のものから読む。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        public async UniTask<ModLoadResult> LoadAllAsync(IReadOnlyList<string> rootFolders, CancellationToken cancellationToken)
+        {
+            if (rootFolders == null) throw new ArgumentNullException(nameof(rootFolders));
+            if (rootFolders.Contains(null)) throw new ArgumentException("フォルダーの並びに、null があります。", nameof(rootFolders));
+
             cancellationToken.ThrowIfCancellationRequested();
 
             var mods = new List<LoadedMod>();
             var failures = new List<ModLoadFailure>();
+            var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                foreach (var folder in FindModFolders(rootFolder))
+                foreach (var folder in rootFolders.SelectMany(FindModFolders))
                 {
-                    await LoadIntoAsync(folder, mods, failures, cancellationToken);
+                    if (IsFirstWithItsName(folder, seen, failures)) await LoadIntoAsync(folder, mods, failures, cancellationToken);
                 }
             }
             catch (OperationCanceledException)
@@ -47,6 +64,25 @@ namespace Hmcs.Mods.Host
             }
 
             return new ModLoadResult(mods, failures);
+        }
+
+        /// <summary>同じ名前の MOD のフォルダーを、まだ見ていないかどうかを答える。見ていたら、重なりを、失敗に足す。</summary>
+        /// <param name="folder">MOD のフォルダー。</param>
+        /// <param name="seen">これまでに見た、MOD のフォルダーの名前と、そのフォルダー。初めての名前は、ここに足す。</param>
+        /// <param name="failures">飛ばした MOD を足す先。</param>
+        static bool IsFirstWithItsName(string folder, Dictionary<string, string> seen, List<ModLoadFailure> failures)
+        {
+            var name = Path.GetFileName(folder);
+            if (!seen.TryGetValue(name, out var earlier))
+            {
+                seen.Add(name, folder);
+                return true;
+            }
+
+            failures.Add(new ModLoadFailure(
+                folder,
+                new InvalidDataException($"MOD「{name}」は、先に読むフォルダーにもあります（{earlier}）。同じ識別子の MOD は、先のものだけを読みます。")));
+            return false;
         }
 
         static string[] FindModFolders(string rootFolder)
@@ -84,7 +120,7 @@ namespace Hmcs.Mods.Host
             var assets = await OpenAssetsAsync(folder, manifest, cancellationToken);
             try
             {
-                return new LoadedMod(manifest, await LoadActionsAsync(assets, cancellationToken), assets);
+                return new LoadedMod(manifest, folder, await LoadActionsAsync(assets, cancellationToken), assets);
             }
             catch
             {

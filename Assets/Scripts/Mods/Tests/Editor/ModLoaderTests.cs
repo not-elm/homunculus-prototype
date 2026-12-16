@@ -141,7 +141,7 @@ namespace Hmcs.Mods.Tests.Editor
         [Test]
         public async Task LoadAllAsync_NoFolder_IsRefused()
         {
-            Assert.That(await CatchAsync(() => loader.LoadAllAsync(null, CancellationToken.None).AsTask()), Is.InstanceOf<ArgumentNullException>());
+            Assert.That(await CatchAsync(() => loader.LoadAllAsync((string)null, CancellationToken.None).AsTask()), Is.InstanceOf<ArgumentNullException>());
         }
 
         static async Task<Exception> CatchAsync(Func<Task> action)

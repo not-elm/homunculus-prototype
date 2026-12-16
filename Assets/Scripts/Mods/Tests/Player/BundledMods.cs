@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -51,6 +52,14 @@ namespace Hmcs.Mods.Tests.Player
         {
             RequireBuilt();
             return new BundledMods(await new ModLoader().LoadAllAsync(rootFolder, CancellationToken.None));
+        }
+
+        /// <summary>複数のフォルダーの下の MOD を、渡した順に読み込む。組み込みの MOD の成果物がなければ、テストを失敗にする。</summary>
+        /// <param name="rootFolders">MOD のフォルダーを並べた、フォルダーの並び。</param>
+        internal static async UniTask<BundledMods> LoadAsync(IReadOnlyList<string> rootFolders)
+        {
+            RequireBuilt();
+            return new BundledMods(await new ModLoader().LoadAllAsync(rootFolders, CancellationToken.None));
         }
 
         /// <summary>組み込みの MOD の成果物がなければ、ビルドのしかたを入れた文で、テストを失敗にする。</summary>

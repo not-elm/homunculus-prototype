@@ -93,6 +93,31 @@ namespace Hmcs.Mods.Tests.Player
             }
         }
 
+        /// <summary>同梱のフォルダーと、同じ識別子の MOD を置いたフォルダーを、続けて渡すと、同梱の MOD だけが読み込まれ、あとのものは、識別子の重なりとして知らされる。</summary>
+        [Test]
+        public async Task LoadAllAsync_SameIdInLaterFolder_LoadsBundledOnlyAndReportsOverlap()
+        {
+            var root = Path.Combine(Application.temporaryCachePath, "ModLoaderBundledTests.Later");
+            try
+            {
+                CopyFolder(BundledMods.BuiltInFolder, Path.Combine(root, BundledMods.BuiltInId));
+
+                using var loaded = await BundledMods.LoadAsync(new[] { BundledMods.Root, root });
+
+                var mod = loaded.Result.Mods.Single();
+                var failure = loaded.Result.Failures.Single();
+                Assert.That(mod.Manifest.Id, Is.EqualTo(BundledMods.BuiltInId));
+                Assert.That(Path.GetFullPath(mod.Folder), Is.EqualTo(Path.GetFullPath(BundledMods.BuiltInFolder)));
+                Assert.That(failure.Folder, Is.EqualTo(Path.Combine(root, BundledMods.BuiltInId)));
+                Assert.That(failure.Error, Is.InstanceOf<InvalidDataException>());
+                Assert.That(loaded.Eat.Id, Is.EqualTo("eat"));
+            }
+            finally
+            {
+                if (Directory.Exists(root)) Directory.Delete(root, true);
+            }
+        }
+
 #if UNITY_EDITOR
         /// <summary>MOD の DLL と同じ名前のアセンブリが、すでに読まれていれば、DLL は読み直されず、すでにあるアセンブリの型で行動が読み込まれる。</summary>
         /// <remarks>エディターでは、MOD のアセンブリがいつも読まれている。</remarks>
