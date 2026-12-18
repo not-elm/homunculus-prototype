@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Hmcs.Remembering;
 using SQLite;
 
 namespace Hmcs.Memory.Sqlite
@@ -29,6 +30,7 @@ namespace Hmcs.Memory.Sqlite
             DailyPlans = new SqliteDailyPlanStore(this);
             ChatHistory = new SqliteChatHistoryStore(this);
             ActivityLog = new SqliteActivityLogStore(this);
+            Memories = new SqliteMemoryStore(this);
         }
 
         /// <summary>ペルソナの保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
@@ -42,6 +44,9 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>記録の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
         public IActivityLogStore ActivityLog { get; }
+
+        /// <summary>記憶の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
+        public IMemoryStore Memories { get; }
 
         /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
         /// <param name="databasePath">データベースのファイルの絶対パス。</param>

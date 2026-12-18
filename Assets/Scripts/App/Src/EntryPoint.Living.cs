@@ -11,6 +11,7 @@ using Hmcs.Llm.OpenAI;
 using Hmcs.Memory;
 using Hmcs.Memory.Sqlite;
 using Hmcs.Planning;
+using Hmcs.Remembering;
 using UnityEngine;
 
 namespace Hmcs.App
@@ -73,10 +74,13 @@ namespace Hmcs.App
                 using var connection = new OpenAIConnection(apiKey);
                 var model = connection.CreateLanguageModel(ModelName);
                 var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
+                var keeper = StartRemembering(database, connection, model, persona, cancellationToken);
+                // NOTE: 起動の前の会話を閉じる区切りを、起動のあとの発言より先に保存先へ頼むため、会話の相手を用意する前に始める。
+                var memorizer = StartMemorizingConversations(keeper, database, model, cancellationToken);
                 talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now), persona);
                 talkPartner.JudgeWith(
-                    new ReplanJudge(model, database.ChatHistory, () => DateTime.Now), planKeeper, cancellationToken);
-                await RunDayLoopUntilFailedAsync(database, model, actions, persona, cancellationToken);
+                    new ReplyJudge(model, database.ChatHistory, () => DateTime.Now), planKeeper, memorizer, cancellationToken);
+                await RunDayLoopUntilFailedAsync(database, model, actions, persona, keeper, cancellationToken);
                 await UniTask.WaitUntilCanceled(cancellationToken);
             }
             finally
@@ -116,12 +120,14 @@ namespace Hmcs.App
         /// <param name="model">計画と予定を頼む AI。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="keeper">始めた行動を、観察の記憶として足す部品。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopUntilFailedAsync(
             MemoryDatabase database,
             ILanguageModel model,
             ActionRegistry actions,
             Persona persona,
+            MemoryKeeper keeper,
             CancellationToken cancellationToken)
         {
             if (actions.All.Count == 0)
@@ -132,7 +138,7 @@ namespace Hmcs.App
 
             try
             {
-                await RunDayLoopAsync(database, model, actions, persona, cancellationToken);
+                await RunDayLoopAsync(database, model, actions, persona, keeper, cancellationToken);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
@@ -145,12 +151,14 @@ namespace Hmcs.App
         /// <param name="model">計画と予定を頼む AI。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
+        /// <param name="keeper">始めた行動を、観察の記憶として足す部品。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopAsync(
             MemoryDatabase database,
             ILanguageModel model,
             ActionRegistry actions,
             Persona persona,
+            MemoryKeeper keeper,
             CancellationToken cancellationToken)
         {
             var body = await WaitForBodyAsync(cancellationToken);
@@ -163,6 +171,7 @@ namespace Hmcs.App
                 new ActionRunner(() => DateTime.Now, body, recorder.RecordNote),
                 () => DateTime.Now);
             LogEvents(loop);
+            new ActionObserver(keeper, () => DateTime.Now).Follow(loop);
             loop.PlanReady += talkPartner.UsePlan;
             await KeepPlanAsync(planner, loop, recorder, database.ActivityLog, persona, cancellationToken);
 

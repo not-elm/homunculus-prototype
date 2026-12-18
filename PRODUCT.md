@@ -82,7 +82,8 @@ VRM キャラクターが生成 AI で自律して 1 日を過ごし、利用者
 - 組み込みの拡張: ソースは `Assets/Mods/BuiltIn/`（識別子 `builtin`）。行動は、ご飯を食べる（`eat`）の 1 つで、アニメーションは仮のものである。成果物は `Assets/StreamingAssets/Mods/` にでき、Git には入れていない。`Assets/Mods/` を直したら、エディターのメニュー「Homunculus/組み込みの MOD をビルド」でビルドし直す。アプリのビルド（メニュー「Homunculus/ビルドして起動 (Windows)」）は、先に同じビルドを行う。
 - UI の実装: 右クリックメニュー（`Assets/Scripts/Menu/`、`Assets/UI Toolkit/menu.uxml`）と、会話の画面（`Assets/Scripts/Talk/`、`Assets/UI Toolkit/talk.uxml`）である。メニューの項目は「話しかける」「計画を見る」「アプリを終了」の 3 つ。「話しかける」と「計画を見る」は、API キーがあるときだけ出る。会話の画面は、キャラクターの横の吹き出しと入力欄で、過去のやり取りは並べない。
 - 計画の画面の実装: `Assets/Scripts/PlanView/`、`Assets/UI Toolkit/plan.uxml`。会話の画面の反対側に開き、「計画」と「ログ」を札で切り替える。「計画」は、今日の予定を時刻の順に並べ、今の予定の行に、今している行動を出す。今の予定を押すと、その予定を分けた行動の一覧が、その場で開く。「ログ」は、今日の記録を、起きた順に並べる。行動は、始めたときの「開始: {表示名}」と、終わったときの「終了: {表示名}」の 2 行で出る。今している行動は、「開始」の行に「しています」が付く。記録の種類は、今は行動、行動が書いた文（行動が SDK の `IActionContext.LogActivity` で書く）、計画の 3 つである。記録は、アプリと拡張が書いた文のままで、AI に要約させない。
-- 計画の作り直し: 今日の計画の、今の時刻より後だけを、AI に作り直させる（`Assets/Scripts/Planning/Src/DailyPlanner.cs` の `ReplanAsync`）。きっかけは、計画の画面の「作り直す」と、返事のあとの判断（`Assets/Scripts/Conversation/Src/ReplanJudge.cs`。会話の中で、計画を変える必要が出たかを AI に判断させる）の 2 つである。
+- 計画の作り直し: 今日の計画の、今の時刻より後だけを、AI に作り直させる（`Assets/Scripts/Planning/Src/DailyPlanner.cs` の `ReplanAsync`）。きっかけは、計画の画面の「作り直す」と、返事のあとの判断（`Assets/Scripts/Conversation/Src/ReplyJudge.cs`。会話の中で、計画を変える必要が出たかを AI に判断させる。会話の区切りも、同じ頼みで判断させる）の 2 つである。
+- 記憶の流れ: `Assets/Scripts/Remembering/`。キャラクターの記憶を、起きた順に、データベースの `memories` の表に残す。記憶にするものは、行動を始めたこと（行動の「することの文」のまま）と、会話のまとめ（区切られた会話を、AI にキャラクターの側から 2〜3 文でまとめさせる）の 2 つである。会話の区切りは、返事のたびに、新しい会話が始まったかと、会話が終わったかを AI が判断して決め、`conversation_ends` の表に残す。起動のときは、区切られないまま残った会話を閉じてまとめる。記憶には、AI が付ける 1〜10 の重要度と、`text-embedding-3-small` の埋め込みが付く。活動のログとは別に持ち、記憶を使う取り出し、内省、計画は、まだない。
 - ロゴ、アプリのアイコン、スクリーンショット、利用者の声、利用実績はまだない。あるように書かない。
 
 ## Product Principles

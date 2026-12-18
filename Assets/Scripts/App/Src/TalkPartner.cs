@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using Hmcs.Conversation;
 using Hmcs.Llm;
 using Hmcs.Memory;
+using Hmcs.Remembering;
 using Hmcs.Talk;
 using UnityEngine;
 
@@ -25,8 +26,9 @@ namespace Hmcs.App
         Persona persona;
         Exception failure;
         DailyPlan plan;
-        ReplanJudge judge;
+        ReplyJudge judge;
         PlanKeeper planKeeper;
+        ConversationMemorizer memorizer;
         CancellationToken judgeStop;
 
         /// <summary>答えるための材料がそろったことを知らせる。待っていた発言に、答え始める。</summary>
@@ -49,14 +51,20 @@ namespace Hmcs.App
             settled.TrySetResult();
         }
 
-        /// <summary>返事のあとに、計画を変える必要が出たかを判断し、出たら作り直しを頼むようにする。</summary>
-        /// <param name="judge">計画を変える必要が出たかを判断する部品。</param>
+        /// <summary>
+        /// 返事のあとに、会話の区切りと、計画を変える必要が出たかを判断するようにする。
+        /// 区切りは会話をまとめる部品に渡し、計画を変える必要が出たら作り直しを頼む。
+        /// </summary>
+        /// <param name="judge">返事のあとの判断をする部品。</param>
         /// <param name="planKeeper">作り直しを頼む先の、計画の持ち主。</param>
+        /// <param name="memorizer">判断した区切りを渡す先の、会話をまとめる部品。</param>
         /// <param name="judgeStop">判断と作り直しをやめる合図。会話の画面のものではなく、アプリの終わりの合図を渡す。</param>
-        internal void JudgeWith(ReplanJudge judge, PlanKeeper planKeeper, CancellationToken judgeStop)
+        internal void JudgeWith(
+            ReplyJudge judge, PlanKeeper planKeeper, ConversationMemorizer memorizer, CancellationToken judgeStop)
         {
             this.judge = judge ?? throw new ArgumentNullException(nameof(judge));
             this.planKeeper = planKeeper ?? throw new ArgumentNullException(nameof(planKeeper));
+            this.memorizer = memorizer ?? throw new ArgumentNullException(nameof(memorizer));
             this.judgeStop = judgeStop;
         }
 
@@ -89,35 +97,48 @@ namespace Hmcs.App
             }
         }
 
-        /// <summary>出し終えた返事について、計画を変える必要が出たかの判断を、待たずに始める。1 日を回していないか、今日の計画がなければ、始めない。</summary>
+        /// <summary>
+        /// 出し終えた返事について、返事のあとの判断を、待たずに始める。
+        /// 1 日を回していて、今日の計画があるときだけ、計画を変える必要が出たかも聞く。
+        /// </summary>
         /// <param name="reply">出し終えた返事。</param>
         void StartJudging(ChatUtterance reply)
         {
-            if (judge == null || plan == null || !planKeeper.CanRemake) return;
+            if (judge == null) return;
 
-            JudgeAsync(plan, reply).Forget();
+            JudgeAsync(planKeeper.CanRemake ? plan : null, reply).Forget();
         }
 
-        /// <summary>計画を変える必要が出たかを判断し、出たら、その理由で作り直しを頼む。失敗は、種類だけをログに出す。頼み直さない。</summary>
-        /// <param name="judged">判断の材料にする計画。</param>
+        /// <summary>
+        /// 返事のあとの判断をして、区切りを会話をまとめる部品に渡し、作り直す理由があれば、その理由で作り直しを頼む。
+        /// 失敗は、種類だけをログに出す。頼み直さない。
+        /// </summary>
+        /// <param name="judged">判断の材料にする計画。計画のことを聞かないなら null。</param>
         /// <param name="reply">出し終えた返事。</param>
         async UniTaskVoid JudgeAsync(DailyPlan judged, ChatUtterance reply)
         {
             try
             {
-                var reason = await judge.JudgeAsync(persona, judged, reply, judgeStop);
-                if (reason == null)
-                {
-                    Debug.Log($"{LogPrefix} 会話のあとに、計画を変える必要はないと判断した。");
-                    return;
-                }
-
-                await planKeeper.RemakeForAsync(reason, judgeStop);
+                var judgement = await judge.JudgeAsync(persona, judged, reply, judgeStop);
+                LogJudgement(judgement, judged != null);
+                memorizer.NoteJudgement(reply, judgement.NewConversationStarted, judgement.ConversationEnded);
+                if (judgement.ReplanReason != null) await planKeeper.RemakeForAsync(judgement.ReplanReason, judgeStop);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
-                Debug.LogWarning($"{LogPrefix} 計画を変える必要が出たかを、判断できなかった（{KindOf(error)}）。");
+                Debug.LogWarning($"{LogPrefix} 返事のあとの判断ができなかった（{KindOf(error)}）。");
             }
+        }
+
+        /// <summary>判断の答えのうち、区切りと、作り直すかどうかだけをログに出す。作り直す理由の文は、AI が書いたので出さない。</summary>
+        /// <param name="judgement">判断の答え。</param>
+        /// <param name="askedReplan">計画を変える必要が出たかも聞いたか。</param>
+        static void LogJudgement(ReplyJudgement judgement, bool askedReplan)
+        {
+            var replan = !askedReplan ? "聞いていない" : judgement.ReplanReason != null ? "要る" : "要らない";
+            Debug.Log(
+                $"{LogPrefix} 返事のあとに判断した（新しい会話: {judgement.NewConversationStarted}、" +
+                $"会話の終わり: {judgement.ConversationEnded}、計画の作り直し: {replan}）。");
         }
 
         /// <summary>失敗を、吹き出しに出す知らせの文に替える。</summary>

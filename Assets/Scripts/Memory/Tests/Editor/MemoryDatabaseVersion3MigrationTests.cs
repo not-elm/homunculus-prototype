@@ -83,7 +83,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
             folder.Dispose();
         }
 
-        /// <summary>版 3 のファイルを開くと、版 4 になり、ペルソナ、計画、発言が同じ値で残り、記録も足して読める。</summary>
+        /// <summary>版 3 のファイルを開くと、今の版になり、ペルソナ、計画、発言が同じ値で残り、記録も足して読める。</summary>
         [Test]
         public async Task OpenAsync_Version3_KeepsEverythingAndAcceptsRecords()
         {
@@ -117,7 +117,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 Assert.That(ToTuples(records), Is.EqualTo(ToTuples(new[] { record })));
             }
 
-            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(4));
+            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(5));
         }
 
         /// <summary>版 4 への引き継ぎに失敗したら、開けないと分かるエラーにし、ファイルを変えず、占有もしない。</summary>

@@ -8,9 +8,12 @@ using Hmcs.Memory;
 
 namespace Hmcs.Conversation
 {
-    /// <summary>会話の中で、今日のこれからの計画を変える必要が出たかを、AI に判断してもらう。</summary>
-    /// <remarks>判断するだけで、計画は作り直さない。いつ判断し、答えをどう使うかは、呼ぶ側が決める。</remarks>
-    public sealed class ReplanJudge
+    /// <summary>
+    /// 返事のあとに、会話の区切り（新しい会話が始まったか、会話が終わったか）と、今日のこれからの計画を変える必要が出たかを、
+    /// 1 回の頼みで AI に判断してもらう。
+    /// </summary>
+    /// <remarks>判断するだけで、区切りも残さず、計画も作り直さない。いつ判断し、答えをどう使うかは、呼ぶ側が決める。</remarks>
+    public sealed class ReplyJudge
     {
         /// <summary>AI に渡す発言の数。判断する返事を含む。</summary>
         const int HistoryLimit = 10;
@@ -23,29 +26,28 @@ namespace Hmcs.Conversation
         /// <param name="languageModel">判断を頼む AI。</param>
         /// <param name="history">発言の保存先。</param>
         /// <param name="clock">PC の現地の時刻を返す。判断を頼むたびに呼ぶ。</param>
-        public ReplanJudge(ILanguageModel languageModel, IChatHistoryStore history, Func<DateTime> clock)
+        public ReplyJudge(ILanguageModel languageModel, IChatHistoryStore history, Func<DateTime> clock)
         {
             this.languageModel = languageModel ?? throw new ArgumentNullException(nameof(languageModel));
             this.history = history ?? throw new ArgumentNullException(nameof(history));
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
-        /// <summary>渡した返事までの会話を AI に見せて、計画を変える必要が出たかを判断してもらう。</summary>
+        /// <summary>渡した返事までの会話を AI に見せて、会話の区切りと、計画を渡したときは計画を変える必要が出たかを、判断してもらう。</summary>
         /// <remarks>
         /// メインスレッドから呼ぶ。AI に頼むのは 1 回だけで、失敗しても頼み直さない。
         /// 渡した返事より後の時刻の発言は、AI に見せない。
         /// </remarks>
         /// <param name="persona">会話をしているペルソナ。</param>
-        /// <param name="plan">ペルソナの今日の計画。</param>
+        /// <param name="plan">ペルソナの今日の計画。null なら、計画を変える必要が出たかは聞かない。</param>
         /// <param name="reply">判断する返事。<see cref="Conversationalist.ReplyAsync"/> が返した発言を渡す。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
-        /// <returns>計画を作り直す理由の文。変える必要がなければ null。</returns>
-        /// <exception cref="ArgumentException">引数がない。または、計画か返事が、このペルソナのものではない。</exception>
+        /// <exception cref="ArgumentException">ペルソナか返事がない。または、計画か返事が、このペルソナのものではない。</exception>
         /// <exception cref="LlmException">
         /// AI に判断してもらえない。または、答えが求めた形に合わないか、変える必要が出たのに理由が空白だけである。
         /// </exception>
         /// <exception cref="IOException">発言の保存先を使えない。または、保存されている発言を読めない。</exception>
-        public async UniTask<string> JudgeAsync(
+        public async UniTask<ReplyJudgement> JudgeAsync(
             Persona persona, DailyPlan plan, ChatUtterance reply, CancellationToken cancellationToken)
         {
             RequireMainThread();
@@ -54,9 +56,10 @@ namespace Hmcs.Conversation
 
             var recent = await history.ReadLatestAsync(persona.Id, HistoryLimit, cancellationToken);
             var seen = recent.Where(utterance => utterance.Time <= reply.Time).ToArray();
-            var request = ReplanJudgePrompt.CreateRequest(persona, plan, clock(), seen);
-            var answer = await languageModel.GenerateJsonAsync(request, ReplanJudgePrompt.AnswerFormat, cancellationToken);
-            return ReplanJudgeAnswer.ReadReason(answer);
+            var request = ReplyJudgePrompt.CreateRequest(persona, plan, clock(), seen);
+            var format = ReplyJudgePrompt.AnswerFormatFor(plan != null);
+            var answer = await languageModel.GenerateJsonAsync(request, format, cancellationToken);
+            return ReplyJudgeAnswer.Read(answer, plan != null);
         }
 
         static void RequireMainThread()
@@ -69,9 +72,12 @@ namespace Hmcs.Conversation
         static void RequireUsable(Persona persona, DailyPlan plan, ChatUtterance reply)
         {
             if (persona == null) throw new ArgumentNullException(nameof(persona));
-            if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (reply == null) throw new ArgumentNullException(nameof(reply));
-            if (plan.PersonaId != persona.Id) throw new ArgumentException("このペルソナの計画ではありません。", nameof(plan));
+            if (plan != null && plan.PersonaId != persona.Id)
+            {
+                throw new ArgumentException("このペルソナの計画ではありません。", nameof(plan));
+            }
+
             if (reply.PersonaId != persona.Id) throw new ArgumentException("このペルソナの発言ではありません。", nameof(reply));
         }
     }

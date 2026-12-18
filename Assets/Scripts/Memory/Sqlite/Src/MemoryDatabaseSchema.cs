@@ -65,6 +65,45 @@ CREATE TABLE activity_record_details (
   PRIMARY KEY (record_seq, position)
 ) STRICT, WITHOUT ROWID";
 
+        const string CreateMemories = @"
+CREATE TABLE memories (
+  seq                 INTEGER PRIMARY KEY,
+  persona_id          TEXT    NOT NULL,
+  kind                TEXT    NOT NULL CHECK (kind IN ('observation', 'thought', 'reflection')),
+  source              TEXT    NOT NULL CHECK (source IN ('action', 'conversation')),
+  text                TEXT    NOT NULL CHECK (trim(text) <> ''),
+  created             TEXT    NOT NULL,
+  last_used           TEXT    NOT NULL,
+  importance          INTEGER CHECK (importance BETWEEN 1 AND 10),
+  embedding           BLOB,
+  embedding_model     TEXT,
+  first_utterance_seq INTEGER,
+  last_utterance_seq  INTEGER,
+  CHECK ((embedding IS NULL) = (embedding_model IS NULL)),
+  CHECK ((first_utterance_seq IS NULL) = (last_utterance_seq IS NULL))
+) STRICT";
+
+        const string CreateMemoriesIndex = "CREATE INDEX memories_by_persona ON memories (persona_id, created, seq)";
+
+        const string CreateMemoryChatMarks = @"
+CREATE TABLE memory_chat_marks (
+  persona_id          TEXT    PRIMARY KEY,
+  last_summarized_seq INTEGER NOT NULL
+) STRICT, WITHOUT ROWID";
+
+        /// <summary>会話の区切り。会話が終わった発言の番号を、キャラクターごとに持つ。</summary>
+        const string CreateConversationEnds = @"
+CREATE TABLE conversation_ends (
+  persona_id    TEXT    NOT NULL,
+  utterance_seq INTEGER NOT NULL,
+  PRIMARY KEY (persona_id, utterance_seq)
+) STRICT, WITHOUT ROWID";
+
+        /// <summary>引き継ぐときにある発言を、まとめ終えたものとする。開発の中で試した会話を、記憶にしないためである。</summary>
+        const string MarkExistingUtterances = @"
+INSERT INTO memory_chat_marks (persona_id, last_summarized_seq)
+SELECT persona_id, max(seq) FROM chat_utterances GROUP BY persona_id";
+
         /// <summary>版ごとの移行。n 番目の要素は、版 n を n + 1 にする SQL である。</summary>
         /// <remarks>
         /// 配布したあとの要素は変えず、末尾に足す。
@@ -75,7 +114,8 @@ CREATE TABLE activity_record_details (
             new[] { CreatePersonas },
             new[] { CreatePlanEntries },
             new[] { CreateChatUtterances, CreateChatUtterancesIndex },
-            new[] { CreateActivityRecords, CreateActivityRecordsIndex, CreateActivityRecordDetails }
+            new[] { CreateActivityRecords, CreateActivityRecordsIndex, CreateActivityRecordDetails },
+            new[] { CreateMemories, CreateMemoriesIndex, CreateMemoryChatMarks, CreateConversationEnds, MarkExistingUtterances }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Hmcs.Memory;
+
+namespace Hmcs.Remembering
+{
+    /// <summary>記憶と、まだ記憶にしていない発言を、キャラクターごとに保存し、読み戻す。</summary>
+    /// <remarks>
+    /// どのメンバーもメインスレッドから呼ぶ。ほかのスレッドから呼ぶと <see cref="InvalidOperationException"/> になり、何もしない。
+    /// 保存先を使えないときと、保存されている値を読めないときは、<see cref="IOException"/> になる。
+    /// </remarks>
+    public interface IMemoryStore
+    {
+        /// <summary>記憶を足し、保存先が付けた番号を入れて返す。重要度と埋め込みが付いていれば、それも残す。</summary>
+        /// <param name="memory">足す記憶。番号は見ない。発言の範囲は持てない。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">記憶がないか、発言の範囲を持っている。会話の記憶は <see cref="AddConversationAsync"/> で足す。</exception>
+        UniTask<MemoryRecord> AddAsync(MemoryRecord memory, CancellationToken cancellationToken);
+
+        /// <summary>会話の記憶を足し、その記憶がまとめた発言までを、まとめ終えたものとする。2 つを、片方だけが残らないように書く。</summary>
+        /// <param name="memory">足す会話の記憶。番号は見ない。発言の範囲を持つ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>保存先が付けた番号を入れた記憶。</returns>
+        /// <exception cref="ArgumentException">記憶がないか、発言の範囲を持っていない。</exception>
+        UniTask<MemoryRecord> AddConversationAsync(MemoryRecord memory, CancellationToken cancellationToken);
+
+        /// <summary>キャラクターの記憶を、作った時刻の早い順に、同じ時刻なら足した順に読む。</summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>キャラクターの記憶のうち、重要度か埋め込みが付いていないものを、<see cref="ReadAsync"/> と同じ順に読む。</summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadUnfilledAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>保存してある記憶に、渡した記憶に付いている重要度と埋め込みを書く。付いていないものは、書き換えない。</summary>
+        /// <remarks>保存先にない番号の記憶なら、何もしない。</remarks>
+        /// <param name="memory">重要度か埋め込みを付けた記憶。保存先から読んだ記憶から作る。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">記憶がないか、まだ保存していない記憶（番号が 0）である。</exception>
+        UniTask UpdateImportanceAndEmbeddingAsync(MemoryRecord memory, CancellationToken cancellationToken);
+
+        /// <summary>キャラクターの発言のうち、まだ記憶にしていないものを、番号と区切りを付けて、話した順に読む。</summary>
+        /// <param name="personaId">発言を読むキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<NumberedUtterance>> ReadUnsummarizedUtterancesAsync(
+            Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>返事のあとの判断で分かった、会話の区切りを足す。同じ区切りは、2 度足しても 1 つである。</summary>
+        /// <remarks>
+        /// 返事は、保存されている、同じ時刻のキャラクターの発言のうち、いちばん新しいものとして見つける。
+        /// 見つからない発言には、区切りを足さない。
+        /// </remarks>
+        /// <param name="reply">判断した返事。保存したあとのキャラクターの発言を渡す。</param>
+        /// <param name="newConversationStarted">
+        /// 返事より前のいちばん新しい利用者の発言から、新しい会話が始まったか。true なら、その利用者の発言の 1 つ前の発言で区切る。
+        /// </param>
+        /// <param name="conversationEnded">返事で会話が終わったか。true なら、返事で区切る。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">返事がないか、キャラクターの発言ではない。</exception>
+        UniTask AddConversationEndsAsync(
+            ChatUtterance reply, bool newConversationStarted, bool conversationEnded, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// まだ記憶にしていない発言があれば、いちばん新しい発言で、会話を区切る。起動のときに、区切られないまま残った会話を閉じるのに使う。
+        /// </summary>
+        /// <param name="personaId">会話を区切るキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask EndOpenConversationAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>会話の記憶がまとめた発言を、話した順に読む。</summary>
+        /// <param name="memory">会話の記憶。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">記憶がないか、発言の範囲を持っていない。</exception>
+        UniTask<IReadOnlyList<ChatUtterance>> ReadSummarizedUtterancesAsync(
+            MemoryRecord memory, CancellationToken cancellationToken);
+    }
+}

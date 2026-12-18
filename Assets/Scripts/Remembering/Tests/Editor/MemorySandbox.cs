@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Hmcs.Memory;
+using Hmcs.Memory.Sqlite;
+using Hmcs.Memory.Tests.Editor;
+using NUnit.Framework;
+using SQLite;
+using UnityEngine;
+
+namespace Hmcs.Remembering.Tests.Editor
+{
+    /// <summary>
+    /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、開発用のログ。
+    /// </summary>
+    internal sealed class MemorySandbox : IUniTaskAsyncDisposable
+    {
+        /// <summary>待っているものが動き出すまでに、待つフレームの数の上限。</summary>
+        const int FrameLimit = 2000;
+
+        readonly TemporaryFolder folder = new TemporaryFolder();
+
+        MemoryDatabase database;
+        CancellationTokenSource lifetime;
+
+        MemorySandbox()
+        {
+        }
+
+        /// <summary>重要度とまとめを答える、偽の AI。</summary>
+        internal FakeMemoryModel Model { get; } = new FakeMemoryModel();
+
+        /// <summary>偽の埋め込みのモデル。</summary>
+        internal FakeEmbeddingModel Embedder { get; } = new FakeEmbeddingModel();
+
+        /// <summary>記憶を持つペルソナ。</summary>
+        internal Persona Persona { get; } = PersonaSamples.Create();
+
+        /// <summary>試す相手。開き直すたびに作り直す。</summary>
+        internal MemoryKeeper Keeper { get; private set; }
+
+        /// <summary>会話をまとめる部品。<see cref="StartMemorizer"/> で作り、開き直すとなくなる。</summary>
+        internal ConversationMemorizer Memorizer { get; private set; }
+
+        /// <summary>記憶の保存先。開き直すたびに変わる。</summary>
+        internal IMemoryStore Store => database.Memories;
+
+        /// <summary>発言の保存先。開き直すたびに変わる。</summary>
+        internal IChatHistoryStore ChatHistory => database.ChatHistory;
+
+        /// <summary><see cref="Keeper"/> が、記憶の文を保存したと知らせた回数。開き直しても数え続ける。</summary>
+        internal int SavedCount { get; private set; }
+
+        /// <summary>開発用のログに出た文。出た順に並ぶ。</summary>
+        internal List<string> Logs { get; } = new List<string>();
+
+        string DatabasePath => folder.File("memory.db");
+
+        /// <summary>空のデータベースを開いて作り、ログを集め始める。</summary>
+        internal static async UniTask<MemorySandbox> CreateAsync()
+        {
+            var sandbox = new MemorySandbox();
+            Application.logMessageReceived += sandbox.CollectLog;
+            await sandbox.OpenAsync();
+            return sandbox;
+        }
+
+        /// <summary>条件が満たされるまで、フレームを進めて待つ。上限まで待っても満たされなければ、テストを失敗させる。</summary>
+        /// <param name="condition">待つ条件。</param>
+        internal static async UniTask UntilAsync(Func<bool> condition)
+        {
+            for (var frame = 0; frame < FrameLimit && !condition(); frame++) await UniTask.Yield();
+
+            Assert.That(condition(), Is.True, "待っているものが、動き出しませんでした。");
+        }
+
+        /// <summary>用意してあるペルソナの記憶を、作った時刻の順にすべて読む。</summary>
+        internal UniTask<IReadOnlyList<MemoryRecord>> ReadMemoriesAsync()
+        {
+            return Store.ReadAsync(Persona.Id, CancellationToken.None);
+        }
+
+        /// <summary>まだ記憶にしていない発言の文を、話した順に読む。</summary>
+        internal async UniTask<string[]> ReadUnsummarizedTextsAsync()
+        {
+            var utterances = await Store.ReadUnsummarizedUtterancesAsync(Persona.Id, CancellationToken.None);
+            return utterances.Select(item => item.Utterance.Text).ToArray();
+        }
+
+        /// <summary>会話の記憶がまとめた発言の文を、話した順に読む。</summary>
+        /// <param name="memory">会話の記憶。</param>
+        internal async UniTask<string[]> ReadSummarizedTextsAsync(MemoryRecord memory)
+        {
+            var utterances = await Store.ReadSummarizedUtterancesAsync(memory, CancellationToken.None);
+            return utterances.Select(item => item.Text).ToArray();
+        }
+
+        /// <summary>記憶を足す部品を通さずに、行動の観察を保存する。重要度と埋め込みは付けない。</summary>
+        /// <param name="text">記憶の文。</param>
+        /// <param name="created">作った時刻。</param>
+        internal UniTask<MemoryRecord> SaveObservationAsync(string text, DateTime created)
+        {
+            return Store.AddAsync(
+                new MemoryRecord(Persona.Id, MemoryKind.Observation, MemorySource.Action, text, created), CancellationToken.None);
+        }
+
+        /// <summary>利用者とキャラクターが、交互に話したことにして、発言を保存する。利用者から話し始める。</summary>
+        /// <param name="lines">発言の文と時刻。話した順に並べる。</param>
+        /// <returns>最後に保存した発言。</returns>
+        internal async UniTask<ChatUtterance> TalkAsync(params (string Text, DateTime Time)[] lines)
+        {
+            ChatUtterance last = null;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var speaker = i % 2 == 0 ? ChatSpeaker.User : ChatSpeaker.Character;
+                last = new ChatUtterance(Persona.Id, speaker, lines[i].Text, lines[i].Time);
+                await ChatHistory.AppendAsync(last, CancellationToken.None);
+            }
+
+            return last;
+        }
+
+        /// <summary>会話をまとめる部品を作って始め、起動のときの区切りとまとめが終わるまで待つ。</summary>
+        internal async UniTask StartMemorizerAsync()
+        {
+            StartMemorizer();
+            await SettleAsync();
+        }
+
+        /// <summary>会話をまとめる部品を作って始める。起動のときの区切りとまとめは、待たない。</summary>
+        internal void StartMemorizer()
+        {
+            Memorizer = new ConversationMemorizer(Keeper, Store, Model, lifetime.Token);
+            Memorizer.Start();
+        }
+
+        /// <summary>返事のあとの判断の答えを、会話をまとめる部品に渡し、区切りとまとめが終わるまで待つ。</summary>
+        /// <param name="reply">判断した返事。</param>
+        /// <param name="newConversationStarted">新しい会話が始まったという答えか。</param>
+        /// <param name="conversationEnded">会話が終わったという答えか。</param>
+        internal async UniTask JudgeAsync(ChatUtterance reply, bool newConversationStarted, bool conversationEnded)
+        {
+            Memorizer.NoteJudgement(reply, newConversationStarted, conversationEnded);
+            await SettleAsync();
+        }
+
+        /// <summary>記憶を足す部品と、会話をまとめる部品が、頼まれた仕事をすべて終えるまで待つ。</summary>
+        internal async UniTask SettleAsync()
+        {
+            for (var round = 0; round < 3; round++)
+            {
+                await Keeper.WaitUntilIdleAsync();
+                if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
+            }
+        }
+
+        /// <summary>アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品はなくなる。</summary>
+        /// <param name="sqlWhileClosed">閉じている間に、別の接続から、渡した順に 1 つずつ実行する SQL の文。</param>
+        internal async UniTask ReopenAsync(params string[] sqlWhileClosed)
+        {
+            await CloseAsync();
+            foreach (var sql in sqlWhileClosed) await ExecuteAsync(sql);
+            await OpenAsync();
+        }
+
+        /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
+        /// <param name="sql">実行する SQL。</param>
+        internal UniTask ExecuteAsync(string sql)
+        {
+            return UniTask.RunOnThreadPool(() =>
+            {
+                using var connection = new SQLiteConnection(DatabasePath);
+                connection.Execute(sql);
+            });
+        }
+
+        /// <summary>保存先に、記憶の行を足せないようにする。</summary>
+        internal UniTask RefuseMemoryRowsAsync()
+        {
+            return ExecuteAsync("CREATE TRIGGER refuse BEFORE INSERT ON memories BEGIN SELECT RAISE(ABORT, 'refused'); END");
+        }
+
+        /// <summary>止めて、データベースを閉じ、ファイルを消す。ログを集めるのもやめる。</summary>
+        public async UniTask DisposeAsync()
+        {
+            Application.logMessageReceived -= CollectLog;
+            await CloseAsync();
+            folder.Dispose();
+        }
+
+        async UniTask OpenAsync()
+        {
+            lifetime = new CancellationTokenSource();
+            database = await MemoryDatabase.OpenAsync(DatabasePath, CancellationToken.None);
+            Keeper = new MemoryKeeper(Persona, database.Memories, Model, Embedder, FakeEmbeddingModel.ModelName, lifetime.Token);
+            Keeper.Saved += () => SavedCount++;
+        }
+
+        /// <summary>部品を止め、終わるのを待ってから、データベースを閉じる。</summary>
+        async UniTask CloseAsync()
+        {
+            lifetime.Cancel();
+            if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
+            await Keeper.WaitUntilIdleAsync();
+            Memorizer = null;
+            await database.DisposeAsync();
+            lifetime.Dispose();
+        }
+
+        void CollectLog(string condition, string stackTrace, LogType type)
+        {
+            Logs.Add(condition);
+        }
+    }
+}

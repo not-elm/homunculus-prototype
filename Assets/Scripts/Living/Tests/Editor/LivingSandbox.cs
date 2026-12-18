@@ -11,6 +11,8 @@ using Hmcs.Memory.Sqlite;
 using Hmcs.Memory.Tests.Editor;
 using Hmcs.Planning;
 using Hmcs.Planning.Tests.Editor;
+using Hmcs.Remembering;
+using Hmcs.Remembering.Tests.Editor;
 using Newtonsoft.Json.Linq;
 using SQLite;
 using static Hmcs.Memory.Tests.Editor.DailyPlanSamples;
@@ -18,17 +20,18 @@ using Object = UnityEngine.Object;
 
 namespace Hmcs.Living.Tests.Editor
 {
-    /// <summary>テスト 1 つぶんの、データベース、偽の AI、偽の行動、手で進める時計、1 日を回す役、知らせの記録。</summary>
+    /// <summary>テスト 1 つぶんの、データベース、偽の AI、偽の行動、手で進める時計、1 日を回す役、知らせの記録、記憶を足す部品。</summary>
     /// <remarks>
-    /// 計画も分解も行動の実行も、本物の部品である。行動は、<c>read</c>（本を読む）、<c>stretch</c>（体を伸ばす）、
+    /// 計画も分解も行動の実行も、行動の観察を記憶に足すのも、本物の部品である。行動は、<c>read</c>（本を読む）、<c>stretch</c>（体を伸ばす）、
     /// <c>sleep</c>（眠る）の 3 つを登録してある。括弧の中は表示名である。
-    /// 時計は、12 月 13 日の 9 時 0 分に合わせてある。
+    /// 時計は、12 月 13 日の 9 時 0 分に合わせてある。記憶の重要度と埋め込みは、偽の AI と埋め込みのモデルが付ける。
     /// </remarks>
     internal sealed class LivingSandbox : IUniTaskAsyncDisposable
     {
         readonly TemporaryFolder folder = new TemporaryFolder();
         readonly List<FakeAction> created = new List<FakeAction>();
         readonly CancellationTokenSource stop = new CancellationTokenSource();
+        readonly CancellationTokenSource memoryLifetime = new CancellationTokenSource();
 
         MemoryDatabase database;
         bool started;
@@ -69,6 +72,18 @@ namespace Hmcs.Living.Tests.Editor
 
         /// <summary><see cref="Recorder"/> が作ったと知らせた記録。知らされた順に並ぶ。</summary>
         internal List<ActivityRecord> Records { get; } = new List<ActivityRecord>();
+
+        /// <summary>記憶の重要度を答える、偽の AI。</summary>
+        internal FakeMemoryModel MemoryModel { get; } = new FakeMemoryModel();
+
+        /// <summary>記憶に、データベースを保存先にして、行動の観察を足す部品。</summary>
+        internal MemoryKeeper Keeper { get; private set; }
+
+        /// <summary><see cref="Loop"/> の、行動を始めた知らせを受け取る、観察を頼む部品。時計は <see cref="Now"/> である。</summary>
+        internal ActionObserver Observer { get; private set; }
+
+        /// <summary><see cref="Keeper"/> が、記憶の文を保存したと知らせた回数。</summary>
+        internal int SavedMemories { get; private set; }
 
         /// <summary>行動 <c>read</c>。</summary>
         internal FakeAction Read { get; private set; }
@@ -164,6 +179,12 @@ namespace Hmcs.Living.Tests.Editor
             return database.DailyPlans.FindLatestAsync(Persona.Id, At(day, 0).Date, CancellationToken.None);
         }
 
+        /// <summary>用意してあるペルソナの記憶を、作った時刻の順にすべて読む。</summary>
+        internal UniTask<IReadOnlyList<MemoryRecord>> ReadMemoriesAsync()
+        {
+            return database.Memories.ReadAsync(Persona.Id, CancellationToken.None);
+        }
+
         /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
         /// <param name="sql">実行する SQL。</param>
         internal UniTask ExecuteAsync(string sql)
@@ -182,9 +203,12 @@ namespace Hmcs.Living.Tests.Editor
             foreach (var action in created) action.ReleaseAfterStop();
 
             await EndOfRunAsync();
+            memoryLifetime.Cancel();
+            await Keeper.WaitUntilIdleAsync();
             await database.DisposeAsync();
             folder.Dispose();
             stop.Dispose();
+            memoryLifetime.Dispose();
             foreach (var action in created) Object.DestroyImmediate(action);
         }
 
@@ -201,6 +225,17 @@ namespace Hmcs.Living.Tests.Editor
             Record(Loop);
             Recorder.Follow(Planner, Loop);
             Recorder.Recorded += Records.Add;
+            AssembleMemory();
+        }
+
+        /// <summary>記憶を足す部品と、行動の観察を頼む部品を作り、<see cref="Loop"/> につなぐ。</summary>
+        void AssembleMemory()
+        {
+            Keeper = new MemoryKeeper(
+                Persona, database.Memories, MemoryModel, new FakeEmbeddingModel(), FakeEmbeddingModel.ModelName, memoryLifetime.Token);
+            Keeper.Saved += () => SavedMemories++;
+            Observer = new ActionObserver(Keeper, () => Now);
+            Observer.Follow(Loop);
         }
 
         void Record(DayLoop loop)

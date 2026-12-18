@@ -1,0 +1,52 @@
+using System;
+using Hmcs.Llm;
+using Hmcs.Memory;
+using Hmcs.Prompting;
+
+namespace Hmcs.Remembering
+{
+    /// <summary>記憶の重要度を決めてもらうための、AI への頼みを組み立てる。</summary>
+    /// <remarks>基準の例は、Generative Agents の公式の実装にならい、出来事の記憶と会話の記憶で分ける。</remarks>
+    internal static class ImportancePrompt
+    {
+        const string InstructionsTemplate = @"あなたは、渡された人物として、自分の記憶を振り返ります。
+その記憶が、自分の心にどれだけ残るものかを、1 から 10 の整数で決めます。
+
+基準:
+- 1 は、{0}のような、ありふれた{1}である。
+- 10 は、{2}のような、心に強く残る{1}である。
+
+決めた整数を、importance に入れて答えます。";
+
+        const string Schema = @"{
+  ""type"": ""object"",
+  ""properties"": {
+    ""importance"": { ""type"": ""integer"" }
+  },
+  ""required"": [""importance""],
+  ""additionalProperties"": false
+}";
+
+        /// <summary>求める答えの形。</summary>
+        internal static JsonAnswerFormat AnswerFormat => new JsonAnswerFormat("memory_importance", Schema);
+
+        /// <summary>人物像と記憶の文をまとめて、頼みを作る。</summary>
+        /// <param name="persona">記憶を持つペルソナ。</param>
+        /// <param name="memory">重要度を決める記憶。出どころで、基準の例を選ぶ。</param>
+        internal static LanguageModelRequest CreateRequest(Persona persona, MemoryRecord memory)
+        {
+            var material = "# 人物\n" + PromptText.Describe(persona) + "\n\n# 記憶\n" + memory.Text;
+            return new LanguageModelRequest(InstructionsFor(memory.Source), new[] { new ChatMessage(ChatRole.User, material) });
+        }
+
+        static string InstructionsFor(MemorySource source)
+        {
+            return source switch
+            {
+                MemorySource.Action => string.Format(InstructionsTemplate, "歯をみがく、ベッドを整える", "出来事", "別れ、合格"),
+                MemorySource.Conversation => string.Format(InstructionsTemplate, "朝のあいさつ", "会話", "別れ話、けんか"),
+                _ => throw new ArgumentOutOfRangeException(nameof(source), source, null)
+            };
+        }
+    }
+}

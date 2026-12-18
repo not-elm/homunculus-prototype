@@ -3,6 +3,7 @@
     "rootNamespace": "Hmcs",
     "references": [
         "Hmcs.Memory",
+        "Hmcs.Remembering",
         "UniTask",
         "Gilzoide.SqliteNet"
     ],

@@ -4,6 +4,7 @@
     "references": [
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
+        "Hmcs.Remembering",
         "UniTask",
         "Gilzoide.SqliteNet",
         "UnityEngine.TestRunner",

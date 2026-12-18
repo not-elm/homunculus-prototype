@@ -11,6 +11,8 @@
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
         "Hmcs.Memory.Tests.Editor",
+        "Hmcs.Remembering",
+        "Hmcs.Remembering.Tests.Editor",
         "Hmcs.Llm",
         "UniTask",
         "Gilzoide.SqliteNet",

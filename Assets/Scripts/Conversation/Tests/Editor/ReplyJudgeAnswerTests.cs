@@ -11,10 +11,13 @@ using static Hmcs.Memory.Tests.Editor.DailyPlanSamples;
 
 namespace Hmcs.Conversation.Tests.Editor
 {
-    /// <summary>判断の答えの読み方と、失敗の届き方、間違った頼み方を断ることを確かめる。</summary>
-    public sealed class ReplanJudgeAnswerTests
+    /// <summary>返事のあとの判断の答えの読み方と、失敗の届き方、間違った頼み方を断ることを確かめる。</summary>
+    public sealed class ReplyJudgeAnswerTests
     {
         const string Reason = "利用者と 16:00 から一緒に絵を描く約束をした";
+
+        /// <summary>区切りの答えのうち、どちらでもないもの。計画の答えの前に付ける。</summary>
+        const string NoBoundaries = "\"new_conversation\": false, \"conversation_ended\": false";
 
         ConversationSandbox sandbox;
         ChatUtterance reply;
@@ -43,38 +46,76 @@ namespace Hmcs.Conversation.Tests.Editor
         {
             sandbox.JudgeModel.Reply(true, $" {Reason}  ");
 
-            var reason = await sandbox.JudgeAsync(Plan(), reply);
+            var judgement = await sandbox.JudgeAsync(Plan(), reply);
 
-            Assert.That(reason, Is.EqualTo(Reason));
+            Assert.That(judgement.ReplanReason, Is.EqualTo(Reason));
             Assert.That(sandbox.JudgeModel.Calls.Count, Is.EqualTo(1));
         }
 
         /// <summary>変える必要がないという答えなら、理由が書かれていても、null を返す。AI を呼ぶのは 1 回である。</summary>
-        /// <param name="answer">AI の答えの全文。</param>
-        [TestCase("{\"replan\": false, \"reason\": \"\"}")]
-        [TestCase("{\"replan\": false, \"reason\": \"雑談だった\"}")]
-        [TestCase("{\"replan\": false}")]
-        [TestCase("{\"replan\": false, \"reason\": null}")]
-        public async Task JudgeAsync_NoNeed_ReturnsNull(string answer)
+        /// <param name="replanPart">AI の答えのうち、計画のことの部分。</param>
+        [TestCase("\"replan\": false, \"reason\": \"\"")]
+        [TestCase("\"replan\": false, \"reason\": \"雑談だった\"")]
+        [TestCase("\"replan\": false")]
+        [TestCase("\"replan\": false, \"reason\": null")]
+        public async Task JudgeAsync_NoNeed_ReturnsNull(string replanPart)
         {
-            sandbox.JudgeModel.ReplyText(answer);
+            sandbox.JudgeModel.ReplyText($"{{{NoBoundaries}, {replanPart}}}");
 
-            var reason = await sandbox.JudgeAsync(Plan(), reply);
+            var judgement = await sandbox.JudgeAsync(Plan(), reply);
 
-            Assert.That(reason, Is.Null);
+            Assert.That(judgement.ReplanReason, Is.Null);
             Assert.That(sandbox.JudgeModel.Calls.Count, Is.EqualTo(1));
+        }
+
+        /// <summary>計画を渡しても渡さなくても、新しい会話が始まったかと、会話が終わったかの答えを、そのまま返す。</summary>
+        /// <param name="withPlan">計画を渡すか。</param>
+        /// <param name="newConversation">新しい会話が始まったという答えか。</param>
+        /// <param name="ended">会話が終わったという答えか。</param>
+        [TestCase(true, true, false)]
+        [TestCase(true, false, true)]
+        [TestCase(true, true, true)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(false, false, false)]
+        public async Task JudgeAsync_ReturnsBoundaries(bool withPlan, bool newConversation, bool ended)
+        {
+            if (withPlan) sandbox.JudgeModel.Reply(newConversation, ended, false, "");
+            else sandbox.JudgeModel.ReplyBoundaries(newConversation, ended);
+
+            var judgement = await sandbox.JudgeAsync(withPlan ? Plan() : null, reply);
+
+            Assert.That(
+                (judgement.NewConversationStarted, judgement.ConversationEnded, judgement.ReplanReason),
+                Is.EqualTo((newConversation, ended, (string)null)));
+        }
+
+        /// <summary>計画を渡さなければ、答えに計画を変える理由が書かれていても、作り直す理由は null である。</summary>
+        [Test]
+        public async Task JudgeAsync_WithoutPlan_IgnoresReplanInAnswer()
+        {
+            sandbox.JudgeModel.Reply(false, true, true, Reason);
+
+            var judgement = await sandbox.JudgeAsync(null, reply);
+
+            Assert.That((judgement.ConversationEnded, judgement.ReplanReason), Is.EqualTo((true, (string)null)));
         }
 
         /// <summary>
         /// 変える必要が出たのに理由が空白だけの答えと、形の合わない答えは、使えない答えの失敗になる。頼み直さない。
         /// </summary>
         /// <param name="answer">AI の答えの全文。</param>
-        [TestCase("{\"replan\": true, \"reason\": \"\"}")]
-        [TestCase("{\"replan\": true, \"reason\": \" \\n\"}")]
-        [TestCase("{\"replan\": true}")]
-        [TestCase("{\"replan\": true, \"reason\": 16}")]
-        [TestCase("{\"replan\": \"true\", \"reason\": \"約束をした\"}")]
-        [TestCase("{\"reason\": \"約束をした\"}")]
+        [TestCase("{" + NoBoundaries + ", \"replan\": true, \"reason\": \"\"}")]
+        [TestCase("{" + NoBoundaries + ", \"replan\": true, \"reason\": \" \\n\"}")]
+        [TestCase("{" + NoBoundaries + ", \"replan\": true}")]
+        [TestCase("{" + NoBoundaries + ", \"replan\": true, \"reason\": 16}")]
+        [TestCase("{" + NoBoundaries + ", \"replan\": \"true\", \"reason\": \"約束をした\"}")]
+        [TestCase("{" + NoBoundaries + ", \"reason\": \"約束をした\"}")]
+        [TestCase("{\"conversation_ended\": false, \"replan\": true, \"reason\": \"約束をした\"}")]
+        [TestCase("{\"new_conversation\": false, \"replan\": true, \"reason\": \"約束をした\"}")]
+        [TestCase("{\"new_conversation\": \"false\", \"conversation_ended\": false, \"replan\": true, \"reason\": \"約束をした\"}")]
+        [TestCase("{\"new_conversation\": false, \"conversation_ended\": 0, \"replan\": true, \"reason\": \"約束をした\"}")]
         [TestCase("[true, \"約束をした\"]")]
         [TestCase("約束をしたので、作り直す。")]
         [TestCase("")]
@@ -86,6 +127,23 @@ namespace Hmcs.Conversation.Tests.Editor
 
             Assert.That(error.Kind, Is.EqualTo(LlmFailureKind.UnusableAnswer));
             Assert.That(error.Message, Does.Not.Contain("約束をした"));
+            Assert.That(sandbox.JudgeModel.Calls.Count, Is.EqualTo(1));
+        }
+
+        /// <summary>計画を渡さないときも、区切りの答えが形に合わなければ、使えない答えの失敗になる。</summary>
+        /// <param name="answer">AI の答えの全文。</param>
+        [TestCase("{\"new_conversation\": true}")]
+        [TestCase("{\"conversation_ended\": true}")]
+        [TestCase("{\"new_conversation\": 1, \"conversation_ended\": false}")]
+        [TestCase("[true, false]")]
+        [TestCase("")]
+        public async Task JudgeAsync_WithoutPlan_UnusableAnswer_Fails(string answer)
+        {
+            sandbox.JudgeModel.ReplyText(answer);
+
+            var error = await AsyncAssert.ThrowsAsync<LlmException>(async () => await sandbox.JudgeAsync(null, reply));
+
+            Assert.That(error.Kind, Is.EqualTo(LlmFailureKind.UnusableAnswer));
             Assert.That(sandbox.JudgeModel.Calls.Count, Is.EqualTo(1));
         }
 
@@ -130,7 +188,7 @@ namespace Hmcs.Conversation.Tests.Editor
             Assert.That(sandbox.JudgeModel.Calls[0].CancellationToken, Is.EqualTo(source.Token));
         }
 
-        /// <summary>ペルソナ、計画、返事のどれかがなければ、AI を呼ばずに断る。</summary>
+        /// <summary>ペルソナか返事がなければ、AI を呼ばずに断る。計画は、なくてもよい。</summary>
         [Test]
         public async Task JudgeAsync_MissingArgument_IsRefused()
         {
@@ -140,9 +198,9 @@ namespace Hmcs.Conversation.Tests.Editor
             await AsyncAssert.ThrowsAsync<ArgumentNullException>(
                 async () => await judge.JudgeAsync(null, Plan(), reply, CancellationToken.None));
             await AsyncAssert.ThrowsAsync<ArgumentNullException>(
-                async () => await judge.JudgeAsync(persona, null, reply, CancellationToken.None));
-            await AsyncAssert.ThrowsAsync<ArgumentNullException>(
                 async () => await judge.JudgeAsync(persona, Plan(), null, CancellationToken.None));
+            await AsyncAssert.ThrowsAsync<ArgumentNullException>(
+                async () => await judge.JudgeAsync(null, null, reply, CancellationToken.None));
 
             Assert.That(sandbox.JudgeModel.Calls, Is.Empty);
         }

@@ -7,6 +7,7 @@
         "Hmcs.Actions",
         "Hmcs.Actions.Host",
         "Hmcs.Planning",
+        "Hmcs.Remembering",
         "UniTask"
     ],
     "includePlatforms": [],

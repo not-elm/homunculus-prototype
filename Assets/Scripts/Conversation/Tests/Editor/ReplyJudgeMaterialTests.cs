@@ -8,8 +8,8 @@ using static Hmcs.Memory.Tests.Editor.DailyPlanSamples;
 
 namespace Hmcs.Conversation.Tests.Editor
 {
-    /// <summary>判断の材料が、AI への頼みに入っていることを確かめる。</summary>
-    public sealed class ReplanJudgeMaterialTests
+    /// <summary>返事のあとの判断の材料が、AI への頼みに入っていることを確かめる。</summary>
+    public sealed class ReplyJudgeMaterialTests
     {
         ConversationSandbox sandbox;
 
@@ -61,16 +61,13 @@ namespace Hmcs.Conversation.Tests.Editor
             AssertContainsAll(sandbox.JudgeModel.Material, "- 09:00 本を読む\n- 12:00 昼食を作る\n- 15:00 散歩する");
         }
 
-        /// <summary>発言が、古い順に、時刻と話し手が分かるように入る。</summary>
+        /// <summary>発言が、古い順に、日付と時刻と話し手が分かるように入る。</summary>
         [Test]
-        public async Task JudgeAsync_SendsUtterancesInOrderWithTimeAndSpeaker()
+        public async Task JudgeAsync_SendsUtterancesInOrderWithDateTimeAndSpeaker()
         {
             var material = await JudgeThreeExchangesAsync();
 
-            AssertContainsAll(
-                material,
-                "# 会話\n10:01 利用者: おはよう\n10:01 私: おはよう。\n12:30 利用者: お昼は何にするの\n12:31 私: パスタにする。\n"
-                + "13:19 利用者: 16 時から一緒に絵を描こう\n13:20 私: いいね、描こう。");
+            AssertContainsAll(material, ThreeExchangesLines);
         }
 
         /// <summary>いちばん新しい 1 往復を見ること、計画に入っていることと明日より先のことは理由にしないことを頼む。</summary>
@@ -88,31 +85,69 @@ namespace Hmcs.Conversation.Tests.Editor
                 "HH:mm");
         }
 
-        /// <summary>答えの形は、名前が <c>replan_judgement</c> で、<c>replan</c> と <c>reason</c> を求める。</summary>
+        /// <summary>計画を渡しても渡さなくても、新しい会話が始まったかと、会話が終わったかの見方を頼む。</summary>
+        /// <param name="withPlan">計画を渡すか。</param>
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task JudgeAsync_Instructions_TellWhatCountsAsBoundary(bool withPlan)
+        {
+            var material = await JudgeThreeExchangesAsync(withPlan);
+
+            AssertContainsAll(
+                material,
+                "new_conversation",
+                "新しい会話が始まった",
+                "間があいて",
+                "前に発言がなければ",
+                "conversation_ended",
+                "会話が終わった",
+                "別れのあいさつ");
+        }
+
+        /// <summary>計画を渡したら、答えの形は、区切りの 2 つと、<c>replan</c> と <c>reason</c> を求める。</summary>
         [Test]
-        public async Task JudgeAsync_AsksForJudgementFormat()
+        public async Task JudgeAsync_WithPlan_AsksForBoundariesAndReplan()
         {
             await JudgeThreeExchangesAsync();
 
             var format = sandbox.JudgeModel.Calls.Single().Format;
-            Assert.That(format.Name, Is.EqualTo("replan_judgement"));
-            AssertContainsAll(format.Schema, "\"replan\"", "\"boolean\"", "\"reason\"");
+            Assert.That(format.Name, Is.EqualTo("reply_judgement"));
+            AssertContainsAll(
+                format.Schema, "\"new_conversation\"", "\"conversation_ended\"", "\"replan\"", "\"boolean\"", "\"reason\"");
         }
 
-        /// <summary>発言が 10 個を超えていたら、新しいほうから 10 個だけが入る。</summary>
+        /// <summary>計画を渡さなければ、人物、今、会話だけが入り、計画を変える必要が出たかは聞かない。</summary>
         [Test]
-        public async Task JudgeAsync_MoreThanTenUtterances_SendsLatestTen()
+        public async Task JudgeAsync_WithoutPlan_SendsNoPlanAndAsksOnlyBoundaries()
+        {
+            var material = await JudgeThreeExchangesAsync(withPlan: false);
+
+            AssertContainsAll(material, "# 人物\n", "ミナ", "# 今\n2026年12月13日（日曜日） 13:20");
+            AssertContainsAll(material, ThreeExchangesLines);
+            Assert.That(material, Does.Not.Contain("計画").And.Not.Contain("replan").And.Not.Contain("reason"));
+
+            var format = sandbox.JudgeModel.Calls.Single().Format;
+            Assert.That(format.Name, Is.EqualTo("conversation_judgement"));
+            AssertContainsAll(format.Schema, "\"new_conversation\"", "\"conversation_ended\"", "\"boolean\"");
+            Assert.That(format.Schema, Does.Not.Contain("replan").And.Not.Contain("reason"));
+        }
+
+        /// <summary>計画を渡しても渡さなくても、発言が 10 個を超えていたら、新しいほうから 10 個だけが入る。</summary>
+        /// <param name="withPlan">計画を渡すか。</param>
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task JudgeAsync_MoreThanTenUtterances_SendsLatestTen(bool withPlan)
         {
             sandbox.Now = At(13, 13, 20);
             ChatUtterance last = null;
             for (var number = 1; number <= 30; number++) last = await AppendNumberedAsync(number);
 
-            await sandbox.JudgeAsync(Plan(), last);
+            await sandbox.JudgeAsync(withPlan ? Plan() : null, last);
 
             var lines = ConversationLines(sandbox.JudgeModel.Material);
             Assert.That(lines.Length, Is.EqualTo(10));
-            Assert.That(lines.First(), Does.EndWith("利用者: 発言 21 番"));
-            Assert.That(lines.Last(), Does.EndWith("私: 発言 30 番"));
+            Assert.That(lines.First(), Is.EqualTo("12/13 13:00 利用者: 発言 21 番"));
+            Assert.That(lines.Last(), Is.EqualTo("12/13 13:00 私: 発言 30 番"));
         }
 
         /// <summary>渡した返事より後の時刻の発言は、入らない。</summary>
@@ -141,6 +176,13 @@ namespace Hmcs.Conversation.Tests.Editor
             Assert.That(material, Does.Not.Contain("ほかの人への発言"));
         }
 
+        /// <summary>3 往復の発言が、会話として入るときの文。</summary>
+        static string[] ThreeExchangesLines => new[]
+        {
+            "# 会話\n12/13 10:01 利用者: おはよう\n12/13 10:01 私: おはよう。\n12/13 12:30 利用者: お昼は何にするの\n"
+            + "12/13 12:31 私: パスタにする。\n12/13 13:19 利用者: 16 時から一緒に絵を描こう\n12/13 13:20 私: いいね、描こう。"
+        };
+
         static string[] ConversationLines(string material)
         {
             var conversation = material.Substring(material.IndexOf("# 会話\n", System.StringComparison.Ordinal));
@@ -160,11 +202,12 @@ namespace Hmcs.Conversation.Tests.Editor
         }
 
         /// <summary>3 往復の発言を保存し、13 時 20 分に、3 往復目の返事について判断を頼んで、頼みの全文を返す。</summary>
-        async Task<string> JudgeThreeExchangesAsync()
+        /// <param name="withPlan">計画を渡すか。</param>
+        async Task<string> JudgeThreeExchangesAsync(bool withPlan = true)
         {
             sandbox.Now = AtSecond(13, 13, 20, 30);
             var reply = await AppendThreeExchangesAsync();
-            await sandbox.JudgeAsync(Plan(), reply);
+            await sandbox.JudgeAsync(withPlan ? Plan() : null, reply);
             return sandbox.JudgeModel.Material;
         }
 

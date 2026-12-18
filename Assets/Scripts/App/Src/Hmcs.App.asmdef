@@ -20,6 +20,7 @@
         "Hmcs.Mods.Host",
         "Hmcs.Planning",
         "Hmcs.PlanView",
+        "Hmcs.Remembering",
         "Hmcs.Talk"
     ],
     "includePlatforms": [],
