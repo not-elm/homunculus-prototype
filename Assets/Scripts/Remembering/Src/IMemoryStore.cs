@@ -7,7 +7,7 @@ using Hmcs.Memory;
 
 namespace Hmcs.Remembering
 {
-    /// <summary>記憶と、まだ記憶にしていない発言を、キャラクターごとに保存し、読み戻す。</summary>
+    /// <summary>記憶と、まだ記憶にしていない発言と、利用者との関係のまとめを、キャラクターごとに保存し、読み戻す。</summary>
     /// <remarks>
     /// どのメンバーもメインスレッドから呼ぶ。ほかのスレッドから呼ぶと <see cref="InvalidOperationException"/> になり、何もしない。
     /// 保存先を使えないときと、保存されている値を読めないときは、<see cref="IOException"/> になる。
@@ -78,5 +78,35 @@ namespace Hmcs.Remembering
         /// <exception cref="ArgumentException">記憶がないか、発言の範囲を持っていない。</exception>
         UniTask<IReadOnlyList<ChatUtterance>> ReadSummarizedUtterancesAsync(
             MemoryRecord memory, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// キャラクターの記憶のうち、重要度が付き、渡したモデルで作った埋め込みが付いたものを、<see cref="ReadAsync"/> と同じ順に読む。
+        /// </summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="embeddingModelName">埋め込みを作ったモデルの名前。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadRetrievableAsync(
+            Guid personaId, string embeddingModelName, CancellationToken cancellationToken);
+
+        /// <summary>渡した記憶のすべての、最後に使った時刻を書く。片方だけが残らないように、1 回で書く。</summary>
+        /// <remarks>保存先にない番号の記憶は、何もしない。</remarks>
+        /// <param name="memories">最後に使った時刻を書く記憶。保存先から読んだ記憶を渡す。</param>
+        /// <param name="lastUsed">書く時刻。PC の現地の時刻で渡す。秒より細かい部分は切り捨てる。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">記憶の一覧がないか、まだ保存していない記憶を含むか、時刻が UTC である。</exception>
+        UniTask UpdateLastUsedAsync(
+            IReadOnlyList<MemoryRecord> memories, DateTime lastUsed, CancellationToken cancellationToken);
+
+        /// <summary>キャラクターの、利用者との関係のまとめを読む。</summary>
+        /// <param name="personaId">まとめを読むキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>まとめ。まだ保存していなければ null。</returns>
+        UniTask<RelationshipSummary> ReadRelationshipAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>利用者との関係のまとめを保存する。そのキャラクターのまとめがあれば、置き換える。</summary>
+        /// <param name="summary">保存するまとめ。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentNullException">まとめがない。</exception>
+        UniTask SaveRelationshipAsync(RelationshipSummary summary, CancellationToken cancellationToken);
     }
 }

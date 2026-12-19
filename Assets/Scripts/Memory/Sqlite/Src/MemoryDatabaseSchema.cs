@@ -99,6 +99,15 @@ CREATE TABLE conversation_ends (
   PRIMARY KEY (persona_id, utterance_seq)
 ) STRICT, WITHOUT ROWID";
 
+        /// <summary>キャラクターから見た、利用者との関係のまとめ。キャラクターごとに 1 つ持つ。</summary>
+        const string CreateRelationshipSummaries = @"
+CREATE TABLE relationship_summaries (
+  persona_id            TEXT    PRIMARY KEY,
+  text                  TEXT    NOT NULL CHECK (trim(text) <> ''),
+  created               TEXT    NOT NULL,
+  last_conversation_seq INTEGER NOT NULL CHECK (last_conversation_seq >= 0)
+) STRICT, WITHOUT ROWID";
+
         /// <summary>引き継ぐときにある発言を、まとめ終えたものとする。開発の中で試した会話を、記憶にしないためである。</summary>
         const string MarkExistingUtterances = @"
 INSERT INTO memory_chat_marks (persona_id, last_summarized_seq)
@@ -115,7 +124,8 @@ SELECT persona_id, max(seq) FROM chat_utterances GROUP BY persona_id";
             new[] { CreatePlanEntries },
             new[] { CreateChatUtterances, CreateChatUtterancesIndex },
             new[] { CreateActivityRecords, CreateActivityRecordsIndex, CreateActivityRecordDetails },
-            new[] { CreateMemories, CreateMemoriesIndex, CreateMemoryChatMarks, CreateConversationEnds, MarkExistingUtterances }
+            new[] { CreateMemories, CreateMemoriesIndex, CreateMemoryChatMarks, CreateConversationEnds, MarkExistingUtterances },
+            new[] { CreateRelationshipSummaries }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

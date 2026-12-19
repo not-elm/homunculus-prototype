@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hmcs.Llm;
 using Hmcs.Memory;
+using Hmcs.Remembering;
 
 namespace Hmcs.Conversation
 {
@@ -16,20 +19,27 @@ namespace Hmcs.Conversation
         /// <summary>AI に渡すやり取りの数。今の利用者の発言を含む。</summary>
         const int HistoryLimit = 40;
 
+        /// <summary>返事に使う記憶を選ぶのに渡す、新しいほうからの発言の数。今の利用者の発言を含む。</summary>
+        const int RecallLimit = 4;
+
         readonly ILanguageModel languageModel;
         readonly IChatHistoryStore history;
         readonly Func<DateTime> clock;
+        readonly IReplyRecall recall;
         readonly ConversationTurns turns = new ConversationTurns();
 
-        /// <summary>返事を頼む AI、発言の保存先、時計から作る。AI も保存先も閉じない。</summary>
+        /// <summary>返事を頼む AI、発言の保存先、時計、記憶の取り出しから作る。どれも閉じない。</summary>
         /// <param name="languageModel">返事を頼む AI。</param>
         /// <param name="history">発言の保存先。</param>
         /// <param name="clock">PC の現地の時刻を返す。発言を保存するたびに呼ぶ。</param>
-        public Conversationalist(ILanguageModel languageModel, IChatHistoryStore history, Func<DateTime> clock)
+        /// <param name="recall">返事に使う記憶を選ぶ部品。null なら、記憶を使わず、覚えていることがないと伝える。</param>
+        public Conversationalist(
+            ILanguageModel languageModel, IChatHistoryStore history, Func<DateTime> clock, IReplyRecall recall = null)
         {
             this.languageModel = languageModel;
             this.history = history;
             this.clock = clock;
+            this.recall = recall;
         }
 
         /// <summary>利用者の発言を保存し、その人物としての返事を作って保存し、返す。</summary>
@@ -92,13 +102,27 @@ namespace Hmcs.Conversation
         {
             await history.AppendAsync(new ChatUtterance(persona.Id, ChatSpeaker.User, text, clock()), cancellationToken);
             var recent = await history.ReadLatestAsync(persona.Id, HistoryLimit, cancellationToken);
+            var memories = await RecallAsync(persona, recent, cancellationToken);
 
-            var request = ConversationPrompt.CreateRequest(persona, plan, recent);
+            var request = ConversationPrompt.CreateRequest(persona, plan, recent, memories);
             var answer = await languageModel.StreamTextAsync(request, onText, cancellationToken);
 
             var reply = ToReply(persona, answer);
             await history.AppendAsync(reply, cancellationToken);
             return reply;
+        }
+
+        /// <summary>新しいほうから 4 つの発言を渡して、返事に使う記憶を選ぶ。取り出しの部品がなければ、何も選ばない。</summary>
+        /// <param name="persona">返事をするペルソナ。</param>
+        /// <param name="recent">これまでのやり取り。古い順に並べ、最後を、今の利用者の発言にする。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<MemoryRecord>> RecallAsync(
+            Persona persona, IReadOnlyList<ChatUtterance> recent, CancellationToken cancellationToken)
+        {
+            if (recall == null) return UniTask.FromResult<IReadOnlyList<MemoryRecord>>(Array.Empty<MemoryRecord>());
+
+            var latest = recent.Skip(Math.Max(0, recent.Count - RecallLimit)).ToArray();
+            return recall.RecallAsync(persona, latest, cancellationToken);
         }
 
         /// <summary>届いた返事を、今の時刻のキャラクターの発言にする。</summary>

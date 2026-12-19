@@ -7,6 +7,7 @@
         "Hmcs.Memory.Sqlite",
         "Hmcs.Memory.Tests.Editor",
         "Hmcs.Llm",
+        "Hmcs.Remembering",
         "UniTask",
         "Gilzoide.SqliteNet",
         "UnityEngine.TestRunner",

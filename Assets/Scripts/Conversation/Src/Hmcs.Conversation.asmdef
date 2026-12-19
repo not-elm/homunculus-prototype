@@ -5,6 +5,7 @@
         "Hmcs.Memory",
         "Hmcs.Llm",
         "Hmcs.Prompting",
+        "Hmcs.Remembering",
         "UniTask"
     ],
     "includePlatforms": [],

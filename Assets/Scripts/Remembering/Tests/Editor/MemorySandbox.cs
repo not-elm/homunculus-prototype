@@ -13,7 +13,8 @@ using UnityEngine;
 namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
-    /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、開発用のログ。
+    /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、
+    /// 関係をまとめる部品、開発用のログ。
     /// </summary>
     internal sealed class MemorySandbox : IUniTaskAsyncDisposable
     {
@@ -43,6 +44,12 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>会話をまとめる部品。<see cref="StartMemorizer"/> で作り、開き直すとなくなる。</summary>
         internal ConversationMemorizer Memorizer { get; private set; }
+
+        /// <summary>関係をまとめる部品。<see cref="StartRelationshipAsync"/> で作り、開き直すとなくなる。</summary>
+        internal RelationshipKeeper Relationship { get; private set; }
+
+        /// <summary>部品が使う時計の、今の時刻。</summary>
+        internal DateTime Now { get; set; } = new DateTime(2026, 12, 16, 14, 0, 0);
 
         /// <summary>記憶の保存先。開き直すたびに変わる。</summary>
         internal IMemoryStore Store => database.Memories;
@@ -106,6 +113,19 @@ namespace Hmcs.Remembering.Tests.Editor
                 new MemoryRecord(Persona.Id, MemoryKind.Observation, MemorySource.Action, text, created), CancellationToken.None);
         }
 
+        /// <summary>記憶を足す部品を通さずに、重要度と、偽のモデルの埋め込みが付いた記憶を保存する。</summary>
+        /// <param name="source">記憶の出どころ。</param>
+        /// <param name="text">記憶の文。埋め込みは、この文から作る。</param>
+        /// <param name="created">作った時刻。最後に使った時刻も、この時刻にする。</param>
+        /// <param name="importance">重要度。</param>
+        internal UniTask<MemoryRecord> SaveFilledAsync(MemorySource source, string text, DateTime created, int importance = 5)
+        {
+            var memory = new MemoryRecord(
+                0, Persona.Id, MemoryKind.Observation, source, text, created, created, importance,
+                new MemoryEmbedding(FakeEmbeddingModel.VectorOf(text), FakeEmbeddingModel.ModelName), null);
+            return Store.AddAsync(memory, CancellationToken.None);
+        }
+
         /// <summary>利用者とキャラクターが、交互に話したことにして、発言を保存する。利用者から話し始める。</summary>
         /// <param name="lines">発言の文と時刻。話した順に並べる。</param>
         /// <returns>最後に保存した発言。</returns>
@@ -136,6 +156,15 @@ namespace Hmcs.Remembering.Tests.Editor
             Memorizer.Start();
         }
 
+        /// <summary>関係をまとめる部品を作って始め、起動のときの読み込みと、要るときのまとめが終わるまで待つ。</summary>
+        internal async UniTask StartRelationshipAsync()
+        {
+            var retriever = new MemoryRetriever(Store, FakeEmbeddingModel.ModelName, () => Now);
+            Relationship = new RelationshipKeeper(Keeper, Store, Model, Embedder, retriever, () => Now, lifetime.Token);
+            Relationship.Start();
+            await SettleAsync();
+        }
+
         /// <summary>返事のあとの判断の答えを、会話をまとめる部品に渡し、区切りとまとめが終わるまで待つ。</summary>
         /// <param name="reply">判断した返事。</param>
         /// <param name="newConversationStarted">新しい会話が始まったという答えか。</param>
@@ -146,17 +175,20 @@ namespace Hmcs.Remembering.Tests.Editor
             await SettleAsync();
         }
 
-        /// <summary>記憶を足す部品と、会話をまとめる部品が、頼まれた仕事をすべて終えるまで待つ。</summary>
+        /// <summary>記憶を足す部品、会話をまとめる部品、関係をまとめる部品が、頼まれた仕事をすべて終えるまで待つ。</summary>
         internal async UniTask SettleAsync()
         {
             for (var round = 0; round < 3; round++)
             {
                 await Keeper.WaitUntilIdleAsync();
                 if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
+                if (Relationship != null) await Relationship.WaitUntilIdleAsync();
             }
         }
 
-        /// <summary>アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品はなくなる。</summary>
+        /// <summary>
+        /// アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品と関係をまとめる部品はなくなる。
+        /// </summary>
         /// <param name="sqlWhileClosed">閉じている間に、別の接続から、渡した順に 1 つずつ実行する SQL の文。</param>
         internal async UniTask ReopenAsync(params string[] sqlWhileClosed)
         {
@@ -203,8 +235,10 @@ namespace Hmcs.Remembering.Tests.Editor
         {
             lifetime.Cancel();
             if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
+            if (Relationship != null) await Relationship.WaitUntilIdleAsync();
             await Keeper.WaitUntilIdleAsync();
             Memorizer = null;
+            Relationship = null;
             await database.DisposeAsync();
             lifetime.Dispose();
         }

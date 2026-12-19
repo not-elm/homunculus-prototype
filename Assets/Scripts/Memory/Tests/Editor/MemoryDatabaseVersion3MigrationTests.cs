@@ -117,7 +117,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 Assert.That(ToTuples(records), Is.EqualTo(ToTuples(new[] { record })));
             }
 
-            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(5));
+            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(6));
         }
 
         /// <summary>版 4 への引き継ぎに失敗したら、開けないと分かるエラーにし、ファイルを変えず、占有もしない。</summary>

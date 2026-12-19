@@ -10,7 +10,7 @@ using SQLite;
 
 namespace Hmcs.Conversation.Tests.Editor
 {
-    /// <summary>テスト 1 つぶんの、データベース、偽の AI、手で進める時計、ペルソナ、会話の部品。</summary>
+    /// <summary>テスト 1 つぶんの、データベース、偽の AI、偽の取り出し、手で進める時計、ペルソナ、会話の部品。</summary>
     internal sealed class ConversationSandbox : IUniTaskAsyncDisposable
     {
         const int EveryUtterance = 1000;
@@ -25,6 +25,9 @@ namespace Hmcs.Conversation.Tests.Editor
 
         /// <summary>偽の AI。</summary>
         internal FakeChatModel Model { get; } = new FakeChatModel();
+
+        /// <summary>会話の部品に渡す、偽の取り出し。</summary>
+        internal FakeReplyRecall Recall { get; } = new FakeReplyRecall();
 
         /// <summary>時計が返す時刻。テストが書き換える。</summary>
         internal DateTime Now { get; set; } = DailyPlanSamples.At(13, 10, 20);
@@ -43,6 +46,9 @@ namespace Hmcs.Conversation.Tests.Editor
 
         /// <summary>何も指定しないときに、届いた返事の部分をためる所。</summary>
         internal List<string> Received { get; } = new List<string>();
+
+        /// <summary>発言の保存先。開き直すたびに変わる。</summary>
+        internal IChatHistoryStore ChatHistory => database.ChatHistory;
 
         string DatabasePath => folder.File("memory.db");
 
@@ -140,7 +146,7 @@ namespace Hmcs.Conversation.Tests.Editor
         async UniTask OpenAsync()
         {
             database = await MemoryDatabase.OpenAsync(DatabasePath, CancellationToken.None);
-            Talker = new Conversationalist(Model, database.ChatHistory, () => Now);
+            Talker = new Conversationalist(Model, database.ChatHistory, () => Now, Recall);
             Judge = new ReplyJudge(JudgeModel, database.ChatHistory, () => Now);
         }
     }

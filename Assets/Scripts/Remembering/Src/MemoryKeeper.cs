@@ -54,6 +54,9 @@ namespace Hmcs.Remembering
         /// <summary>記憶の文を、新しく保存できた。重要度と埋め込みを付ける前に起きる。</summary>
         public event Action Saved;
 
+        /// <summary>記憶に、重要度と埋め込みの両方を付け終えて書いた。付けたあとの記憶を渡す。</summary>
+        public event Action<MemoryRecord> Filled;
+
         /// <summary>記憶を持つペルソナ。</summary>
         public Persona Persona { get; }
 
@@ -152,7 +155,7 @@ namespace Hmcs.Remembering
             }
         }
 
-        /// <summary>記憶に、付いていない重要度と埋め込みを付けて、1 つ付けるたびに書く。</summary>
+        /// <summary>記憶に、付いていない重要度と埋め込みを付けて、1 つ付けるたびに書く。どちらも付いたら、そう知らせる。</summary>
         /// <param name="memory">埋める記憶。</param>
         /// <returns>どちらも付いたら true。</returns>
         async UniTask<bool> TryFillAsync(MemoryRecord memory)
@@ -163,7 +166,14 @@ namespace Hmcs.Remembering
                 if (memory == null) return false;
             }
 
-            return memory.Embedding != null || await TryAttachEmbeddingAsync(memory);
+            if (memory.Embedding == null)
+            {
+                memory = await TryAttachEmbeddingAsync(memory);
+                if (memory == null) return false;
+            }
+
+            Filled?.Invoke(memory);
+            return true;
         }
 
         /// <summary>重要度を頼んで、記憶に書く。</summary>
@@ -191,17 +201,18 @@ namespace Hmcs.Remembering
 
         /// <summary>埋め込みを頼んで、記憶に書く。</summary>
         /// <param name="memory">埋め込みを付ける記憶。</param>
-        /// <returns>頼んで書けたら true。</returns>
-        async UniTask<bool> TryAttachEmbeddingAsync(MemoryRecord memory)
+        /// <returns>埋め込みを付けた記憶。頼むか書くのに失敗したら null。</returns>
+        async UniTask<MemoryRecord> TryAttachEmbeddingAsync(MemoryRecord memory)
         {
             MemoryEmbedding embedding = null;
             var asked = await Attempts.TryAsync(
                 async () => embedding = await EmbedAsync(memory), "記憶に埋め込みを付けられなかった", lifetime);
-            if (!asked) return false;
+            if (!asked) return null;
 
             var filled = memory.WithEmbedding(embedding);
-            return await Attempts.TryAsync(
+            var written = await Attempts.TryAsync(
                 () => store.UpdateImportanceAndEmbeddingAsync(filled, lifetime), "記憶の埋め込みを保存できなかった", lifetime);
+            return written ? filled : null;
         }
 
         async UniTask<MemoryEmbedding> EmbedAsync(MemoryRecord memory)

@@ -1,6 +1,4 @@
-using System;
 using Hmcs.Llm;
-using Newtonsoft.Json.Linq;
 
 namespace Hmcs.Remembering
 {
@@ -13,25 +11,7 @@ namespace Hmcs.Remembering
         /// <exception cref="LlmException">答えが求めた形に合わないか、文が空白だけか、保存できない文字を含んでいる。</exception>
         internal static string Read(LanguageModelAnswer answer)
         {
-            var summary = AnswerJson.ReadObject(answer.Text)?["summary"];
-            var text = summary?.Type == JTokenType.String ? ((string)summary).Trim() : "";
-            return IsStorable(text)
-                ? text
-                : throw new LlmException(
-                    LlmFailureKind.UnusableAnswer, "AI の答えから、会話のまとめを読めませんでした。", usage: answer.Usage);
-        }
-
-        static bool IsStorable(string text)
-        {
-            try
-            {
-                StorableText.RequireFilled(text, nameof(text));
-                return true;
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
+            return SummaryAnswer.Read(answer, "会話のまとめ");
         }
     }
 }

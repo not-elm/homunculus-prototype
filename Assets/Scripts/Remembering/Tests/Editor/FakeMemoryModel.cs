@@ -8,21 +8,28 @@ using Hmcs.Llm;
 namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
-    /// 重要度とまとめの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。会話の返事も、決まった文で返す。
-    /// 重要度の答えを決めていなければ、重要度 <see cref="DefaultImportance"/> を答える。まとめの答えを決めていない頼みは、失敗にする。
+    /// 重要度、会話のまとめ、関係のまとめの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。会話の返事も、決まった文で返す。
+    /// 重要度の答えを決めていなければ、重要度 <see cref="DefaultImportance"/> を答える。会話のまとめの答えを決めていない頼みは、失敗にする。
+    /// 関係のまとめの答えを決めていなければ、<see cref="DefaultRelationship"/> を答える。
     /// </summary>
     internal sealed class FakeMemoryModel : ILanguageModel
     {
         /// <summary>答えを決めていない重要度の頼みに、答える重要度。</summary>
         internal const int DefaultImportance = 3;
 
+        /// <summary>答えを決めていない関係のまとめの頼みに、答えるまとめ。</summary>
+        internal const string DefaultRelationship = "利用者は、よく話しかけてくれる人だ。";
+
         const string ImportanceFormat = "memory_importance";
         const string SummaryFormat = "conversation_summary";
+        const string RelationshipFormat = "relationship_summary";
         const string MemoryHeading = "# 記憶\n";
 
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> importanceReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> summaryReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
+        readonly Queue<Func<UniTask<LanguageModelAnswer>>> relationshipReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly List<(LanguageModelRequest Request, JsonAnswerFormat Format)> calls = new List<(LanguageModelRequest, JsonAnswerFormat)>();
+        readonly List<LanguageModelRequest> chatRequests = new List<LanguageModelRequest>();
 
         /// <summary>これまでに受けた、重要度の頼み。</summary>
         internal IReadOnlyList<LanguageModelRequest> ImportanceCalls => RequestsOf(ImportanceFormat);
@@ -30,11 +37,17 @@ namespace Hmcs.Remembering.Tests.Editor
         /// <summary>これまでに受けた、まとめの頼み。</summary>
         internal IReadOnlyList<LanguageModelRequest> SummaryCalls => RequestsOf(SummaryFormat);
 
+        /// <summary>これまでに受けた、関係のまとめの頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> RelationshipCalls => RequestsOf(RelationshipFormat);
+
         /// <summary>これまでに受けた重要度の頼みの、記憶の文。頼まれた順に並ぶ。</summary>
         internal IReadOnlyList<string> ImportanceTexts => ImportanceCalls.Select(MemoryTextOf).ToArray();
 
         /// <summary>会話の返事を頼まれた回数。</summary>
-        internal int ChatCalls { get; private set; }
+        internal int ChatCalls => chatRequests.Count;
+
+        /// <summary>これまでに受けた、会話の返事の頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> ChatRequests => chatRequests;
 
         /// <summary>会話の返事として返す文。</summary>
         internal string ChatReply { get; set; } = "こんにちは。";
@@ -98,6 +111,37 @@ namespace Hmcs.Remembering.Tests.Editor
             summaryReplies.Enqueue(() => FailAsync(error));
         }
 
+        /// <summary>次の関係のまとめの頼みに、渡した文をまとめとして答えるようにする。</summary>
+        /// <param name="summary">まとめの文。引用符と逆斜線を含めない。</param>
+        internal void ReplyRelationship(string summary)
+        {
+            ReplyRelationshipText($"{{\"summary\": \"{summary}\"}}");
+        }
+
+        /// <summary>次の関係のまとめの頼みに、渡した文をそのまま答えるようにする。</summary>
+        /// <param name="text">答えの全文。</param>
+        internal void ReplyRelationshipText(string text)
+        {
+            relationshipReplies.Enqueue(() => AnswerAsync(text));
+        }
+
+        /// <summary>次の関係のまとめの頼みに、渡した文をまとめとして答えるようにする。答えは、返した合図を終えるまで届かない。</summary>
+        /// <param name="summary">まとめの文。引用符と逆斜線を含めない。</param>
+        /// <returns>終えると、答えが届く合図。</returns>
+        internal UniTaskCompletionSource ReplyRelationshipLater(string summary)
+        {
+            var gate = new UniTaskCompletionSource();
+            relationshipReplies.Enqueue(() => AnswerAfterAsync(gate.Task, $"{{\"summary\": \"{summary}\"}}"));
+            return gate;
+        }
+
+        /// <summary>次の関係のまとめの頼みを、失敗させる。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        internal void FailRelationship(Exception error)
+        {
+            relationshipReplies.Enqueue(() => FailAsync(error));
+        }
+
         /// <inheritdoc />
         public UniTask<LanguageModelAnswer> GenerateJsonAsync(
             LanguageModelRequest request, JsonAnswerFormat format, CancellationToken cancellationToken)
@@ -111,6 +155,9 @@ namespace Hmcs.Remembering.Tests.Editor
                 SummaryFormat => summaryReplies.Count > 0
                     ? summaryReplies.Dequeue()()
                     : FailAsync(new InvalidOperationException("答えを決めていない、まとめの頼みが来ました。")),
+                RelationshipFormat => relationshipReplies.Count > 0
+                    ? relationshipReplies.Dequeue()()
+                    : AnswerAsync($"{{\"summary\": \"{DefaultRelationship}\"}}"),
                 _ => throw new NotSupportedException($"知らない答えの形 {format.Name} です。")
             };
         }
@@ -119,7 +166,7 @@ namespace Hmcs.Remembering.Tests.Editor
         public async UniTask<LanguageModelAnswer> StreamTextAsync(
             LanguageModelRequest request, Action<string> onText, CancellationToken cancellationToken)
         {
-            ChatCalls++;
+            chatRequests.Add(request);
             await UniTask.Yield();
             onText(ChatReply);
             return new LanguageModelAnswer(ChatReply, null);

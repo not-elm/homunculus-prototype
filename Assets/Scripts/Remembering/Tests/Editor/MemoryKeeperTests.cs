@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hmcs.Llm;
@@ -246,6 +247,49 @@ namespace Hmcs.Remembering.Tests.Editor
 
             Assert.That(await sandbox.ReadMemoriesAsync(), Is.Empty);
             Assert.That(sandbox.Logs, Has.None.StartsWith("[Memory]"));
+        }
+
+        /// <summary>重要度と埋め込みの両方を付けて書けたら、付けた記憶と一緒に、1 回だけ知らせる。</summary>
+        [Test]
+        public async Task Filled_BothAttached_RaisedOnceWithFilledMemory()
+        {
+            var filled = CollectFilled();
+            sandbox.Model.ReplyImportance(6);
+
+            sandbox.Keeper.AddObservation(MemorySource.Conversation, "利用者と星の話をした。", At(16, 14));
+            await sandbox.SettleAsync();
+
+            var memory = filled.Single();
+            Assert.That(
+                (memory.Source, memory.Text, memory.Importance, memory.Embedding?.ModelName),
+                Is.EqualTo((MemorySource.Conversation, "利用者と星の話をした。", (int?)6, FakeEmbeddingModel.ModelName)));
+            Assert.That(memory.Seq, Is.EqualTo((await sandbox.ReadMemoriesAsync()).Single().Seq));
+        }
+
+        /// <summary>重要度か埋め込みの頼みが失敗したら、知らせない。あとで埋め残しを付け終えたら、そのときに 1 回だけ知らせる。</summary>
+        [Test]
+        public async Task Filled_AttachFails_RaisedOnlyAfterLaterFill()
+        {
+            var filled = CollectFilled();
+            sandbox.Model.FailImportance(new LlmException(LlmFailureKind.Temporary, "混んでいます。"));
+            sandbox.Keeper.AddObservation(MemorySource.Action, "星座の本を開く", At(16, 9));
+            await sandbox.SettleAsync();
+            sandbox.Embedder.Fail(new LlmException(LlmFailureKind.Temporary, "混んでいます。"));
+            sandbox.Keeper.FillPending();
+            await sandbox.SettleAsync();
+            Assert.That(filled, Is.Empty);
+
+            sandbox.Keeper.FillPending();
+            await sandbox.SettleAsync();
+
+            Assert.That(filled.Select(memory => memory.Text), Is.EqualTo(new[] { "星座の本を開く" }));
+        }
+
+        List<MemoryRecord> CollectFilled()
+        {
+            var filled = new List<MemoryRecord>();
+            sandbox.Keeper.Filled += filled.Add;
+            return filled;
         }
     }
 }

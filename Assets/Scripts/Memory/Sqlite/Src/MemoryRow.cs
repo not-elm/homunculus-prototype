@@ -150,7 +150,10 @@ namespace Hmcs.Memory.Sqlite
             };
         }
 
-        static DateTime ParseTime(string text)
+        /// <summary>表に入っている時刻の文字列を、時刻にする。</summary>
+        /// <param name="text">読む文字列。</param>
+        /// <exception cref="FormatException">文字列が、表の時刻の書き方に合わない。</exception>
+        internal static DateTime ParseTime(string text)
         {
             return DateTime.ParseExact(text, TimeFormat, CultureInfo.InvariantCulture);
         }

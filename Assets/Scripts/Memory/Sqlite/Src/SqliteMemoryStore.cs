@@ -81,6 +81,22 @@ SELECT seq, speaker, time, text FROM chat_utterances
 WHERE persona_id = ?1 AND seq BETWEEN ?2 AND ?3
 ORDER BY seq";
 
+        const string SelectRetrievable =
+            "SELECT " + MemoryColumns + " FROM memories " +
+            "WHERE persona_id = ?1 AND importance IS NOT NULL AND embedding_model = ?2 ORDER BY created, seq";
+
+        const string UpdateLastUsed = "UPDATE memories SET last_used = ?1 WHERE seq = ?2 AND persona_id = ?3";
+
+        const string SelectRelationship =
+            "SELECT text, created, last_conversation_seq FROM relationship_summaries WHERE persona_id = ?";
+
+        const string UpsertRelationship = @"
+INSERT INTO relationship_summaries (persona_id, text, created, last_conversation_seq) VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (persona_id) DO UPDATE SET
+  text = excluded.text,
+  created = excluded.created,
+  last_conversation_seq = excluded.last_conversation_seq";
+
         readonly MemoryDatabase database;
 
         /// <summary>開いているデータベースの中の表を使う。閉じるのは、データベースの持ち主である。</summary>
@@ -172,6 +188,52 @@ ORDER BY seq";
             return database.RunAsync(connection => ReadSummarized(connection, memory), cancellationToken);
         }
 
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadRetrievableAsync(
+            Guid personaId, string embeddingModelName, CancellationToken cancellationToken)
+        {
+            return database.RunAsync(
+                connection => Read(connection, SelectRetrievable, personaId, embeddingModelName), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public async UniTask UpdateLastUsedAsync(
+            IReadOnlyList<MemoryRecord> memories, DateTime lastUsed, CancellationToken cancellationToken)
+        {
+            if (memories == null) throw new ArgumentNullException(nameof(memories));
+            if (memories.Any(memory => memory == null || memory.Seq == 0))
+            {
+                throw new ArgumentException("まだ保存していない記憶を含んでいます。", nameof(memories));
+            }
+
+            if (lastUsed.Kind == DateTimeKind.Utc) throw new ArgumentException("現地の時刻で渡してください。", nameof(lastUsed));
+            if (memories.Count == 0) return;
+
+            var rows = memories.ToArray();
+            await database.RunAsync(connection => WriteLastUsed(connection, rows, lastUsed), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<RelationshipSummary> ReadRelationshipAsync(Guid personaId, CancellationToken cancellationToken)
+        {
+            return database.RunAsync(connection => ReadRelationship(connection, personaId), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public async UniTask SaveRelationshipAsync(RelationshipSummary summary, CancellationToken cancellationToken)
+        {
+            if (summary == null) throw new ArgumentNullException(nameof(summary));
+
+            await database.RunAsync(
+                connection => connection.Execute(
+                    UpsertRelationship,
+                    PersonaRow.ToText(summary.PersonaId),
+                    summary.Text,
+                    MemoryRow.ToTimeText(summary.Created),
+                    summary.LastConversationSeq),
+                cancellationToken);
+        }
+
         /// <summary>記憶の行を足し、保存先が付けた番号を入れた記憶を返す。</summary>
         /// <param name="connection">書くのに使う接続。</param>
         /// <param name="memory">足す記憶。</param>
@@ -257,6 +319,41 @@ ORDER BY seq";
             var rows = connection.QueryToEnd<ChatUtteranceRow>(
                 SelectSummarized, PersonaRow.ToText(memory.PersonaId), memory.Utterances.First, memory.Utterances.Last);
             return rows.Select(row => row.ToUtterance(memory.PersonaId)).ToArray();
+        }
+
+        /// <summary>キャラクターの記憶のうち、渡したモデルの埋め込みが付いたものを、SQL で絞って読む。</summary>
+        /// <param name="connection">読むのに使う接続。</param>
+        /// <param name="sql">?1 にキャラクターの ID、?2 にモデルの名前を入れて読む SQL。</param>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="embeddingModelName">埋め込みを作ったモデルの名前。</param>
+        static IReadOnlyList<MemoryRecord> Read(
+            SQLiteConnection connection, string sql, Guid personaId, string embeddingModelName)
+        {
+            var rows = connection.QueryToEnd<MemoryRow>(sql, PersonaRow.ToText(personaId), embeddingModelName);
+            return rows.Select(row => row.ToRecord(personaId)).ToArray();
+        }
+
+        /// <summary>記憶の最後に使った時刻を、1 つのトランザクションで書く。</summary>
+        /// <param name="connection">書くのに使う接続。</param>
+        /// <param name="memories">最後に使った時刻を書く記憶。</param>
+        /// <param name="lastUsed">書く時刻。</param>
+        static bool WriteLastUsed(SQLiteConnection connection, IReadOnlyList<MemoryRecord> memories, DateTime lastUsed)
+        {
+            var time = MemoryRow.ToTimeText(lastUsed);
+            connection.RunInTransaction(() =>
+            {
+                foreach (var memory in memories)
+                {
+                    connection.Execute(UpdateLastUsed, time, memory.Seq, PersonaRow.ToText(memory.PersonaId));
+                }
+            });
+            return true;
+        }
+
+        static RelationshipSummary ReadRelationship(SQLiteConnection connection, Guid personaId)
+        {
+            var rows = connection.QueryToEnd<RelationshipSummaryRow>(SelectRelationship, PersonaRow.ToText(personaId));
+            return rows.FirstOrDefault()?.ToSummary(personaId);
         }
     }
 }

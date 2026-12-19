@@ -4,6 +4,7 @@ using System.Linq;
 using Hmcs.Llm;
 using Hmcs.Memory;
 using Hmcs.Prompting;
+using Hmcs.Remembering;
 
 namespace Hmcs.Conversation
 {
@@ -17,6 +18,8 @@ namespace Hmcs.Conversation
 - ふだんは 1〜3 文で、短く答える。詳しく聞かれたときだけ、長く答える。
 - 話し言葉で書く。見出し、箇条書き、記号での飾りを使わない。
 - 「今日の計画」は予定であって、そのとおりに過ごしたとは限らない。していないことを、したことにしない。
+- 「覚えていること」は、話の流れに合うときだけ使う。全部を話題にしない。
+- 「始めたこと」は、その時刻に始めたことで、終えたとは限らない。
 - 「前の発言」から時間が空いていたら、続きではなく、改めて話し始めたものとして答える。
 - 知らないことは、知らないと答える。";
 
@@ -24,15 +27,17 @@ namespace Hmcs.Conversation
         /// <param name="persona">返事をするペルソナ。</param>
         /// <param name="plan">今日の計画。なければ null。</param>
         /// <param name="recent">これまでのやり取り。古い順に並べ、最後を、今の利用者の発言にする。</param>
+        /// <param name="memories">返事のために選んだ記憶。作った時刻の古い順に並べる。</param>
         internal static LanguageModelRequest CreateRequest(Persona persona, DailyPlan plan,
-            IReadOnlyList<ChatUtterance> recent)
+            IReadOnlyList<ChatUtterance> recent, IReadOnlyList<MemoryRecord> memories)
         {
             var current = recent[^1];
             var previous = recent.Count > 1 ? recent[^2] : null;
             var instructions = string.Join("\n\n", Rules, "# 人物\n" + PromptText.Describe(persona),
                 "# 今\n" + ToMomentText(current.Time),
                 "# 前の発言\n" + (previous == null ? "なし。これが初めての会話である。" : ToMomentText(previous.Time)),
-                "# 今日の計画\n" + Describe(plan));
+                "# 今日の計画\n" + Describe(plan),
+                "# 覚えていること\n" + (memories.Count == 0 ? "なし" : MemoryLines.ToList(memories)));
             return new LanguageModelRequest(instructions, recent.Select(ToMessage).ToArray());
         }
 
