@@ -4,13 +4,17 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hmcs.Llm;
+using Newtonsoft.Json.Linq;
 
 namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
-    /// 重要度、会話のまとめ、関係のまとめの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。会話の返事も、決まった文で返す。
+    /// 重要度、会話のまとめ、関係のまとめ、内省の問い、内省の考えの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。
+    /// 会話の返事も、決まった文で返す。
     /// 重要度の答えを決めていなければ、重要度 <see cref="DefaultImportance"/> を答える。会話のまとめの答えを決めていない頼みは、失敗にする。
     /// 関係のまとめの答えを決めていなければ、<see cref="DefaultRelationship"/> を答える。
+    /// 内省の問いの答えを決めていなければ、<see cref="DefaultQuestions"/> を答える。
+    /// 内省の考えの答えを決めていなければ、<see cref="DefaultInsightOf"/> の考えと、根拠の番号 1 を答える。
     /// </summary>
     internal sealed class FakeMemoryModel : ILanguageModel
     {
@@ -23,11 +27,19 @@ namespace Hmcs.Remembering.Tests.Editor
         const string ImportanceFormat = "memory_importance";
         const string SummaryFormat = "conversation_summary";
         const string RelationshipFormat = "relationship_summary";
+        const string QuestionsFormat = "reflection_questions";
+        const string InsightFormat = "reflection_insight";
         const string MemoryHeading = "# 記憶\n";
+        const string QuestionHeading = "# 問い\n";
+
+        /// <summary>答えを決めていない内省の問いの頼みに、答える問い。</summary>
+        internal static readonly string[] DefaultQuestions = { "利用者は何が好きか。", "最近は何をしていたか。", "何を大事にしているか。" };
 
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> importanceReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> summaryReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> relationshipReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
+        readonly Queue<Func<UniTask<LanguageModelAnswer>>> questionReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
+        readonly Queue<Func<UniTask<LanguageModelAnswer>>> insightReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly List<(LanguageModelRequest Request, JsonAnswerFormat Format)> calls = new List<(LanguageModelRequest, JsonAnswerFormat)>();
         readonly List<LanguageModelRequest> chatRequests = new List<LanguageModelRequest>();
 
@@ -39,6 +51,15 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>これまでに受けた、関係のまとめの頼み。</summary>
         internal IReadOnlyList<LanguageModelRequest> RelationshipCalls => RequestsOf(RelationshipFormat);
+
+        /// <summary>これまでに受けた、内省の問いの頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> QuestionCalls => RequestsOf(QuestionsFormat);
+
+        /// <summary>これまでに受けた、内省の考えの頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> InsightCalls => RequestsOf(InsightFormat);
+
+        /// <summary>これまでに受けた内省の考えの頼みの、問い。頼まれた順に並ぶ。</summary>
+        internal IReadOnlyList<string> InsightQuestions => InsightCalls.Select(QuestionOf).ToArray();
 
         /// <summary>これまでに受けた重要度の頼みの、記憶の文。頼まれた順に並ぶ。</summary>
         internal IReadOnlyList<string> ImportanceTexts => ImportanceCalls.Select(MemoryTextOf).ToArray();
@@ -57,6 +78,20 @@ namespace Hmcs.Remembering.Tests.Editor
         internal static string MaterialOf(LanguageModelRequest request)
         {
             return string.Join("\n", request.Messages.Select(message => message.Text).Prepend(request.Instructions));
+        }
+
+        /// <summary>答えを決めていない内省の考えの頼みに、答える考えの文を返す。</summary>
+        /// <param name="question">考えの頼みの問い。</param>
+        internal static string DefaultInsightOf(string question)
+        {
+            return $"{question}の答えを考えた。";
+        }
+
+        /// <summary>内省の考えの頼みの、番号の付いた記憶の行を、頼みに入った順に返す。</summary>
+        /// <param name="request">内省の考えの頼み。</param>
+        internal static string[] NumberedLinesOf(LanguageModelRequest request)
+        {
+            return MemoryTextOf(request).Split('\n');
         }
 
         /// <summary>次の重要度の頼みに、渡した重要度を答えるようにする。</summary>
@@ -142,6 +177,70 @@ namespace Hmcs.Remembering.Tests.Editor
             relationshipReplies.Enqueue(() => FailAsync(error));
         }
 
+        /// <summary>次の内省の問いの頼みに、渡した問いを答えるようにする。</summary>
+        /// <param name="questions">答える問い。</param>
+        internal void ReplyQuestions(params string[] questions)
+        {
+            ReplyQuestionsText(QuestionsJson(questions));
+        }
+
+        /// <summary>次の内省の問いの頼みに、渡した文をそのまま答えるようにする。</summary>
+        /// <param name="text">答えの全文。</param>
+        internal void ReplyQuestionsText(string text)
+        {
+            questionReplies.Enqueue(() => AnswerAsync(text));
+        }
+
+        /// <summary>次の内省の問いの頼みに、渡した問いを答えるようにする。答えは、返した合図を終えるまで届かない。</summary>
+        /// <param name="questions">答える問い。</param>
+        /// <returns>終えると、答えが届く合図。</returns>
+        internal UniTaskCompletionSource ReplyQuestionsLater(params string[] questions)
+        {
+            var gate = new UniTaskCompletionSource();
+            questionReplies.Enqueue(() => AnswerAfterAsync(gate.Task, QuestionsJson(questions)));
+            return gate;
+        }
+
+        /// <summary>次の内省の問いの頼みを、失敗させる。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        internal void FailQuestions(Exception error)
+        {
+            questionReplies.Enqueue(() => FailAsync(error));
+        }
+
+        /// <summary>次の内省の考えの頼みに、渡した考えと根拠の番号を答えるようにする。</summary>
+        /// <param name="insight">考えの文。</param>
+        /// <param name="evidence">根拠の記憶の番号。</param>
+        internal void ReplyInsight(string insight, params int[] evidence)
+        {
+            ReplyInsightText(InsightJson(insight, evidence));
+        }
+
+        /// <summary>次の内省の考えの頼みに、渡した文をそのまま答えるようにする。</summary>
+        /// <param name="text">答えの全文。</param>
+        internal void ReplyInsightText(string text)
+        {
+            insightReplies.Enqueue(() => AnswerAsync(text));
+        }
+
+        /// <summary>次の内省の考えの頼みに、渡した考えと根拠の番号を答えるようにする。答えは、返した合図を終えるまで届かない。</summary>
+        /// <param name="insight">考えの文。</param>
+        /// <param name="evidence">根拠の記憶の番号。</param>
+        /// <returns>終えると、答えが届く合図。</returns>
+        internal UniTaskCompletionSource ReplyInsightLater(string insight, params int[] evidence)
+        {
+            var gate = new UniTaskCompletionSource();
+            insightReplies.Enqueue(() => AnswerAfterAsync(gate.Task, InsightJson(insight, evidence)));
+            return gate;
+        }
+
+        /// <summary>次の内省の考えの頼みを、失敗させる。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        internal void FailInsight(Exception error)
+        {
+            insightReplies.Enqueue(() => FailAsync(error));
+        }
+
         /// <inheritdoc />
         public UniTask<LanguageModelAnswer> GenerateJsonAsync(
             LanguageModelRequest request, JsonAnswerFormat format, CancellationToken cancellationToken)
@@ -158,6 +257,12 @@ namespace Hmcs.Remembering.Tests.Editor
                 RelationshipFormat => relationshipReplies.Count > 0
                     ? relationshipReplies.Dequeue()()
                     : AnswerAsync($"{{\"summary\": \"{DefaultRelationship}\"}}"),
+                QuestionsFormat => questionReplies.Count > 0
+                    ? questionReplies.Dequeue()()
+                    : AnswerAsync(QuestionsJson(DefaultQuestions)),
+                InsightFormat => insightReplies.Count > 0
+                    ? insightReplies.Dequeue()()
+                    : AnswerAsync(InsightJson(DefaultInsightOf(QuestionOf(request)), new[] { 1 })),
                 _ => throw new NotSupportedException($"知らない答えの形 {format.Name} です。")
             };
         }
@@ -179,6 +284,26 @@ namespace Hmcs.Remembering.Tests.Editor
             var material = request.Messages[0].Text;
             var start = material.IndexOf(MemoryHeading, StringComparison.Ordinal);
             return start < 0 ? null : material.Substring(start + MemoryHeading.Length);
+        }
+
+        /// <summary>内省の考えの頼みから、問いを取り出す。</summary>
+        /// <param name="request">内省の考えの頼み。</param>
+        static string QuestionOf(LanguageModelRequest request)
+        {
+            var material = request.Messages[0].Text;
+            var start = material.IndexOf(QuestionHeading, StringComparison.Ordinal) + QuestionHeading.Length;
+            var end = material.IndexOf("\n\n" + MemoryHeading, start, StringComparison.Ordinal);
+            return material.Substring(start, end - start);
+        }
+
+        static string QuestionsJson(IEnumerable<string> questions)
+        {
+            return new JObject(new JProperty("questions", new JArray(questions))).ToString();
+        }
+
+        static string InsightJson(string insight, IEnumerable<int> evidence)
+        {
+            return new JObject(new JProperty("insight", insight), new JProperty("evidence", new JArray(evidence))).ToString();
         }
 
         static async UniTask<LanguageModelAnswer> AnswerAsync(string text)

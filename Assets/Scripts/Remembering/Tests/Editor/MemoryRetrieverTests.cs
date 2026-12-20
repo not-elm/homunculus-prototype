@@ -216,6 +216,69 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(sandbox.Logs, Has.None.Contains("ひみつ"));
         }
 
+        /// <summary>
+        /// 2 つの問いでは、問いごとに、件数までの上位が、作った時刻の古い順に返る。2 つの問いで同じ記憶が選ばれたら、どちらの結果にも入る。
+        /// 最後に使った時刻と重要度は同じにして、近さだけで選ばれるようにする。
+        /// </summary>
+        [Test]
+        public async Task SelectEachAsync_TwoQueries_ReturnsTopOfEachInCreatedOrder()
+        {
+            await AddAsync("10 時の近い", Near, 5, At(16, 12), At(16, 10));
+            await AddAsync("9 時の中ほど", Middle, 5, At(16, 12), At(16, 9));
+            await AddAsync("10 時の遠い", Far, 5, At(16, 12), At(16, 10));
+
+            var each = await SelectEachAsync(CreateRetriever(), 2, Near, Far);
+
+            Assert.That(each.Select(memories => memories.Select(memory => memory.Text)), Is.EqualTo(new[]
+            {
+                new[] { "9 時の中ほど", "10 時の近い" },
+                new[] { "9 時の中ほど", "10 時の遠い" }
+            }));
+        }
+
+        /// <summary>候補は 1 回だけ読み、選んだ記憶の最後に使った時刻は、すべての問いを選び終えてから、重なりを除いて 1 回で書く。</summary>
+        [Test]
+        public async Task SelectEachAsync_ReadsCandidatesOnceAndTouchesOnce()
+        {
+            await AddAsync("10 時の近い", Near, 5, At(16, 12), At(16, 10));
+            await AddAsync("9 時の中ほど", Middle, 5, At(16, 12), At(16, 9));
+            await AddAsync("10 時の遠い", Far, 5, At(16, 12), At(16, 10));
+            var store = new CountingMemoryStore(sandbox.Store);
+
+            var each = await SelectEachAsync(new MemoryRetriever(store, FakeEmbeddingModel.ModelName, () => now), 2, Near, Far);
+
+            Assert.That(store.RetrievableReads, Is.EqualTo(1));
+            Assert.That(store.LastUsedWrites.Count, Is.EqualTo(1));
+            Assert.That(store.LastUsedWrites[0], Is.EquivalentTo(each.SelectMany(memories => memories).Select(memory => memory.Seq).Distinct()));
+            Assert.That(store.LastUsedWrites[0].Length, Is.EqualTo(3));
+            Assert.That((await sandbox.ReadMemoriesAsync()).Select(memory => memory.LastUsed), Is.All.EqualTo(now));
+        }
+
+        /// <summary>記憶がまだないキャラクターでは、問いごとに空の結果が返り、最後に使った時刻は書かない。</summary>
+        [Test]
+        public async Task SelectEachAsync_NoMemory_ReturnsEmptyForEachQuery()
+        {
+            var store = new CountingMemoryStore(sandbox.Store);
+
+            var each = await SelectEachAsync(new MemoryRetriever(store, FakeEmbeddingModel.ModelName, () => now), 15, Near, Far);
+
+            Assert.That(each.Count, Is.EqualTo(2));
+            Assert.That(each, Is.All.Empty);
+            Assert.That(store.LastUsedWrites, Is.Empty);
+        }
+
+        /// <summary>問いごとに選ぶ頼みも、問いがない頼みと、1 件より少ない件数は、引数の誤りとして断る。</summary>
+        [Test]
+        public async Task SelectEachAsync_InvalidArguments_AreRefused()
+        {
+            var retriever = CreateRetriever();
+
+            await AsyncAssert.ThrowsAsync<ArgumentNullException>(async () =>
+                await retriever.SelectEachAsync(sandbox.Persona.Id, null, 1, CancellationToken.None));
+            await AsyncAssert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
+                await retriever.SelectEachAsync(sandbox.Persona.Id, new[] { Near }, 0, CancellationToken.None));
+        }
+
         /// <summary>記憶を足す。重要度と、偽のモデルの埋め込みを付けておく。</summary>
         /// <param name="text">記憶の文。</param>
         /// <param name="vector">埋め込み。</param>
@@ -240,6 +303,13 @@ namespace Hmcs.Remembering.Tests.Editor
         UniTask<MemorySelection> SelectAsync(int count, params float[][] queries)
         {
             return CreateRetriever().SelectAsync(
+                sandbox.Persona.Id, queries.Cast<IReadOnlyList<float>>().ToArray(), count, CancellationToken.None);
+        }
+
+        UniTask<IReadOnlyList<IReadOnlyList<MemoryRecord>>> SelectEachAsync(
+            MemoryRetriever retriever, int count, params float[][] queries)
+        {
+            return retriever.SelectEachAsync(
                 sandbox.Persona.Id, queries.Cast<IReadOnlyList<float>>().ToArray(), count, CancellationToken.None);
         }
 

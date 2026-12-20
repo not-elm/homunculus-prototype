@@ -108,6 +108,56 @@ CREATE TABLE relationship_summaries (
   last_conversation_seq INTEGER NOT NULL CHECK (last_conversation_seq >= 0)
 ) STRICT, WITHOUT ROWID";
 
+        /// <summary>
+        /// 版 7 の記憶の表。版 6 の表に、出どころの内省と、種類と出どころの内省を組みにする決まりを足したもの。
+        /// 作ったあとで、名前を memories に変える。
+        /// </summary>
+        const string CreateMemoriesVersion7 = @"
+CREATE TABLE memories_version7 (
+  seq                 INTEGER PRIMARY KEY,
+  persona_id          TEXT    NOT NULL,
+  kind                TEXT    NOT NULL CHECK (kind IN ('observation', 'thought', 'reflection')),
+  source              TEXT    NOT NULL CHECK (source IN ('action', 'conversation', 'reflection')),
+  text                TEXT    NOT NULL CHECK (trim(text) <> ''),
+  created             TEXT    NOT NULL,
+  last_used           TEXT    NOT NULL,
+  importance          INTEGER CHECK (importance BETWEEN 1 AND 10),
+  embedding           BLOB,
+  embedding_model     TEXT,
+  first_utterance_seq INTEGER,
+  last_utterance_seq  INTEGER,
+  CHECK ((embedding IS NULL) = (embedding_model IS NULL)),
+  CHECK ((first_utterance_seq IS NULL) = (last_utterance_seq IS NULL)),
+  CHECK ((kind = 'reflection') = (source = 'reflection'))
+) STRICT";
+
+        const string MemoryColumns =
+            "seq, persona_id, kind, source, text, created, last_used, importance, embedding, embedding_model, " +
+            "first_utterance_seq, last_utterance_seq";
+
+        /// <summary>今の記憶を、番号も含めて、すべての列をそのまま、版 7 の表に写す。</summary>
+        const string CopyMemoriesToVersion7 =
+            "INSERT INTO memories_version7 (" + MemoryColumns + ") SELECT " + MemoryColumns + " FROM memories";
+
+        const string DropMemories = "DROP TABLE memories";
+
+        const string RenameMemoriesVersion7 = "ALTER TABLE memories_version7 RENAME TO memories";
+
+        /// <summary>内省の根拠。内省の記憶の番号と、根拠にした記憶の番号の組みを持つ。</summary>
+        const string CreateReflectionEvidence = @"
+CREATE TABLE reflection_evidence (
+  reflection_seq INTEGER NOT NULL,
+  evidence_seq   INTEGER NOT NULL,
+  PRIMARY KEY (reflection_seq, evidence_seq)
+) STRICT, WITHOUT ROWID";
+
+        /// <summary>内省の数え始め。最後の内省で数えた観察の、いちばん大きい番号を、キャラクターごとに持つ。</summary>
+        const string CreateReflectionMarks = @"
+CREATE TABLE reflection_marks (
+  persona_id           TEXT    PRIMARY KEY,
+  last_observation_seq INTEGER NOT NULL CHECK (last_observation_seq >= 0)
+) STRICT, WITHOUT ROWID";
+
         /// <summary>引き継ぐときにある発言を、まとめ終えたものとする。開発の中で試した会話を、記憶にしないためである。</summary>
         const string MarkExistingUtterances = @"
 INSERT INTO memory_chat_marks (persona_id, last_summarized_seq)
@@ -125,7 +175,12 @@ SELECT persona_id, max(seq) FROM chat_utterances GROUP BY persona_id";
             new[] { CreateChatUtterances, CreateChatUtterancesIndex },
             new[] { CreateActivityRecords, CreateActivityRecordsIndex, CreateActivityRecordDetails },
             new[] { CreateMemories, CreateMemoriesIndex, CreateMemoryChatMarks, CreateConversationEnds, MarkExistingUtterances },
-            new[] { CreateRelationshipSummaries }
+            new[] { CreateRelationshipSummaries },
+            new[]
+            {
+                CreateMemoriesVersion7, CopyMemoriesToVersion7, DropMemories, RenameMemoriesVersion7, CreateMemoriesIndex,
+                CreateReflectionEvidence, CreateReflectionMarks
+            }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

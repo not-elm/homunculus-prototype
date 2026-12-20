@@ -58,6 +58,39 @@ namespace Hmcs.Remembering
         internal async UniTask<MemorySelection> SelectAsync(
             Guid personaId, IReadOnlyList<IReadOnlyList<float>> queries, int countPerQuery, CancellationToken cancellationToken)
         {
+            var (candidates, each) = await SelectCoreAsync(personaId, queries, countPerQuery, cancellationToken);
+            return new MemorySelection(candidates, Union(each));
+        }
+
+        /// <summary>
+        /// 問いごとに、件数までの記憶を選び、問いごとの結果を、作った時刻の古い順にして、問いと同じ順に返す。
+        /// 選んだ記憶の最後に使った時刻を、すべての問いを選び終えてから、重なりを除いて 1 回で今にする。
+        /// </summary>
+        /// <remarks>
+        /// 候補は 1 回だけ読む。2 つの問いで同じ記憶が選ばれたら、どちらの結果にも入る。
+        /// 最後に使った時刻を書けなかったときは、開発用のログに種類だけを出し、選んだ記憶をそのまま返す。
+        /// </remarks>
+        /// <param name="personaId">記憶を選ぶキャラクターの ID。</param>
+        /// <param name="queries">問いの埋め込み。作るときに渡した名前のモデルで作ったもの。</param>
+        /// <param name="countPerQuery">問いごとに選ぶ件数の上限。1 以上。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="System.IO.IOException">記憶の保存先を使えないか、保存されている記憶を読めない。</exception>
+        internal async UniTask<IReadOnlyList<IReadOnlyList<MemoryRecord>>> SelectEachAsync(
+            Guid personaId, IReadOnlyList<IReadOnlyList<float>> queries, int countPerQuery, CancellationToken cancellationToken)
+        {
+            var (_, each) = await SelectCoreAsync(personaId, queries, countPerQuery, cancellationToken);
+            return each;
+        }
+
+        /// <summary>候補を読み、問いごとに上位を選び、選んだ記憶の最後に使った時刻を書く。</summary>
+        /// <param name="personaId">記憶を選ぶキャラクターの ID。</param>
+        /// <param name="queries">問いの埋め込み。</param>
+        /// <param name="countPerQuery">問いごとに選ぶ件数の上限。1 以上。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>読んだ候補と、問いごとに選んだ記憶。</returns>
+        async UniTask<(IReadOnlyList<MemoryRecord> Candidates, IReadOnlyList<IReadOnlyList<MemoryRecord>> Each)> SelectCoreAsync(
+            Guid personaId, IReadOnlyList<IReadOnlyList<float>> queries, int countPerQuery, CancellationToken cancellationToken)
+        {
             if (queries == null) throw new ArgumentNullException(nameof(queries));
             if (countPerQuery < 1)
             {
@@ -66,30 +99,41 @@ namespace Hmcs.Remembering
 
             var candidates = await ReadCandidatesAsync(personaId, cancellationToken);
             var now = clock();
-            var selected = await UniTask.RunOnThreadPool(
-                () => Rank(candidates, queries, countPerQuery, now), cancellationToken: cancellationToken);
-            await TouchAsync(selected, now, cancellationToken);
-            return new MemorySelection(candidates, selected);
+            var each = await UniTask.RunOnThreadPool(
+                () => RankEach(candidates, queries, countPerQuery, now), cancellationToken: cancellationToken);
+            await TouchAsync(Union(each), now, cancellationToken);
+            return (candidates, each);
         }
 
-        /// <summary>問いごとに上位を選び、重なりを除いて、作った時刻の古い順に並べる。メインスレッドの外で呼ぶ。</summary>
+        /// <summary>問いごとに上位を選び、問いごとに、作った時刻の古い順に並べる。メインスレッドの外で呼ぶ。</summary>
         /// <param name="candidates">選ぶ候補。</param>
         /// <param name="queries">問いの埋め込み。</param>
         /// <param name="countPerQuery">問いごとに選ぶ件数の上限。</param>
         /// <param name="now">新しさを測る、今の時刻。</param>
-        static IReadOnlyList<MemoryRecord> Rank(
+        static IReadOnlyList<IReadOnlyList<MemoryRecord>> RankEach(
             IReadOnlyList<MemoryRecord> candidates, IReadOnlyList<IReadOnlyList<float>> queries, int countPerQuery, DateTime now)
         {
-            if (candidates.Count == 0) return Array.Empty<MemoryRecord>();
+            if (candidates.Count == 0) return queries.Select(_ => (IReadOnlyList<MemoryRecord>)Array.Empty<MemoryRecord>()).ToArray();
 
             var recency = Normalize(candidates.Select(memory => Recency(memory, now)));
             var importance = Normalize(candidates.Select(memory => (double)memory.Importance.GetValueOrDefault()));
             return queries
-                .SelectMany(query => Top(candidates, recency, importance, query, countPerQuery))
-                .Distinct()
-                .OrderBy(memory => memory.Created)
-                .ThenBy(memory => memory.Seq)
+                .Select(query => InCreatedOrder(Top(candidates, recency, importance, query, countPerQuery)))
                 .ToArray();
+        }
+
+        /// <summary>問いごとに選んだ記憶の重なりを除いて、作った時刻の古い順に並べる。</summary>
+        /// <param name="each">問いごとに選んだ記憶。</param>
+        static IReadOnlyList<MemoryRecord> Union(IEnumerable<IReadOnlyList<MemoryRecord>> each)
+        {
+            return InCreatedOrder(each.SelectMany(memories => memories).Distinct());
+        }
+
+        /// <summary>記憶を、作った時刻の古い順に、同じ時刻なら番号の小さい順に並べる。</summary>
+        /// <param name="memories">並べる記憶。</param>
+        static IReadOnlyList<MemoryRecord> InCreatedOrder(IEnumerable<MemoryRecord> memories)
+        {
+            return memories.OrderBy(memory => memory.Created).ThenBy(memory => memory.Seq).ToArray();
         }
 
         /// <summary>1 つの問いで、3 つの点の合計の高い順に、件数までを選ぶ。合計が同じなら、あとに足した記憶を先にする。</summary>

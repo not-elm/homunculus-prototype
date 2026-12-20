@@ -84,6 +84,7 @@ namespace Hmcs.Memory.Sqlite
             {
                 MemorySource.Action => "action",
                 MemorySource.Conversation => "conversation",
+                MemorySource.Reflection => "reflection",
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, null)
             };
         }
@@ -146,6 +147,7 @@ namespace Hmcs.Memory.Sqlite
             {
                 "action" => MemorySource.Action,
                 "conversation" => MemorySource.Conversation,
+                "reflection" => MemorySource.Reflection,
                 _ => throw new FormatException($"出どころ '{text}' は、決まっている値ではありません。")
             };
         }

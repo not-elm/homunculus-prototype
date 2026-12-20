@@ -97,6 +97,44 @@ namespace Hmcs.Remembering
         UniTask UpdateLastUsedAsync(
             IReadOnlyList<MemoryRecord> memories, DateTime lastUsed, CancellationToken cancellationToken);
 
+        /// <summary>
+        /// キャラクターの記憶のうち、作った時刻の新しいほうから件数までを、<see cref="ReadAsync"/> と同じ順に読む。
+        /// 重要度と埋め込みの有無は問わない。最後に使った時刻は書かない。
+        /// </summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="count">読む件数の上限。1 以上。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentOutOfRangeException">件数が 1 より小さい。</exception>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadLatestAsync(Guid personaId, int count, CancellationToken cancellationToken);
+
+        /// <summary>キャラクターの観察のうち、まだ内省に数えていないものの、重要度の合計と、いちばん大きい番号を読む。</summary>
+        /// <remarks>
+        /// 数えるのは、重要度の付いた観察で、番号が、最後の内省で数えた所より大きいものだけである。内省をしたことがなければ、すべての観察を数える。
+        /// </remarks>
+        /// <param name="personaId">数えるキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<UnreflectedImportance> ReadUnreflectedAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// 内省の記憶を足し、根拠の記憶へのつながりを残し、内省に数えた所を進める。3 つを、どれかだけが残らないように書く。
+        /// </summary>
+        /// <param name="reflection">足す内省の記憶。番号は見ない。</param>
+        /// <param name="evidence">根拠にした記憶の番号。そのキャラクターの記憶の番号を 1 つ以上渡す。重なりは 1 つにする。</param>
+        /// <param name="countedUpTo">この内省で数えた観察の、いちばん大きい番号。今の値より小さければ、今の値のままにする。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>保存先が付けた番号を入れた内省の記憶。</returns>
+        /// <exception cref="ArgumentException">
+        /// 記憶が内省でないか、根拠の番号が空か、そのキャラクターの記憶にない番号を含むか、数えた所が 0 より小さい。何も書かない。
+        /// </exception>
+        UniTask<MemoryRecord> AddReflectionAsync(
+            MemoryRecord reflection, IReadOnlyList<long> evidence, long countedUpTo, CancellationToken cancellationToken);
+
+        /// <summary>内省の記憶が根拠にした記憶を、<see cref="ReadAsync"/> と同じ順に読む。</summary>
+        /// <param name="reflection">保存してある内省の記憶。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentException">記憶がないか、内省でないか、まだ保存していない。</exception>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadEvidenceAsync(MemoryRecord reflection, CancellationToken cancellationToken);
+
         /// <summary>キャラクターの、利用者との関係のまとめを読む。</summary>
         /// <param name="personaId">まとめを読むキャラクターの ID。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>

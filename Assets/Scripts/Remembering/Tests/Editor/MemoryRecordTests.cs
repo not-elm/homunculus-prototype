@@ -183,6 +183,35 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.Throws(Is.InstanceOf<ArgumentException>(), () => new UtteranceRange(first, last));
         }
 
+        /// <summary>種類も出どころも内省の記憶は作れ、その種類と出どころを持つ。</summary>
+        [Test]
+        public void Constructor_Reflection_KeepsKindAndSource()
+        {
+            var memory = new MemoryRecord(PersonaId, MemoryKind.Reflection, MemorySource.Reflection, "利用者は星が好きだ。", At(16, 14));
+
+            Assert.That((memory.Kind, memory.Source), Is.EqualTo((MemoryKind.Reflection, MemorySource.Reflection)));
+        }
+
+        /// <summary>種類と出どころの片方だけが内省の記憶は、引数の誤りとして断る。</summary>
+        /// <param name="kind">記憶の種類。</param>
+        /// <param name="source">記憶の出どころ。</param>
+        [TestCase(MemoryKind.Reflection, MemorySource.Action)]
+        [TestCase(MemoryKind.Reflection, MemorySource.Conversation)]
+        [TestCase(MemoryKind.Observation, MemorySource.Reflection)]
+        [TestCase(MemoryKind.Thought, MemorySource.Reflection)]
+        public void Constructor_ReflectionOnOneSide_IsRefused(MemoryKind kind, MemorySource source)
+        {
+            Assert.Throws<ArgumentException>(() => new MemoryRecord(PersonaId, kind, source, "考え", At(16, 14)));
+        }
+
+        /// <summary>内省の記憶は、発言の範囲を持てない。</summary>
+        [Test]
+        public void Constructor_ReflectionWithUtterances_IsRefused()
+        {
+            Assert.Throws<ArgumentException>(() => new MemoryRecord(
+                PersonaId, MemoryKind.Reflection, MemorySource.Reflection, "考え", At(16, 14), new UtteranceRange(1, 2)));
+        }
+
         /// <summary>保存してある記憶の番号は、0 より小さくできない。</summary>
         [Test]
         public void Constructor_NegativeSeq_IsRefused()

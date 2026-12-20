@@ -51,6 +51,23 @@ namespace Hmcs.Conversation.Tests.Editor
             Assert.That(instructions, Does.Contain(StartedIsNotFinished));
         }
 
+        /// <summary>
+        /// 12 月 19 日 15 時 0 分の内省の記憶が選ばれたら、その時刻の「考えたこと」として、文と一緒に入る。
+        /// 考えたことの使い方（確かめたことではないので、決めつけて話さない）も入る。
+        /// </summary>
+        [Test]
+        public async Task ReplyAsync_ThoughtRecalled_SendsItWithUsage()
+        {
+            sandbox.Recall.Memories.Add(new MemoryRecord(
+                sandbox.Persona.Id, MemoryKind.Reflection, MemorySource.Reflection, "利用者は、星の話になると楽しそうだ", At(19, 15)));
+
+            var instructions = await SayForInstructionsAsync();
+
+            Assert.That(instructions, Does.Contain("# 覚えていること\n- 12/19 15:00 考えたこと: 利用者は、星の話になると楽しそうだ"));
+            Assert.That(instructions, Does.Contain(
+                "「考えたこと」は、自分で振り返って思ったことで、確かめたことではない。利用者について考えたことを、決めつけて話さない。"));
+        }
+
         /// <summary>選ばれた記憶がなければ、覚えていることがないと伝えて、返事を頼む。</summary>
         [Test]
         public async Task ReplyAsync_NothingRecalled_SendsNone()

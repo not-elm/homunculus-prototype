@@ -22,7 +22,9 @@ namespace Hmcs.Remembering
                     LlmFailureKind.UnusableAnswer, $"AI の答えから、{subject}を読めませんでした。", usage: answer.Usage);
         }
 
-        static bool IsStorable(string text)
+        /// <summary>文が、空でも空白だけでもなく、保存できない文字を含まないかを調べる。</summary>
+        /// <param name="text">調べる文。</param>
+        internal static bool IsStorable(string text)
         {
             try
             {

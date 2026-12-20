@@ -24,6 +24,68 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(lines, Is.EqualTo("- 01/05 09:05 始めたこと: 本を読み始めた\n- 12/16 14:00 会話: 利用者と星の話をした。🌟"));
         }
 
+        /// <summary>行動の記憶は「始めたこと」、会話の記憶は「会話」、内省の記憶は「考えたこと」の行になる。</summary>
+        [Test]
+        public void MemoryLines_ToList_WritesKindOfEachSource()
+        {
+            var lines = MemoryLines.ToList(new[]
+            {
+                Memory(MemorySource.Action, "本を読み始めた", At(19, 9)),
+                Memory(MemorySource.Conversation, "利用者と星の話をした。", At(19, 10)),
+                Reflection("利用者は、星の話になると楽しそうだ", At(19, 15))
+            });
+
+            Assert.That(lines, Is.EqualTo(
+                "- 12/19 09:00 始めたこと: 本を読み始めた\n" +
+                "- 12/19 10:00 会話: 利用者と星の話をした。\n" +
+                "- 12/19 15:00 考えたこと: 利用者は、星の話になると楽しそうだ"));
+        }
+
+        /// <summary>番号付きの行は、渡した順に、1 から番号を付けて「1. 月/日 時:分 種類: 文」の形にする。</summary>
+        [Test]
+        public void MemoryLines_ToNumberedList_NumbersFromOne()
+        {
+            var lines = MemoryLines.ToNumberedList(new[]
+            {
+                Memory(MemorySource.Action, "本を読み始めた", At(19, 9)),
+                Reflection("本を読むと落ち着く", At(19, 9, 30)),
+                Memory(MemorySource.Conversation, "利用者と星の話をした。", At(19, 10))
+            });
+
+            Assert.That(lines, Is.EqualTo(
+                "1. 12/19 09:00 始めたこと: 本を読み始めた\n" +
+                "2. 12/19 09:30 考えたこと: 本を読むと落ち着く\n" +
+                "3. 12/19 10:00 会話: 利用者と星の話をした。"));
+        }
+
+        /// <summary>番号付きの行にする記憶がなければ、空の文になる。</summary>
+        [Test]
+        public void MemoryLines_ToNumberedList_Empty_IsEmptyText()
+        {
+            Assert.That(MemoryLines.ToNumberedList(Array.Empty<MemoryRecord>()), Is.Empty);
+        }
+
+        /// <summary>
+        /// 会話の記憶 2 件と内省の記憶 1 件で関係をまとめる頼みに、内省の記憶が「考えたこと」として入り、
+        /// 考えたことの使い方（確かめたことではないので、決めつけて書かない）も入る。
+        /// </summary>
+        [Test]
+        public void CreateRequest_Reflection_WritesThoughtWithUsage()
+        {
+            var memories = new[]
+            {
+                Memory(MemorySource.Conversation, "利用者と星の話をした。", At(19, 10)),
+                Memory(MemorySource.Conversation, "利用者とオリオン座を見た。", At(19, 21)),
+                Reflection("利用者は、星の話になると楽しそうだ", At(19, 22))
+            };
+
+            var request = RelationshipPrompt.CreateRequest(PersonaSamples.Create(PersonaId), memories);
+
+            Assert.That(FakeMemoryModel.MaterialOf(request), Does.Contain("- 12/19 22:00 考えたこと: 利用者は、星の話になると楽しそうだ"));
+            Assert.That(request.Instructions, Does.Contain(
+                "「考えたこと」は、自分で振り返って思ったことで、確かめたことではない。利用者について考えたことを、決めつけて書かない。"));
+        }
+
         /// <summary>
         /// 会話の記憶 3 件と行動の記憶 2 件で関係をまとめる頼みに、人物像と、5 件の記憶の日付、時刻、種類、文が古い順に入る。
         /// 指示は、キャラクターの側から 2〜3 文で、相手を「利用者」と書かせる。
@@ -93,6 +155,11 @@ namespace Hmcs.Remembering.Tests.Editor
         {
             var utterances = source == MemorySource.Conversation ? new UtteranceRange(1, 2) : null;
             return new MemoryRecord(PersonaId, MemoryKind.Observation, source, text, created, utterances);
+        }
+
+        static MemoryRecord Reflection(string text, DateTime created)
+        {
+            return new MemoryRecord(PersonaId, MemoryKind.Reflection, MemorySource.Reflection, text, created);
         }
     }
 }

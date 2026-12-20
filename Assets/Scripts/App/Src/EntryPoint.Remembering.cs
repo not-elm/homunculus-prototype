@@ -15,13 +15,13 @@ namespace Hmcs.App
         const int EmbeddingDimensions = 1536;
 
         /// <summary>
-        /// 記憶を足す部品と、返事のために記憶を選ぶ部品を作り、関係のまとめと、起動のときの埋め残しの片付けを始める。
+        /// 記憶を足す部品と、返事のために記憶を選ぶ部品を作り、関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
         /// </summary>
         /// <param name="database">記憶の保存先を持つデータベース。</param>
         /// <param name="connection">埋め込みのモデルを作る、AI の接続。</param>
-        /// <param name="model">重要度と関係のまとめを頼む AI。</param>
+        /// <param name="model">重要度、関係のまとめ、内省を頼む AI。</param>
         /// <param name="persona">記憶を持つペルソナ。</param>
-        /// <param name="cancellationToken">取り消されたら、記憶を足すのと、関係をまとめるのをやめる合図。</param>
+        /// <param name="cancellationToken">取り消されたら、記憶を足すのと、関係をまとめるのと、内省するのをやめる合図。</param>
         /// <returns>行動の観察を頼むのに使う、記憶を足す部品と、会話の部品に渡す、返事のために記憶を選ぶ部品。</returns>
         static (MemoryKeeper Keeper, IReplyRecall Recall) StartRemembering(
             MemoryDatabase database, OpenAIConnection connection, ILanguageModel model, Persona persona,
@@ -30,7 +30,9 @@ namespace Hmcs.App
             var embedder = connection.CreateEmbeddingModel(EmbeddingModelName, EmbeddingDimensions);
             var keeper = new MemoryKeeper(persona, database.Memories, model, embedder, EmbeddingModelName, cancellationToken);
             keeper.Saved += () => Debug.Log($"{LogPrefix} 記憶を保存した。");
-            var recall = StartRecalling(keeper, database, model, embedder, cancellationToken);
+            var retriever = new MemoryRetriever(database.Memories, EmbeddingModelName, () => DateTime.Now);
+            var recall = StartRecalling(keeper, database, model, embedder, retriever, cancellationToken);
+            StartReflecting(keeper, database, model, embedder, retriever, cancellationToken);
             keeper.FillPending();
             return (keeper, recall);
         }
@@ -41,16 +43,32 @@ namespace Hmcs.App
         /// <param name="database">記憶と関係のまとめの保存先を持つデータベース。</param>
         /// <param name="model">関係のまとめを頼む AI。</param>
         /// <param name="embedder">問いの埋め込みを頼むモデル。記憶の埋め込みと同じモデルにする。</param>
+        /// <param name="retriever">記憶を選ぶ部品。内省する部品と分け合う。</param>
         /// <param name="cancellationToken">取り消されたら、関係をまとめるのをやめる合図。</param>
         static IReplyRecall StartRecalling(
-            MemoryKeeper keeper, MemoryDatabase database, ILanguageModel model, IEmbeddingModel embedder,
+            MemoryKeeper keeper, MemoryDatabase database, ILanguageModel model, IEmbeddingModel embedder, MemoryRetriever retriever,
             CancellationToken cancellationToken)
         {
-            var retriever = new MemoryRetriever(database.Memories, EmbeddingModelName, () => DateTime.Now);
             var relationship = new RelationshipKeeper(
                 keeper, database.Memories, model, embedder, retriever, () => DateTime.Now, cancellationToken);
             relationship.Start();
             return new ReplyRecall(embedder, retriever, relationship);
+        }
+
+        /// <summary>内省する部品を作って始める。</summary>
+        /// <remarks>内省する部品が、埋め残しの片付けで付いた観察も数えられるように、片付けを始める前に呼ぶ。</remarks>
+        /// <param name="keeper">記憶を足す部品。</param>
+        /// <param name="database">記憶の保存先を持つデータベース。</param>
+        /// <param name="model">問いと考えを頼む AI。</param>
+        /// <param name="embedder">問いの埋め込みを頼むモデル。記憶の埋め込みと同じモデルにする。</param>
+        /// <param name="retriever">記憶を選ぶ部品。関係をまとめる部品と分け合う。</param>
+        /// <param name="cancellationToken">取り消されたら、内省するのをやめる合図。</param>
+        static void StartReflecting(
+            MemoryKeeper keeper, MemoryDatabase database, ILanguageModel model, IEmbeddingModel embedder, MemoryRetriever retriever,
+            CancellationToken cancellationToken)
+        {
+            var reflector = new Reflector(keeper, database.Memories, model, embedder, retriever, () => DateTime.Now, cancellationToken);
+            reflector.Start();
         }
 
         /// <summary>会話をまとめる部品を作り、区切られないまま残った会話を閉じて、まとめ始める。</summary>

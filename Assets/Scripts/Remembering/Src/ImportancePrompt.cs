@@ -6,7 +6,7 @@ using Hmcs.Prompting;
 namespace Hmcs.Remembering
 {
     /// <summary>記憶の重要度を決めてもらうための、AI への頼みを組み立てる。</summary>
-    /// <remarks>基準の例は、Generative Agents の公式の実装にならい、出来事の記憶と会話の記憶で分ける。</remarks>
+    /// <remarks>基準の例は、Generative Agents の公式の実装にならい、出来事の記憶と会話の記憶で分ける。内省の記憶にも、別の例を使う。</remarks>
     internal static class ImportancePrompt
     {
         const string InstructionsTemplate = @"あなたは、渡された人物として、自分の記憶を振り返ります。
@@ -45,6 +45,8 @@ namespace Hmcs.Remembering
             {
                 MemorySource.Action => string.Format(InstructionsTemplate, "歯をみがく、ベッドを整える", "出来事", "別れ、合格"),
                 MemorySource.Conversation => string.Format(InstructionsTemplate, "朝のあいさつ", "会話", "別れ話、けんか"),
+                MemorySource.Reflection => string.Format(
+                    InstructionsTemplate, "「朝の散歩は気持ちがいい」", "考え", "「自分がいちばん大事にしているのは、利用者と過ごす時間だ」"),
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source, null)
             };
         }

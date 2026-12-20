@@ -15,7 +15,7 @@ namespace Hmcs.Remembering
         /// <summary>新しい記憶を作る。最後に使った時刻は作った時刻にし、重要度と埋め込みは、まだ付けない。</summary>
         /// <param name="personaId">どのキャラクターの記憶か。</param>
         /// <param name="kind">種類。</param>
-        /// <param name="source">出どころ。</param>
+        /// <param name="source">出どころ。種類が内省なら内省、内省でなければ内省以外にする。</param>
         /// <param name="text">記憶の文。空や空白だけにはできない。</param>
         /// <param name="created">作った時刻。PC の現地の時刻で渡す。秒より細かい部分は切り捨てる。</param>
         /// <param name="utterances">会話の記憶なら、まとめた発言の範囲。ほかは null。</param>
@@ -32,7 +32,7 @@ namespace Hmcs.Remembering
         /// <param name="seq">足した順の番号。まだ保存していなければ 0。</param>
         /// <param name="personaId">どのキャラクターの記憶か。</param>
         /// <param name="kind">種類。</param>
-        /// <param name="source">出どころ。</param>
+        /// <param name="source">出どころ。種類が内省なら内省、内省でなければ内省以外にする。</param>
         /// <param name="text">記憶の文。空や空白だけにはできない。</param>
         /// <param name="created">作った時刻。PC の現地の時刻で渡す。秒より細かい部分は切り捨てる。</param>
         /// <param name="lastUsed">最後に使った時刻。PC の現地の時刻で渡す。秒より細かい部分は切り捨てる。</param>
@@ -57,7 +57,7 @@ namespace Hmcs.Remembering
             Seq = seq >= 0 ? seq : throw new ArgumentOutOfRangeException(nameof(seq), seq, "番号は 0 以上にします。");
             PersonaId = personaId != Guid.Empty ? personaId : throw new ArgumentException("ID が空です。", nameof(personaId));
             Kind = RequireDefined(kind, nameof(kind));
-            Source = RequireDefined(source, nameof(source));
+            Source = RequirePairedSource(kind, RequireDefined(source, nameof(source)), nameof(source));
             Text = StorableText.RequireFilled(text, nameof(text));
             Created = RequireLocalTime(created, nameof(created));
             LastUsed = RequireLocalTime(lastUsed, nameof(lastUsed));
@@ -119,6 +119,17 @@ namespace Hmcs.Remembering
             return Enum.IsDefined(typeof(T), value)
                 ? value
                 : throw new ArgumentOutOfRangeException(paramName, value, "決まっている値ではありません。");
+        }
+
+        /// <summary>出どころの内省は、種類の内省と組みでだけ許す。</summary>
+        /// <param name="kind">記憶の種類。</param>
+        /// <param name="source">確かめる出どころ。</param>
+        /// <param name="paramName">例外に入れる、引数の名前。</param>
+        static MemorySource RequirePairedSource(MemoryKind kind, MemorySource source, string paramName)
+        {
+            return (kind == MemoryKind.Reflection) == (source == MemorySource.Reflection)
+                ? source
+                : throw new ArgumentException("種類と出どころは、両方とも内省にするか、両方とも内省以外にします。", paramName);
         }
 
         static DateTime RequireLocalTime(DateTime value, string paramName)

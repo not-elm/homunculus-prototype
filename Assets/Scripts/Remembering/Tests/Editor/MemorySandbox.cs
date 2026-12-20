@@ -14,7 +14,7 @@ namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
     /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、
-    /// 関係をまとめる部品、開発用のログ。
+    /// 関係をまとめる部品、内省する部品、開発用のログ。
     /// </summary>
     internal sealed class MemorySandbox : IUniTaskAsyncDisposable
     {
@@ -47,6 +47,9 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>関係をまとめる部品。<see cref="StartRelationshipAsync"/> で作り、開き直すとなくなる。</summary>
         internal RelationshipKeeper Relationship { get; private set; }
+
+        /// <summary>内省する部品。<see cref="StartReflector"/> で作り、開き直すとなくなる。</summary>
+        internal Reflector Reflector { get; private set; }
 
         /// <summary>部品が使う時計の、今の時刻。</summary>
         internal DateTime Now { get; set; } = new DateTime(2026, 12, 16, 14, 0, 0);
@@ -126,6 +129,43 @@ namespace Hmcs.Remembering.Tests.Editor
             return Store.AddAsync(memory, CancellationToken.None);
         }
 
+        /// <summary>
+        /// 記憶を足す部品を通さずに、重要度と、偽のモデルの埋め込みが付いた行動の観察を、件数ぶん保存する。
+        /// 文は「行動 0」「行動 1」…、作った時刻は 12 月 15 日 0 時から 10 分ずつ後にする。
+        /// </summary>
+        /// <param name="count">保存する件数。</param>
+        /// <param name="importance">どの観察にも付ける重要度。</param>
+        /// <returns>保存した観察。作った時刻の古い順。</returns>
+        internal async UniTask<IReadOnlyList<MemoryRecord>> SaveFilledObservationsAsync(int count, int importance)
+        {
+            var saved = new List<MemoryRecord>();
+            for (var i = 0; i < count; i++)
+            {
+                var created = new DateTime(2026, 12, 15, 0, 0, 0).AddMinutes(i * 10);
+                saved.Add(await SaveFilledAsync(MemorySource.Action, $"行動 {i}", created, importance));
+            }
+
+            return saved;
+        }
+
+        /// <summary>記憶を足す部品と内省する部品を通さずに、重要度と、偽のモデルの埋め込みが付いた内省の記憶を保存する。根拠は残さない。</summary>
+        /// <param name="text">記憶の文。埋め込みは、この文から作る。</param>
+        /// <param name="created">作った時刻。最後に使った時刻も、この時刻にする。</param>
+        /// <param name="importance">重要度。</param>
+        internal UniTask<MemoryRecord> SaveFilledReflectionAsync(string text, DateTime created, int importance = 5)
+        {
+            var memory = new MemoryRecord(
+                0, Persona.Id, MemoryKind.Reflection, MemorySource.Reflection, text, created, created, importance,
+                new MemoryEmbedding(FakeEmbeddingModel.VectorOf(text), FakeEmbeddingModel.ModelName), null);
+            return Store.AddAsync(memory, CancellationToken.None);
+        }
+
+        /// <summary>用意してあるペルソナの、まだ内省に数えていない観察の重要度の合計を読む。</summary>
+        internal async UniTask<int> ReadUnreflectedSumAsync()
+        {
+            return (await Store.ReadUnreflectedAsync(Persona.Id, CancellationToken.None)).Sum;
+        }
+
         /// <summary>利用者とキャラクターが、交互に話したことにして、発言を保存する。利用者から話し始める。</summary>
         /// <param name="lines">発言の文と時刻。話した順に並べる。</param>
         /// <returns>最後に保存した発言。</returns>
@@ -165,6 +205,21 @@ namespace Hmcs.Remembering.Tests.Editor
             await SettleAsync();
         }
 
+        /// <summary>内省する部品を作って始め、起動のときに合計を見て、要るときの内省が終わるまで待つ。</summary>
+        internal async UniTask StartReflectorAsync()
+        {
+            StartReflector();
+            await SettleAsync();
+        }
+
+        /// <summary>内省する部品を作って始める。起動のときの内省は、待たない。</summary>
+        internal void StartReflector()
+        {
+            var retriever = new MemoryRetriever(Store, FakeEmbeddingModel.ModelName, () => Now);
+            Reflector = new Reflector(Keeper, Store, Model, Embedder, retriever, () => Now, lifetime.Token);
+            Reflector.Start();
+        }
+
         /// <summary>返事のあとの判断の答えを、会話をまとめる部品に渡し、区切りとまとめが終わるまで待つ。</summary>
         /// <param name="reply">判断した返事。</param>
         /// <param name="newConversationStarted">新しい会話が始まったという答えか。</param>
@@ -175,7 +230,7 @@ namespace Hmcs.Remembering.Tests.Editor
             await SettleAsync();
         }
 
-        /// <summary>記憶を足す部品、会話をまとめる部品、関係をまとめる部品が、頼まれた仕事をすべて終えるまで待つ。</summary>
+        /// <summary>記憶を足す部品、会話をまとめる部品、関係をまとめる部品、内省する部品が、頼まれた仕事をすべて終えるまで待つ。</summary>
         internal async UniTask SettleAsync()
         {
             for (var round = 0; round < 3; round++)
@@ -183,11 +238,13 @@ namespace Hmcs.Remembering.Tests.Editor
                 await Keeper.WaitUntilIdleAsync();
                 if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
                 if (Relationship != null) await Relationship.WaitUntilIdleAsync();
+                if (Reflector != null) await Reflector.WaitUntilIdleAsync();
             }
         }
 
         /// <summary>
-        /// アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品と関係をまとめる部品はなくなる。
+        /// アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品、関係をまとめる部品、
+        /// 内省する部品はなくなる。
         /// </summary>
         /// <param name="sqlWhileClosed">閉じている間に、別の接続から、渡した順に 1 つずつ実行する SQL の文。</param>
         internal async UniTask ReopenAsync(params string[] sqlWhileClosed)
@@ -236,9 +293,11 @@ namespace Hmcs.Remembering.Tests.Editor
             lifetime.Cancel();
             if (Memorizer != null) await Memorizer.WaitUntilIdleAsync();
             if (Relationship != null) await Relationship.WaitUntilIdleAsync();
+            if (Reflector != null) await Reflector.WaitUntilIdleAsync();
             await Keeper.WaitUntilIdleAsync();
             Memorizer = null;
             Relationship = null;
+            Reflector = null;
             await database.DisposeAsync();
             lifetime.Dispose();
         }

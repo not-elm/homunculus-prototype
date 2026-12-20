@@ -11,6 +11,7 @@ namespace Hmcs.Memory.Sqlite
     /// <summary>
     /// 記憶を、データベースの memories 表に足し、読み戻す。記憶 1 件が 1 行になる。
     /// どの発言までを記憶にしたかは、memory_chat_marks 表に、キャラクターごとの印として持つ。
+    /// 内省の根拠は reflection_evidence 表に、内省の数え始めは reflection_marks 表に持つ。
     /// </summary>
     internal sealed class SqliteMemoryStore : IMemoryStore
     {
@@ -86,6 +87,33 @@ ORDER BY seq";
             "WHERE persona_id = ?1 AND importance IS NOT NULL AND embedding_model = ?2 ORDER BY created, seq";
 
         const string UpdateLastUsed = "UPDATE memories SET last_used = ?1 WHERE seq = ?2 AND persona_id = ?3";
+
+        /// <summary>?1 のキャラクターの、作った時刻の新しいほうから ?2 件を、作った時刻の古い順に読む。</summary>
+        const string SelectLatest =
+            "SELECT " + MemoryColumns + " FROM (" +
+            "SELECT " + MemoryColumns + " FROM memories WHERE persona_id = ?1 ORDER BY created DESC, seq DESC LIMIT ?2" +
+            ") ORDER BY created, seq";
+
+        /// <summary>?1 のキャラクターの観察のうち、重要度が付き、番号が数え始めより大きいものの、重要度の合計と、いちばん大きい番号。</summary>
+        const string SelectUnreflected = @"
+SELECT coalesce(sum(importance), 0) AS total, coalesce(max(seq), 0) AS last_seq FROM memories
+WHERE persona_id = ?1 AND kind = 'observation' AND importance IS NOT NULL
+  AND seq > coalesce((SELECT last_observation_seq FROM reflection_marks WHERE persona_id = ?1), 0)";
+
+        const string CountOwnMemory = "SELECT count(*) FROM memories WHERE persona_id = ?1 AND seq = ?2";
+
+        const string InsertEvidence = "INSERT INTO reflection_evidence (reflection_seq, evidence_seq) VALUES (?1, ?2)";
+
+        /// <summary>数え始めを、渡した番号と今の値の大きいほうにする。</summary>
+        const string UpsertReflectionMark = @"
+INSERT INTO reflection_marks (persona_id, last_observation_seq) VALUES (?1, ?2)
+ON CONFLICT (persona_id) DO UPDATE SET
+  last_observation_seq = max(last_observation_seq, excluded.last_observation_seq)";
+
+        const string SelectEvidence =
+            "SELECT " + MemoryColumns + " FROM memories " +
+            "WHERE persona_id = ?1 AND seq IN (SELECT evidence_seq FROM reflection_evidence WHERE reflection_seq = ?2) " +
+            "ORDER BY created, seq";
 
         const string SelectRelationship =
             "SELECT text, created, last_conversation_seq FROM relationship_summaries WHERE persona_id = ?";
@@ -211,6 +239,51 @@ ON CONFLICT (persona_id) DO UPDATE SET
 
             var rows = memories.ToArray();
             await database.RunAsync(connection => WriteLastUsed(connection, rows, lastUsed), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadLatestAsync(Guid personaId, int count, CancellationToken cancellationToken)
+        {
+            if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "1 件以上にします。");
+
+            return database.RunAsync(connection => ReadLatest(connection, personaId, count), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<UnreflectedImportance> ReadUnreflectedAsync(Guid personaId, CancellationToken cancellationToken)
+        {
+            return database.RunAsync(
+                connection => connection.QueryToEnd<UnreflectedImportanceRow>(SelectUnreflected, PersonaRow.ToText(personaId))
+                    .Single().ToImportance(),
+                cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public async UniTask<MemoryRecord> AddReflectionAsync(
+            MemoryRecord reflection, IReadOnlyList<long> evidence, long countedUpTo, CancellationToken cancellationToken)
+        {
+            if (reflection == null) throw new ArgumentNullException(nameof(reflection));
+            if (reflection.Kind != MemoryKind.Reflection) throw new ArgumentException("内省の記憶ではありません。", nameof(reflection));
+            if (evidence == null) throw new ArgumentNullException(nameof(evidence));
+            if (evidence.Count == 0) throw new ArgumentException("根拠の記憶の番号がありません。", nameof(evidence));
+            if (countedUpTo < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(countedUpTo), countedUpTo, "番号は 0 以上にします。");
+            }
+
+            var seqs = evidence.Distinct().ToArray();
+            return await database.RunAsync(
+                connection => InsertReflection(connection, reflection, seqs, countedUpTo), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadEvidenceAsync(MemoryRecord reflection, CancellationToken cancellationToken)
+        {
+            if (reflection == null) throw new ArgumentNullException(nameof(reflection));
+            if (reflection.Kind != MemoryKind.Reflection) throw new ArgumentException("内省の記憶ではありません。", nameof(reflection));
+            if (reflection.Seq == 0) throw new ArgumentException("まだ保存していない記憶です。", nameof(reflection));
+
+            return database.RunAsync(connection => ReadEvidence(connection, reflection), cancellationToken);
         }
 
         /// <inheritdoc />
@@ -348,6 +421,51 @@ ON CONFLICT (persona_id) DO UPDATE SET
                 }
             });
             return true;
+        }
+
+        static IReadOnlyList<MemoryRecord> ReadLatest(SQLiteConnection connection, Guid personaId, int count)
+        {
+            var rows = connection.QueryToEnd<MemoryRow>(SelectLatest, PersonaRow.ToText(personaId), count);
+            return rows.Select(row => row.ToRecord(personaId)).ToArray();
+        }
+
+        /// <summary>根拠を確かめてから、内省の記憶の行、根拠の行、数え始めを、1 つのトランザクションで書く。</summary>
+        /// <param name="connection">書くのに使う接続。</param>
+        /// <param name="reflection">足す内省の記憶。</param>
+        /// <param name="evidence">根拠にした記憶の番号。重なりはない。</param>
+        /// <param name="countedUpTo">この内省で数えた観察の、いちばん大きい番号。</param>
+        /// <exception cref="ArgumentException">根拠に、そのキャラクターの記憶にない番号がある。何も書かない。</exception>
+        static MemoryRecord InsertReflection(
+            SQLiteConnection connection, MemoryRecord reflection, IReadOnlyList<long> evidence, long countedUpTo)
+        {
+            MemoryRecord added = null;
+            connection.RunInTransaction(() =>
+            {
+                RequireOwnMemories(connection, reflection.PersonaId, evidence);
+                added = Insert(connection, reflection);
+                foreach (var seq in evidence) connection.Execute(InsertEvidence, added.Seq, seq);
+                connection.Execute(UpsertReflectionMark, PersonaRow.ToText(reflection.PersonaId), countedUpTo);
+            });
+            return added;
+        }
+
+        /// <summary>番号が、どれもそのキャラクターの記憶のものかを確かめる。</summary>
+        /// <param name="connection">読むのに使う接続。</param>
+        /// <param name="personaId">キャラクターの ID。</param>
+        /// <param name="seqs">確かめる番号。</param>
+        /// <exception cref="ArgumentException">そのキャラクターの記憶にない番号がある。</exception>
+        static void RequireOwnMemories(SQLiteConnection connection, Guid personaId, IEnumerable<long> seqs)
+        {
+            var id = PersonaRow.ToText(personaId);
+            if (seqs.All(seq => connection.ExecuteScalar<int>(CountOwnMemory, id, seq) == 1)) return;
+
+            throw new ArgumentException("根拠に、そのキャラクターの記憶にない番号があります。", "evidence");
+        }
+
+        static IReadOnlyList<MemoryRecord> ReadEvidence(SQLiteConnection connection, MemoryRecord reflection)
+        {
+            var rows = connection.QueryToEnd<MemoryRow>(SelectEvidence, PersonaRow.ToText(reflection.PersonaId), reflection.Seq);
+            return rows.Select(row => row.ToRecord(reflection.PersonaId)).ToArray();
         }
 
         static RelationshipSummary ReadRelationship(SQLiteConnection connection, Guid personaId)

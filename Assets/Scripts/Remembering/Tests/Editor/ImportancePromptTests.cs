@@ -50,6 +50,23 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(material, Does.Contain("星の話をした。"));
         }
 
+        /// <summary>内省の記憶の頼みには、人物像と内省の文と、内省の基準の例が入り、出来事と会話の基準の例は入らない。</summary>
+        [Test]
+        public void CreateRequest_Reflection_UsesReflectionExamples()
+        {
+            var reflection = new MemoryRecord(
+                PersonaId, MemoryKind.Reflection, MemorySource.Reflection, "利用者は、星の話になると楽しそうだ。", At(16, 14));
+
+            var material = FakeMemoryModel.MaterialOf(ImportancePrompt.CreateRequest(PersonaSamples.Create(PersonaId), reflection));
+
+            Assert.That(material, Does.Contain("名前: ミナ"));
+            Assert.That(material, Does.Contain("利用者は、星の話になると楽しそうだ。"));
+            Assert.That(material, Does.Contain("朝の散歩は気持ちがいい"));
+            Assert.That(material, Does.Contain("自分がいちばん大事にしているのは、利用者と過ごす時間だ"));
+            Assert.That(material, Does.Not.Contain("歯をみがく"));
+            Assert.That(material, Does.Not.Contain("朝のあいさつ"));
+        }
+
         /// <summary>答えの形は、重要度の整数だけを持つオブジェクトである。</summary>
         [Test]
         public void AnswerFormat_RequiresIntegerImportance()
