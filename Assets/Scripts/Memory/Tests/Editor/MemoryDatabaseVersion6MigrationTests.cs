@@ -214,7 +214,7 @@ VALUES (?, '利用者は、朝にあいさつをしてくれる人だ。', '2026
                 })));
             }
 
-            Assert.That(await UniTask.RunOnThreadPool(() => ReadScalar("PRAGMA user_version")), Is.EqualTo(7));
+            Assert.That(await UniTask.RunOnThreadPool(() => ReadScalar("PRAGMA user_version")), Is.EqualTo(8));
         }
 
         /// <summary>

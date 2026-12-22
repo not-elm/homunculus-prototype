@@ -158,6 +158,29 @@ CREATE TABLE reflection_marks (
   last_observation_seq INTEGER NOT NULL CHECK (last_observation_seq >= 0)
 ) STRICT, WITHOUT ROWID";
 
+        /// <summary>
+        /// 目標の書き換えの記録。キャラクターと計画の日付ごとに 1 行持つ。memory_seq は、材料を読んだときの、記憶のいちばん大きい番号である。
+        /// </summary>
+        const string CreateGoalRevisions = @"
+CREATE TABLE goal_revisions (
+  seq           INTEGER PRIMARY KEY,
+  persona_id    TEXT    NOT NULL,
+  plan_date     TEXT    NOT NULL,
+  revised_at    TEXT    NOT NULL,
+  previous_goal TEXT    NOT NULL,
+  goal          TEXT    NOT NULL,
+  memory_seq    INTEGER NOT NULL CHECK (memory_seq >= 0),
+  UNIQUE (persona_id, plan_date)
+) STRICT";
+
+        /// <summary>目標の書き換えの根拠。書き換えの記録の番号と、根拠にした記憶の番号の組みを持つ。</summary>
+        const string CreateGoalRevisionEvidence = @"
+CREATE TABLE goal_revision_evidence (
+  revision_seq INTEGER NOT NULL,
+  evidence_seq INTEGER NOT NULL,
+  PRIMARY KEY (revision_seq, evidence_seq)
+) STRICT, WITHOUT ROWID";
+
         /// <summary>引き継ぐときにある発言を、まとめ終えたものとする。開発の中で試した会話を、記憶にしないためである。</summary>
         const string MarkExistingUtterances = @"
 INSERT INTO memory_chat_marks (persona_id, last_summarized_seq)
@@ -180,7 +203,8 @@ SELECT persona_id, max(seq) FROM chat_utterances GROUP BY persona_id";
             {
                 CreateMemoriesVersion7, CopyMemoriesToVersion7, DropMemories, RenameMemoriesVersion7, CreateMemoriesIndex,
                 CreateReflectionEvidence, CreateReflectionMarks
-            }
+            },
+            new[] { CreateGoalRevisions, CreateGoalRevisionEvidence }
         };
 
         /// <summary>今の版になるまで、足りない移行を行う。</summary>

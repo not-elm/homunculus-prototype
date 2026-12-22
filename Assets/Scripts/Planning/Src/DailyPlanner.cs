@@ -108,6 +108,26 @@ namespace Hmcs.Planning
             }
         }
 
+        /// <summary>保存されている今日の計画を返す。AI には頼まず、何も保存しない。</summary>
+        /// <remarks>メインスレッドから呼ぶ。計画を作っている頼みの終わりは待たない。</remarks>
+        /// <param name="persona">計画を探すペルソナ。</param>
+        /// <param name="now">今の時刻。PC の現地の時刻で渡す。午前 4 時を、日の区切りとする。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>今日の計画。保存されていなければ null。</returns>
+        /// <exception cref="ArgumentException">引数が決まりに合わない。</exception>
+        /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
+        /// <exception cref="IOException">計画の保存先を使えない。または、保存されている計画を読めない。</exception>
+        public async UniTask<DailyPlan> FindTodayAsync(Persona persona, DateTime now, CancellationToken cancellationToken)
+        {
+            RequireMainThread();
+            RequirePersona(persona, nameof(persona));
+            RequireLocalTime(now, nameof(now));
+
+            var today = DailyPlan.DateAt(now);
+            var latest = await plans.FindLatestAsync(persona.Id, today, cancellationToken);
+            return latest?.Date == today ? latest : null;
+        }
+
         static void RequireMainThread()
         {
             if (PlayerLoopHelper.IsMainThread) return;

@@ -14,7 +14,7 @@ namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
     /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、
-    /// 関係をまとめる部品、内省する部品、開発用のログ。
+    /// 関係をまとめる部品、内省する部品、目標を書き換える部品、開発用のログ。
     /// </summary>
     internal sealed class MemorySandbox : IUniTaskAsyncDisposable
     {
@@ -51,11 +51,17 @@ namespace Hmcs.Remembering.Tests.Editor
         /// <summary>内省する部品。<see cref="StartReflector"/> で作り、開き直すとなくなる。</summary>
         internal Reflector Reflector { get; private set; }
 
+        /// <summary>目標を書き換える部品。<see cref="StartReviserAsync"/> で作り、開き直すとなくなる。</summary>
+        internal GoalReviser Reviser { get; private set; }
+
         /// <summary>部品が使う時計の、今の時刻。</summary>
         internal DateTime Now { get; set; } = new DateTime(2026, 12, 16, 14, 0, 0);
 
         /// <summary>記憶の保存先。開き直すたびに変わる。</summary>
         internal IMemoryStore Store => database.Memories;
+
+        /// <summary>目標の書き換えの記録の保存先。開き直すたびに変わる。</summary>
+        internal IGoalRevisionStore GoalRevisions => database.GoalRevisions;
 
         /// <summary>発言の保存先。開き直すたびに変わる。</summary>
         internal IChatHistoryStore ChatHistory => database.ChatHistory;
@@ -160,6 +166,15 @@ namespace Hmcs.Remembering.Tests.Editor
             return Store.AddAsync(memory, CancellationToken.None);
         }
 
+        /// <summary>記憶を足す部品と内省する部品を通さずに、重要度と埋め込みのない内省の記憶を保存する。根拠は残さない。</summary>
+        /// <param name="text">記憶の文。</param>
+        /// <param name="created">作った時刻。</param>
+        internal UniTask<MemoryRecord> SaveReflectionAsync(string text, DateTime created)
+        {
+            return Store.AddAsync(
+                new MemoryRecord(Persona.Id, MemoryKind.Reflection, MemorySource.Reflection, text, created), CancellationToken.None);
+        }
+
         /// <summary>用意してあるペルソナの、まだ内省に数えていない観察の重要度の合計を読む。</summary>
         internal async UniTask<int> ReadUnreflectedSumAsync()
         {
@@ -218,6 +233,28 @@ namespace Hmcs.Remembering.Tests.Editor
             var retriever = new MemoryRetriever(Store, FakeEmbeddingModel.ModelName, () => Now);
             Reflector = new Reflector(Keeper, Store, Model, Embedder, retriever, () => Now, lifetime.Token);
             Reflector.Start();
+        }
+
+        /// <summary>用意してあるペルソナを、ペルソナの保存先に保存してから、目標を書き換える部品を作る。</summary>
+        internal async UniTask StartReviserAsync()
+        {
+            await database.Personas.SaveAsync(Keeper.Persona, CancellationToken.None);
+            var retriever = new MemoryRetriever(Store, FakeEmbeddingModel.ModelName, () => Now);
+            Reviser = new GoalReviser(Keeper, Store, GoalRevisions, Model, Embedder, retriever, () => Now);
+        }
+
+        /// <summary>記憶を足す部品が今持っているペルソナで、計画の日付の目標の書き換えを頼む。</summary>
+        /// <param name="planDate">これから作る計画の日付。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        internal UniTask<Persona> ReviseAsync(DateTime planDate, CancellationToken cancellationToken = default)
+        {
+            return Reviser.ReviseAsync(Keeper.Persona, planDate, cancellationToken);
+        }
+
+        /// <summary>ペルソナの保存先から、用意してあるペルソナを読む。</summary>
+        internal UniTask<Persona> FindSavedPersonaAsync()
+        {
+            return database.Personas.FindAsync(Persona.Id, CancellationToken.None);
         }
 
         /// <summary>返事のあとの判断の答えを、会話をまとめる部品に渡し、区切りとまとめが終わるまで待つ。</summary>
@@ -298,6 +335,7 @@ namespace Hmcs.Remembering.Tests.Editor
             Memorizer = null;
             Relationship = null;
             Reflector = null;
+            Reviser = null;
             await database.DisposeAsync();
             lifetime.Dispose();
         }

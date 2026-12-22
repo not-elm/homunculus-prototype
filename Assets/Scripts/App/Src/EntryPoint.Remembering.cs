@@ -15,15 +15,17 @@ namespace Hmcs.App
         const int EmbeddingDimensions = 1536;
 
         /// <summary>
-        /// 記憶を足す部品と、返事のために記憶を選ぶ部品を作り、関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
+        /// 記憶を足す部品と、返事のために記憶を選ぶ部品と、目標を書き換える部品を作り、関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
         /// </summary>
         /// <param name="database">記憶の保存先を持つデータベース。</param>
         /// <param name="connection">埋め込みのモデルを作る、AI の接続。</param>
-        /// <param name="model">重要度、関係のまとめ、内省を頼む AI。</param>
+        /// <param name="model">重要度、関係のまとめ、内省、目標の書き換えを頼む AI。</param>
         /// <param name="persona">記憶を持つペルソナ。</param>
         /// <param name="cancellationToken">取り消されたら、記憶を足すのと、関係をまとめるのと、内省するのをやめる合図。</param>
-        /// <returns>行動の観察を頼むのに使う、記憶を足す部品と、会話の部品に渡す、返事のために記憶を選ぶ部品。</returns>
-        static (MemoryKeeper Keeper, IReplyRecall Recall) StartRemembering(
+        /// <returns>
+        /// 行動の観察を頼むのに使う、記憶を足す部品と、会話の部品に渡す、返事のために記憶を選ぶ部品と、1 日を回す部品に渡す、目標を書き換える部品。
+        /// </returns>
+        static (MemoryKeeper Keeper, IReplyRecall Recall, GoalReviser Reviser) StartRemembering(
             MemoryDatabase database, OpenAIConnection connection, ILanguageModel model, Persona persona,
             CancellationToken cancellationToken)
         {
@@ -34,7 +36,9 @@ namespace Hmcs.App
             var recall = StartRecalling(keeper, database, model, embedder, retriever, cancellationToken);
             StartReflecting(keeper, database, model, embedder, retriever, cancellationToken);
             keeper.FillPending();
-            return (keeper, recall);
+            var reviser = new GoalReviser(
+                keeper, database.Memories, database.GoalRevisions, model, embedder, retriever, () => DateTime.Now);
+            return (keeper, recall, reviser);
         }
 
         /// <summary>利用者との関係をまとめる部品を始め、返事のために記憶を選ぶ部品を作る。</summary>

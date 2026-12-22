@@ -188,7 +188,7 @@ VALUES (?, 'observation', 'action', '本を読み始めた', '2026-12-13T09:00:0
                 })));
             }
 
-            Assert.That(await UniTask.RunOnThreadPool(() => ReadScalar("PRAGMA user_version")), Is.EqualTo(7));
+            Assert.That(await UniTask.RunOnThreadPool(() => ReadScalar("PRAGMA user_version")), Is.EqualTo(8));
         }
 
         /// <summary>版 5 のファイルを開いても、記憶と、まとめ終えた発言の印と、会話の区切りは、同じ値で残る。</summary>

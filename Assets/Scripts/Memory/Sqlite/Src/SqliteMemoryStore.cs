@@ -27,7 +27,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 INSERT INTO memory_chat_marks (persona_id, last_summarized_seq) VALUES (?1, ?2)
 ON CONFLICT (persona_id) DO UPDATE SET last_summarized_seq = excluded.last_summarized_seq";
 
-        const string MemoryColumns =
+        /// <summary>記憶の行を読むときの列。<see cref="MemoryRow"/> の列と同じである。</summary>
+        internal const string MemoryColumns =
             "seq, kind, source, text, created, last_used, importance, embedding, embedding_model, first_utterance_seq, last_utterance_seq";
 
         const string SelectMemories =
@@ -92,6 +93,15 @@ ORDER BY seq";
         const string SelectLatest =
             "SELECT " + MemoryColumns + " FROM (" +
             "SELECT " + MemoryColumns + " FROM memories WHERE persona_id = ?1 ORDER BY created DESC, seq DESC LIMIT ?2" +
+            ") ORDER BY created, seq";
+
+        const string SelectLastSeq = "SELECT coalesce(max(seq), 0) FROM memories WHERE persona_id = ?";
+
+        /// <summary>?1 のキャラクターの内省のうち、番号が ?2 より大きく ?3 以下のものの、番号の大きいほうから ?4 件を、作った時刻の古い順に読む。</summary>
+        const string SelectReflectionsInRange =
+            "SELECT " + MemoryColumns + " FROM (" +
+            "SELECT " + MemoryColumns + " FROM memories " +
+            "WHERE persona_id = ?1 AND kind = 'reflection' AND seq > ?2 AND seq <= ?3 ORDER BY seq DESC LIMIT ?4" +
             ") ORDER BY created, seq";
 
         /// <summary>?1 のキャラクターの観察のうち、重要度が付き、番号が数え始めより大きいものの、重要度の合計と、いちばん大きい番号。</summary>
@@ -247,6 +257,29 @@ ON CONFLICT (persona_id) DO UPDATE SET
             if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "1 件以上にします。");
 
             return database.RunAsync(connection => ReadLatest(connection, personaId, count), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<long> ReadLastSeqAsync(Guid personaId, CancellationToken cancellationToken)
+        {
+            return database.RunAsync(
+                connection => connection.ExecuteScalar<long>(SelectLastSeq, PersonaRow.ToText(personaId)), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadReflectionsAsync(
+            Guid personaId, long afterSeq, long upToSeq, int count, CancellationToken cancellationToken)
+        {
+            if (afterSeq < 0) throw new ArgumentOutOfRangeException(nameof(afterSeq), afterSeq, "番号は 0 以上にします。");
+            if (upToSeq < afterSeq)
+            {
+                throw new ArgumentOutOfRangeException(nameof(upToSeq), upToSeq, "上の端は、下の端より小さくできません。");
+            }
+
+            if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "1 件以上にします。");
+
+            return database.RunAsync(
+                connection => ReadReflections(connection, personaId, afterSeq, upToSeq, count), cancellationToken);
         }
 
         /// <inheritdoc />
@@ -426,6 +459,20 @@ ON CONFLICT (persona_id) DO UPDATE SET
         static IReadOnlyList<MemoryRecord> ReadLatest(SQLiteConnection connection, Guid personaId, int count)
         {
             var rows = connection.QueryToEnd<MemoryRow>(SelectLatest, PersonaRow.ToText(personaId), count);
+            return rows.Select(row => row.ToRecord(personaId)).ToArray();
+        }
+
+        /// <summary>キャラクターの内省のうち、番号が範囲の中にあるものを、番号の大きいほうから件数まで読む。</summary>
+        /// <param name="connection">読むのに使う接続。</param>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="afterSeq">範囲の下の端。この番号は含まない。</param>
+        /// <param name="upToSeq">範囲の上の端。この番号は含む。</param>
+        /// <param name="count">読む件数の上限。</param>
+        static IReadOnlyList<MemoryRecord> ReadReflections(
+            SQLiteConnection connection, Guid personaId, long afterSeq, long upToSeq, int count)
+        {
+            var rows = connection.QueryToEnd<MemoryRow>(
+                SelectReflectionsInRange, PersonaRow.ToText(personaId), afterSeq, upToSeq, count);
             return rows.Select(row => row.ToRecord(personaId)).ToArray();
         }
 

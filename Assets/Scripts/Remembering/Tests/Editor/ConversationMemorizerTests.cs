@@ -334,7 +334,7 @@ namespace Hmcs.Remembering.Tests.Editor
             await sandbox.ReopenAsync(
                 "DROP TABLE memories", "DROP TABLE memory_chat_marks", "DROP TABLE conversation_ends",
                 "DROP TABLE relationship_summaries", "DROP TABLE reflection_evidence", "DROP TABLE reflection_marks",
-                "PRAGMA user_version = 4");
+                "DROP TABLE goal_revisions", "DROP TABLE goal_revision_evidence", "PRAGMA user_version = 4");
 
             await sandbox.StartMemorizerAsync();
 

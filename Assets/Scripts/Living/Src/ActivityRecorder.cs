@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using Hmcs.Actions.Host;
 using Hmcs.Memory;
 using Hmcs.Planning;
+using Hmcs.Remembering;
 using UnityEngine;
 
 namespace Hmcs.Living
@@ -32,6 +33,10 @@ namespace Hmcs.Living
         const string FromConversation = "会話から";
         const string FromUserRequest = "「作り直す」から";
         const string NextDayMark = "翌 ";
+        const string GoalRevised = "目標を書き換えた";
+        const string PreviousGoalLabel = "前の目標";
+        const string NewGoalLabel = "新しい目標";
+        const string Unspecified = "指定なし";
 
         readonly IActivityLogStore store;
         readonly Func<DateTime> clock;
@@ -79,6 +84,15 @@ namespace Hmcs.Living
             loop.PlanReady += NoticePlan;
             loop.StepStarted += NoticeStart;
             loop.StepEnded += RecordEnd;
+        }
+
+        /// <summary>目標を書き換える部品の知らせを受け取り始める。目標を書き換えて保存するたびに、人物像の記録を足す。</summary>
+        /// <param name="reviser">目標を書き換える部品。</param>
+        public void Follow(GoalReviser reviser)
+        {
+            if (reviser == null) throw new ArgumentNullException(nameof(reviser));
+
+            reviser.Revised += RecordRevised;
         }
 
         /// <summary>計画を作り直して、乗り換えたことを記録する。</summary>
@@ -179,6 +193,29 @@ namespace Hmcs.Living
         static string ToLabel(DateTime start, DateTime date)
         {
             return start.Date > date.Date ? $"{NextDayMark}{start:HH:mm}" : $"{start:HH:mm}";
+        }
+
+        /// <summary>目標を書き換えたことを記録する。</summary>
+        /// <param name="revision">保存した、書き換えの記録。</param>
+        /// <param name="persona">新しい目標のペルソナ。</param>
+        void RecordRevised(GoalRevision revision, Persona persona)
+        {
+            Add(ActivityKinds.Persona, () => CreateRevised(revision));
+        }
+
+        /// <summary>目標を書き換えたことの記録を、書き換えた時刻で作る。詳しい中身は、前の目標と新しい目標である。</summary>
+        /// <remarks>前の目標が空か空白だけなら、詳しい中身の文を空にできないので、「指定なし」と書く。</remarks>
+        /// <param name="revision">保存した、書き換えの記録。</param>
+        static ActivityRecord CreateRevised(GoalRevision revision)
+        {
+            var previous = string.IsNullOrWhiteSpace(revision.PreviousGoal) ? Unspecified : revision.PreviousGoal;
+            var details = new[]
+            {
+                new ActivityDetail(PreviousGoalLabel, previous), new ActivityDetail(NewGoalLabel, revision.Goal)
+            };
+            return new ActivityRecord(
+                revision.PersonaId, ToWholeMinute(revision.RevisedAt), ActivityKinds.Persona, ActivityTone.Normal,
+                GoalRevised, "", details);
         }
 
         void RecordCreated(DailyPlan plan)

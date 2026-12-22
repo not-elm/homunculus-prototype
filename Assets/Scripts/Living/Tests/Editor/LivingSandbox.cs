@@ -67,14 +67,22 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary>記録の、偽の保存先。</summary>
         internal FakeActivityLogStore Log { get; } = new FakeActivityLogStore();
 
-        /// <summary><see cref="Planner"/> と <see cref="Loop"/> の知らせを受け取る、記録する部品。時計は <see cref="Now"/> である。</summary>
+        /// <summary>
+        /// <see cref="Planner"/> と <see cref="Loop"/> と、あれば <see cref="Reviser"/> の知らせを受け取る、記録する部品。時計は <see cref="Now"/> である。
+        /// </summary>
         internal ActivityRecorder Recorder { get; private set; }
 
         /// <summary><see cref="Recorder"/> が作ったと知らせた記録。知らされた順に並ぶ。</summary>
         internal List<ActivityRecord> Records { get; } = new List<ActivityRecord>();
 
-        /// <summary>記憶の重要度を答える、偽の AI。</summary>
+        /// <summary>記憶の重要度と、目標の書き換えを答える、偽の AI。</summary>
         internal FakeMemoryModel MemoryModel { get; } = new FakeMemoryModel();
+
+        /// <summary>記憶と目標の埋め込みを返す、偽のモデル。</summary>
+        internal FakeEmbeddingModel Embedder { get; } = new FakeEmbeddingModel();
+
+        /// <summary><see cref="Loop"/> に渡した、目標を書き換える部品。渡していなければ null。</summary>
+        internal GoalReviser Reviser { get; private set; }
 
         /// <summary>記憶に、データベースを保存先にして、行動の観察を足す部品。</summary>
         internal MemoryKeeper Keeper { get; private set; }
@@ -109,11 +117,16 @@ namespace Hmcs.Living.Tests.Editor
         string DatabasePath => folder.File("memory.db");
 
         /// <summary>空のデータベースを開いて作る。</summary>
-        internal static async UniTask<LivingSandbox> CreateAsync()
+        /// <param name="reviseGoal">
+        /// 1 日を回す役に、目標を書き換える部品を渡すか。渡すときは、用意してあるペルソナを、ペルソナの保存先に保存しておく。
+        /// </param>
+        internal static async UniTask<LivingSandbox> CreateAsync(bool reviseGoal = false)
         {
             var sandbox = new LivingSandbox();
             sandbox.database = await MemoryDatabase.OpenAsync(sandbox.DatabasePath, CancellationToken.None);
-            sandbox.Assemble();
+            if (reviseGoal) await sandbox.database.Personas.SaveAsync(sandbox.Persona, CancellationToken.None);
+
+            sandbox.Assemble(reviseGoal);
             return sandbox;
         }
 
@@ -185,6 +198,27 @@ namespace Hmcs.Living.Tests.Editor
             return database.Memories.ReadAsync(Persona.Id, CancellationToken.None);
         }
 
+        /// <summary>記憶を足す部品を通さずに、重要度と埋め込みのない内省の記憶を保存する。</summary>
+        /// <param name="text">記憶の文。</param>
+        /// <param name="created">作った時刻。</param>
+        internal UniTask<MemoryRecord> SaveReflectionAsync(string text, DateTime created)
+        {
+            return database.Memories.AddAsync(
+                new MemoryRecord(Persona.Id, MemoryKind.Reflection, MemorySource.Reflection, text, created), CancellationToken.None);
+        }
+
+        /// <summary>ペルソナの保存先から、用意してあるペルソナを読む。</summary>
+        internal UniTask<Persona> FindPersonaAsync()
+        {
+            return database.Personas.FindAsync(Persona.Id, CancellationToken.None);
+        }
+
+        /// <summary>用意してあるペルソナの、いちばん新しい目標の書き換えの記録を読む。なければ null。</summary>
+        internal UniTask<GoalRevision> FindRevisionAsync()
+        {
+            return database.GoalRevisions.ReadLatestAsync(Persona.Id, CancellationToken.None);
+        }
+
         /// <summary>ほかのツールと同じように、別の接続から SQL を実行する。</summary>
         /// <param name="sql">実行する SQL。</param>
         internal UniTask ExecuteAsync(string sql)
@@ -212,7 +246,9 @@ namespace Hmcs.Living.Tests.Editor
             foreach (var action in created) Object.DestroyImmediate(action);
         }
 
-        void Assemble()
+        /// <summary>部品を作ってつなぐ。</summary>
+        /// <param name="reviseGoal">1 日を回す役に、目標を書き換える部品を渡すか。</param>
+        void Assemble(bool reviseGoal)
         {
             Planner = new DailyPlanner(Model, database.DailyPlans);
             Decomposer = new PlanDecomposer(Model);
@@ -221,21 +257,32 @@ namespace Hmcs.Living.Tests.Editor
             Read = Register("read", "椅子に座って、本を読む。", "本を読む");
             Stretch = Register("stretch", "立ち上がって、体を伸ばす。", "体を伸ばす");
             Sleep = Register("sleep", "ベッドで眠る。", "眠る");
-            Loop = new DayLoop(Planner, Decomposer, Registry, Runner, () => Now);
+            AssembleKeeper();
+            if (reviseGoal) Reviser = CreateReviser();
+
+            Loop = new DayLoop(Planner, Decomposer, Registry, Runner, () => Now, Reviser);
             Record(Loop);
             Recorder.Follow(Planner, Loop);
-            Recorder.Recorded += Records.Add;
-            AssembleMemory();
-        }
+            if (Reviser != null) Recorder.Follow(Reviser);
 
-        /// <summary>記憶を足す部品と、行動の観察を頼む部品を作り、<see cref="Loop"/> につなぐ。</summary>
-        void AssembleMemory()
-        {
-            Keeper = new MemoryKeeper(
-                Persona, database.Memories, MemoryModel, new FakeEmbeddingModel(), FakeEmbeddingModel.ModelName, memoryLifetime.Token);
-            Keeper.Saved += () => SavedMemories++;
+            Recorder.Recorded += Records.Add;
             Observer = new ActionObserver(Keeper, () => Now);
             Observer.Follow(Loop);
+        }
+
+        /// <summary>データベースを保存先にした、記憶を足す部品を作る。</summary>
+        void AssembleKeeper()
+        {
+            Keeper = new MemoryKeeper(
+                Persona, database.Memories, MemoryModel, Embedder, FakeEmbeddingModel.ModelName, memoryLifetime.Token);
+            Keeper.Saved += () => SavedMemories++;
+        }
+
+        GoalReviser CreateReviser()
+        {
+            var retriever = new MemoryRetriever(database.Memories, FakeEmbeddingModel.ModelName, () => Now);
+            return new GoalReviser(
+                Keeper, database.Memories, database.GoalRevisions, MemoryModel, Embedder, retriever, () => Now);
         }
 
         void Record(DayLoop loop)

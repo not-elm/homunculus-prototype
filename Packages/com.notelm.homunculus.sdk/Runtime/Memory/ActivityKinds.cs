@@ -14,5 +14,8 @@ namespace Hmcs.Memory
 
         /// <summary>計画を作ったこと、作り直したこと。</summary>
         public const string Plan = "plan";
+
+        /// <summary>人物像を変えたこと。今は、目標を書き換えたこと。</summary>
+        public const string Persona = "persona";
     }
 }

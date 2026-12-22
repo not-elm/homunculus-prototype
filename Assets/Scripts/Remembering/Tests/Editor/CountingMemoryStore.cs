@@ -106,6 +106,19 @@ namespace Hmcs.Remembering.Tests.Editor
         }
 
         /// <inheritdoc />
+        public UniTask<long> ReadLastSeqAsync(Guid personaId, CancellationToken cancellationToken)
+        {
+            return inner.ReadLastSeqAsync(personaId, cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadReflectionsAsync(
+            Guid personaId, long afterSeq, long upToSeq, int count, CancellationToken cancellationToken)
+        {
+            return inner.ReadReflectionsAsync(personaId, afterSeq, upToSeq, count, cancellationToken);
+        }
+
+        /// <inheritdoc />
         public UniTask<UnreflectedImportance> ReadUnreflectedAsync(Guid personaId, CancellationToken cancellationToken)
         {
             return inner.ReadUnreflectedAsync(personaId, cancellationToken);

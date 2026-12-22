@@ -57,8 +57,8 @@ namespace Hmcs.Remembering
         /// <summary>記憶に、重要度と埋め込みの両方を付け終えて書いた。付けたあとの記憶を渡す。</summary>
         public event Action<MemoryRecord> Filled;
 
-        /// <summary>記憶を持つペルソナ。</summary>
-        public Persona Persona { get; }
+        /// <summary>記憶を持つペルソナ。目標を書き換えると、新しいペルソナに替わる。</summary>
+        public Persona Persona { get; private set; }
 
         /// <summary>観察の記憶を足すように頼む。待たずにすぐ返り、例外を投げない。</summary>
         /// <remarks>文か時刻が記憶の決まりに合わないときは、足さずに、開発用のログに出どころを出す。</remarks>
@@ -80,6 +80,17 @@ namespace Hmcs.Remembering
             }
 
             Enqueue(memory);
+        }
+
+        /// <summary>記憶を持つペルソナを、同じキャラクターの新しいペルソナに替える。このあとの頼みの人物像には、新しいペルソナを入れる。</summary>
+        /// <param name="persona">新しいペルソナ。</param>
+        /// <exception cref="ArgumentException">ID が、今のペルソナと違う。</exception>
+        internal void UsePersona(Persona persona)
+        {
+            if (persona == null) throw new ArgumentNullException(nameof(persona));
+            if (persona.Id != Persona.Id) throw new ArgumentException("ほかのキャラクターのペルソナです。", nameof(persona));
+
+            Persona = persona;
         }
 
         /// <summary>重要度か埋め込みが付いていない記憶を、古いほうから埋めるように頼む。待たずにすぐ返る。</summary>

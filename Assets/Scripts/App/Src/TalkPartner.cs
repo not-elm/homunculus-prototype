@@ -75,6 +75,20 @@ namespace Hmcs.App
             this.plan = plan;
         }
 
+        /// <summary>返事をするペルソナを、目標を書き換えたペルソナに替える。次の返事と判断から、新しいペルソナを使う。</summary>
+        /// <remarks>もう始まっている返事と判断は、前のペルソナのまま終わる。</remarks>
+        /// <param name="persona">目標を書き換えたペルソナ。</param>
+        /// <exception cref="InvalidOperationException">まだ <see cref="Use"/> で、ペルソナを受け取っていない。</exception>
+        /// <exception cref="ArgumentException">ほかのキャラクターのペルソナである。</exception>
+        internal void UsePersona(Persona persona)
+        {
+            if (persona == null) throw new ArgumentNullException(nameof(persona));
+            if (this.persona == null) throw new InvalidOperationException("まだペルソナを受け取っていません。");
+            if (persona.Id != this.persona.Id) throw new ArgumentException("ほかのキャラクターのペルソナです。", nameof(persona));
+
+            this.persona = persona;
+        }
+
         /// <summary>発言に、ペルソナと今日の計画を材料にして答える。会話の画面に渡す、返事の処理である。</summary>
         /// <param name="text">利用者が打ったままの文。</param>
         /// <param name="onText">返事の部分を、届いた順に受け取る処理。</param>

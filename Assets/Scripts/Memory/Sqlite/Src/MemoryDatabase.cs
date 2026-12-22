@@ -31,6 +31,7 @@ namespace Hmcs.Memory.Sqlite
             ChatHistory = new SqliteChatHistoryStore(this);
             ActivityLog = new SqliteActivityLogStore(this);
             Memories = new SqliteMemoryStore(this);
+            GoalRevisions = new SqliteGoalRevisionStore(this);
         }
 
         /// <summary>ペルソナの保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
@@ -47,6 +48,9 @@ namespace Hmcs.Memory.Sqlite
 
         /// <summary>記憶の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
         public IMemoryStore Memories { get; }
+
+        /// <summary>目標の書き換えの記録の保存先。いつも同じものを返し、このデータベースを閉じるまで使える。</summary>
+        public IGoalRevisionStore GoalRevisions { get; }
 
         /// <summary>データベースを開き、表を今の版にする。ファイルがなければ作る。使えないファイルでも、中身は変えない。</summary>
         /// <param name="databasePath">データベースのファイルの絶対パス。</param>

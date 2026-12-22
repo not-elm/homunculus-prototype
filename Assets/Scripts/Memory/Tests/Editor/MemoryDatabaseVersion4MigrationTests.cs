@@ -154,7 +154,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
                     Is.EqualTo(MemorySamples.ToTuples(new[] { memory })));
             }
 
-            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(7));
+            Assert.That(await UniTask.RunOnThreadPool(ReadVersion), Is.EqualTo(8));
         }
 
         /// <summary>引き継いだときにあった発言は、どのキャラクターのものも、まだ記憶にしていない発言として読まれない。そのあとの発言は読まれる。</summary>

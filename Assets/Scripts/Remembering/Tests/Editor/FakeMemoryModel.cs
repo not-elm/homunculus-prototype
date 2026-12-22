@@ -9,12 +9,13 @@ using Newtonsoft.Json.Linq;
 namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
-    /// 重要度、会話のまとめ、関係のまとめ、内省の問い、内省の考えの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。
+    /// 重要度、会話のまとめ、関係のまとめ、内省の問い、内省の考え、目標の書き換えの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。
     /// 会話の返事も、決まった文で返す。
     /// 重要度の答えを決めていなければ、重要度 <see cref="DefaultImportance"/> を答える。会話のまとめの答えを決めていない頼みは、失敗にする。
     /// 関係のまとめの答えを決めていなければ、<see cref="DefaultRelationship"/> を答える。
     /// 内省の問いの答えを決めていなければ、<see cref="DefaultQuestions"/> を答える。
     /// 内省の考えの答えを決めていなければ、<see cref="DefaultInsightOf"/> の考えと、根拠の番号 1 を答える。
+    /// 目標の書き換えの答えを決めていなければ、そのままにすると答える。目標の書き換えの頼みだけは、取り消されたら、答えを待たずに終わる。
     /// </summary>
     internal sealed class FakeMemoryModel : ILanguageModel
     {
@@ -29,6 +30,8 @@ namespace Hmcs.Remembering.Tests.Editor
         const string RelationshipFormat = "relationship_summary";
         const string QuestionsFormat = "reflection_questions";
         const string InsightFormat = "reflection_insight";
+        const string GoalFormat = "goal_revision";
+        const string KeepGoalJson = "{\"change\": false, \"goal\": \"\", \"evidence\": []}";
         const string MemoryHeading = "# 記憶\n";
         const string QuestionHeading = "# 問い\n";
 
@@ -40,6 +43,7 @@ namespace Hmcs.Remembering.Tests.Editor
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> relationshipReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> questionReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> insightReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
+        readonly Queue<Func<UniTask<LanguageModelAnswer>>> goalReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly List<(LanguageModelRequest Request, JsonAnswerFormat Format)> calls = new List<(LanguageModelRequest, JsonAnswerFormat)>();
         readonly List<LanguageModelRequest> chatRequests = new List<LanguageModelRequest>();
 
@@ -57,6 +61,9 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>これまでに受けた、内省の考えの頼み。</summary>
         internal IReadOnlyList<LanguageModelRequest> InsightCalls => RequestsOf(InsightFormat);
+
+        /// <summary>これまでに受けた、目標の書き換えの頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> GoalCalls => RequestsOf(GoalFormat);
 
         /// <summary>これまでに受けた内省の考えの頼みの、問い。頼まれた順に並ぶ。</summary>
         internal IReadOnlyList<string> InsightQuestions => InsightCalls.Select(QuestionOf).ToArray();
@@ -241,6 +248,45 @@ namespace Hmcs.Remembering.Tests.Editor
             insightReplies.Enqueue(() => FailAsync(error));
         }
 
+        /// <summary>次の目標の書き換えの頼みに、渡した目標と根拠の番号で書き換えると答えるようにする。</summary>
+        /// <param name="goal">新しい目標。引用符と逆斜線を含めない。</param>
+        /// <param name="evidence">根拠の記憶の番号。</param>
+        internal void ReplyGoal(string goal, params int[] evidence)
+        {
+            ReplyGoalText(GoalJson(goal, evidence));
+        }
+
+        /// <summary>次の目標の書き換えの頼みに、そのままにすると答えるようにする。</summary>
+        internal void ReplyKeepGoal()
+        {
+            ReplyGoalText(KeepGoalJson);
+        }
+
+        /// <summary>次の目標の書き換えの頼みに、渡した文をそのまま答えるようにする。</summary>
+        /// <param name="text">答えの全文。</param>
+        internal void ReplyGoalText(string text)
+        {
+            goalReplies.Enqueue(() => AnswerAsync(text));
+        }
+
+        /// <summary>次の目標の書き換えの頼みに、渡した目標と根拠の番号で書き換えると答えるようにする。答えは、返した合図を終えるまで届かない。</summary>
+        /// <param name="goal">新しい目標。引用符と逆斜線を含めない。</param>
+        /// <param name="evidence">根拠の記憶の番号。</param>
+        /// <returns>終えると、答えが届く合図。</returns>
+        internal UniTaskCompletionSource ReplyGoalLater(string goal, params int[] evidence)
+        {
+            var gate = new UniTaskCompletionSource();
+            goalReplies.Enqueue(() => AnswerAfterAsync(gate.Task, GoalJson(goal, evidence)));
+            return gate;
+        }
+
+        /// <summary>次の目標の書き換えの頼みを、失敗させる。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        internal void FailGoal(Exception error)
+        {
+            goalReplies.Enqueue(() => FailAsync(error));
+        }
+
         /// <inheritdoc />
         public UniTask<LanguageModelAnswer> GenerateJsonAsync(
             LanguageModelRequest request, JsonAnswerFormat format, CancellationToken cancellationToken)
@@ -263,6 +309,8 @@ namespace Hmcs.Remembering.Tests.Editor
                 InsightFormat => insightReplies.Count > 0
                     ? insightReplies.Dequeue()()
                     : AnswerAsync(InsightJson(DefaultInsightOf(QuestionOf(request)), new[] { 1 })),
+                GoalFormat => (goalReplies.Count > 0 ? goalReplies.Dequeue()() : AnswerAsync(KeepGoalJson))
+                    .AttachExternalCancellation(cancellationToken),
                 _ => throw new NotSupportedException($"知らない答えの形 {format.Name} です。")
             };
         }
@@ -304,6 +352,12 @@ namespace Hmcs.Remembering.Tests.Editor
         static string InsightJson(string insight, IEnumerable<int> evidence)
         {
             return new JObject(new JProperty("insight", insight), new JProperty("evidence", new JArray(evidence))).ToString();
+        }
+
+        static string GoalJson(string goal, IEnumerable<int> evidence)
+        {
+            return new JObject(
+                new JProperty("change", true), new JProperty("goal", goal), new JProperty("evidence", new JArray(evidence))).ToString();
         }
 
         static async UniTask<LanguageModelAnswer> AnswerAsync(string text)

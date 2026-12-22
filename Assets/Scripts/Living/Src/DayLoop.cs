@@ -7,6 +7,7 @@ using Hmcs.Actions.Host;
 using Hmcs.Llm;
 using Hmcs.Memory;
 using Hmcs.Planning;
+using Hmcs.Remembering;
 
 namespace Hmcs.Living
 {
@@ -23,6 +24,7 @@ namespace Hmcs.Living
         readonly ActionRegistry actions;
         readonly ActionRunner runner;
         readonly Func<DateTime> clock;
+        readonly IGoalReviser goalReviser;
         readonly RetryPace pace = new RetryPace();
 
         /// <summary>回しているペルソナ。回していない間は null。</summary>
@@ -37,24 +39,27 @@ namespace Hmcs.Living
         /// <summary>回し始めた回数。作り直しの答えが、頼んだときと同じ回のものかを見分ける。</summary>
         int runCount;
 
-        /// <summary>計画を作る部品、予定を分ける部品、行動の登録簿、行動を実行する部品、時計から作る。どれも閉じない。</summary>
+        /// <summary>計画を作る部品、予定を分ける部品、行動の登録簿、行動を実行する部品、時計、目標を書き換える部品から作る。どれも閉じない。</summary>
         /// <param name="planner">計画を作る部品。</param>
         /// <param name="decomposer">予定を、行動の並びに分ける部品。</param>
         /// <param name="actions">行動の登録簿。</param>
         /// <param name="runner">行動を実行する部品。</param>
         /// <param name="clock">PC の現地の時刻を返す。待っている間は、毎フレーム呼ぶ。</param>
+        /// <param name="goalReviser">今日の計画を新しく作る前に、目標の書き換えを頼む部品。null なら、書き換えを頼まない。</param>
         public DayLoop(
             DailyPlanner planner,
             PlanDecomposer decomposer,
             ActionRegistry actions,
             ActionRunner runner,
-            Func<DateTime> clock)
+            Func<DateTime> clock,
+            IGoalReviser goalReviser = null)
         {
             this.planner = planner ?? throw new ArgumentNullException(nameof(planner));
             this.decomposer = decomposer ?? throw new ArgumentNullException(nameof(decomposer));
             this.actions = actions ?? throw new ArgumentNullException(nameof(actions));
             this.runner = runner ?? throw new ArgumentNullException(nameof(runner));
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            this.goalReviser = goalReviser;
         }
 
         /// <summary>計画を用意した。回し始めたとき、日が変わったとき、作り直した計画に乗り換えたときに起きる。</summary>
@@ -77,6 +82,7 @@ namespace Hmcs.Living
 
         /// <summary>ペルソナの 1 日を回す。取り消されるか、直らない失敗が起きるまで、終わらない。</summary>
         /// <remarks>
+        /// 目標を書き換える部品を渡してあれば、今日の計画を新しく作る前に、目標の書き換えを頼み、そのあとは返ったペルソナで頼む。
         /// AI への頼みが、待てば直る失敗か、使えない答えで終わったときは、間を空けて頼み直す。
         /// 取り消されたら、実行中の行動が終わるのを待ってから、<see cref="OperationCanceledException"/> で終わる。
         /// 知らせを受け取る処理が例外を投げたときも、その例外で終わる。終わったあとは、もう一度呼べる。
@@ -229,11 +235,24 @@ namespace Hmcs.Living
         /// <returns>用意した計画。頼み直しを待ったなら null。</returns>
         async UniTask<DailyPlan> PrepareAsync(DateTime now, CancellationToken cancellationToken)
         {
+            await ReviseGoalAsync(now, cancellationToken);
             var prepared = await AskAsync(
                 () => planner.GetOrCreateAsync(persona, DescribeAbilities(), now, cancellationToken), cancellationToken);
             if (prepared != null) PlanReady?.Invoke(prepared);
 
             return prepared;
+        }
+
+        /// <summary>今日の計画がまだ保存されていなければ、計画を頼む前に、目標の書き換えを頼み、返ったペルソナに替える。</summary>
+        /// <remarks>書き換えの部品は、失敗しても例外を投げずに、渡したペルソナを返す。同じ計画の日付では、1 回しか書き換えない。</remarks>
+        /// <param name="now">今の時刻。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        async UniTask ReviseGoalAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            if (goalReviser == null) return;
+            if (await planner.FindTodayAsync(persona, now, cancellationToken) != null) return;
+
+            persona = await goalReviser.ReviseAsync(persona, DailyPlan.DateAt(now), cancellationToken);
         }
 
         string[] DescribeAbilities()

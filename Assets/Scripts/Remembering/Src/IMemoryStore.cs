@@ -107,6 +107,25 @@ namespace Hmcs.Remembering
         /// <exception cref="ArgumentOutOfRangeException">件数が 1 より小さい。</exception>
         UniTask<IReadOnlyList<MemoryRecord>> ReadLatestAsync(Guid personaId, int count, CancellationToken cancellationToken);
 
+        /// <summary>キャラクターの記憶の、いちばん大きい番号を読む。種類と、重要度と埋め込みの有無は問わない。</summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>いちばん大きい番号。記憶がなければ 0。</returns>
+        UniTask<long> ReadLastSeqAsync(Guid personaId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// キャラクターの内省の記憶のうち、番号が範囲の中にあるものを、番号の大きいほうから件数まで選び、<see cref="ReadAsync"/> と同じ順に読む。
+        /// 重要度と埋め込みの有無は問わない。最後に使った時刻は書かない。
+        /// </summary>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="afterSeq">範囲の下の端。この番号より大きいものを読む。0 以上。</param>
+        /// <param name="upToSeq">範囲の上の端。この番号までを読む。<paramref name="afterSeq"/> 以上。</param>
+        /// <param name="count">読む件数の上限。1 以上。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <exception cref="ArgumentOutOfRangeException">番号か件数が、決まりに合わない。</exception>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadReflectionsAsync(
+            Guid personaId, long afterSeq, long upToSeq, int count, CancellationToken cancellationToken);
+
         /// <summary>キャラクターの観察のうち、まだ内省に数えていないものの、重要度の合計と、いちばん大きい番号を読む。</summary>
         /// <remarks>
         /// 数えるのは、重要度の付いた観察で、番号が、最後の内省で数えた所より大きいものだけである。内省をしたことがなければ、すべての観察を数える。

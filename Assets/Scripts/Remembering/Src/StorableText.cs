@@ -6,6 +6,18 @@ namespace Hmcs.Remembering
     /// <remarks>SDK のものは SDK の内部にあり、アプリからは使えないので、写して持つ。片方を変えたら、もう片方も変える。</remarks>
     internal static class StorableText
     {
+        /// <summary>保存して読み戻しても変わらない文なら、そのまま返す。空でもよい。</summary>
+        /// <param name="value">確かめる文。</param>
+        /// <param name="paramName">例外に入れる、引数の名前。</param>
+        /// <exception cref="ArgumentException">文が null か、保存できない文字を含んでいる。</exception>
+        internal static string Require(string value, string paramName)
+        {
+            if (value == null) throw new ArgumentNullException(paramName);
+            if (!CanBeStored(value)) throw new ArgumentException("保存できない文字を含んでいます。", paramName);
+
+            return value;
+        }
+
         /// <summary>空でも空白だけでもなく、保存して読み戻しても変わらない文なら、そのまま返す。</summary>
         /// <param name="value">確かめる文。</param>
         /// <param name="paramName">例外に入れる、引数の名前。</param>
