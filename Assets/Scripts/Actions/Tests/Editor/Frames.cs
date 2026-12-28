@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 
@@ -7,7 +8,8 @@ namespace Hmcs.Actions.Tests.Editor
     /// <summary>テストの中で、フレームが進むのを待つ。</summary>
     internal static class Frames
     {
-        const int Limit = 600;
+        /// <summary>待つ長さの上限。</summary>
+        static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
         /// <summary>フレームを数回待つ。待っている間に、起きるはずのないことが起きないかを見るのに使う。</summary>
         /// <param name="count">待つフレームの数。</param>
@@ -20,14 +22,13 @@ namespace Hmcs.Actions.Tests.Editor
         /// <param name="condition">成り立つのを待つ条件。フレームごとに呼ぶ。</param>
         internal static async UniTask UntilAsync(Func<bool> condition)
         {
-            for (var i = 0; i < Limit; i++)
+            var waiting = Stopwatch.StartNew();
+            while (!condition())
             {
-                if (condition()) return;
+                if (waiting.Elapsed > Limit) throw new AssertionException("待っていたことが起きませんでした。");
 
                 await UniTask.Yield();
             }
-
-            throw new AssertionException("待っていたことが起きませんでした。");
         }
     }
 }

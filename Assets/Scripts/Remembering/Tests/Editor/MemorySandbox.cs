@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -18,8 +19,8 @@ namespace Hmcs.Remembering.Tests.Editor
     /// </summary>
     internal sealed class MemorySandbox : IUniTaskAsyncDisposable
     {
-        /// <summary>待っているものが動き出すまでに、待つフレームの数の上限。</summary>
-        const int FrameLimit = 2000;
+        /// <summary>待つ長さの上限。</summary>
+        static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
         readonly TemporaryFolder folder = new TemporaryFolder();
 
@@ -87,7 +88,8 @@ namespace Hmcs.Remembering.Tests.Editor
         /// <param name="condition">待つ条件。</param>
         internal static async UniTask UntilAsync(Func<bool> condition)
         {
-            for (var frame = 0; frame < FrameLimit && !condition(); frame++) await UniTask.Yield();
+            var waiting = Stopwatch.StartNew();
+            while (waiting.Elapsed < WaitLimit && !condition()) await UniTask.Yield();
 
             Assert.That(condition(), Is.True, "待っているものが、動き出しませんでした。");
         }
