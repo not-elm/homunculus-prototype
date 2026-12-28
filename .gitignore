@@ -120,3 +120,9 @@ InitTestScene*.unity*
 # Built-in mods are built from Assets/Mods (menu: Homunculus/組み込みの MOD をビルド)
 /[Aa]ssets/StreamingAssets/Mods/
 /[Aa]ssets/StreamingAssets/Mods.meta
+
+# The embedding model is downloaded and converted (menu: Homunculus/埋め込みのモデルを用意)
+/[Aa]ssets/StreamingAssets/Embedding/
+/[Aa]ssets/StreamingAssets/Embedding.meta
+/[Aa]ssets/RuriModelImport/
+/[Aa]ssets/RuriModelImport.meta

@@ -71,7 +71,7 @@
 
 - `Assets/Scripts/Llm/Ruri/Src/` に、アセンブリ `Hmcs.Llm.Ruri` を作る。参照は `Hmcs.Llm`、`UniTask`、`Unity.InferenceEngine`、`Unity.InferenceEngine.Tokenization` だけにする。
 - `public sealed class RuriEmbeddings : IDisposable` を作る。
-  - `RuriEmbeddings(string folderPath)`: モデルのファイルのあるフォルダーを受け取り、裏で読み込みを始める。
+  - `RuriEmbeddings()`: アプリに同梱したモデルを、裏で読み込み始める。テストだけが、フォルダーを渡す `internal` のコンストラクターを使う（`OpenAIConnection` と同じ形）。ファイルの名前と置き場所は `RuriFiles` にまとめ、用意の道具（7）と分け合う。
   - `const string ModelName = "ruri-v3-30m"`: 記憶に付けるモデルの名前。
   - `IEmbeddingModel Documents { get; }`: 記憶の文を変える口。
   - `IEmbeddingModel Queries { get; }`: 問いを変える口。
@@ -127,6 +127,8 @@ SDK の `IEmbeddingModel` に、文か問いかを選ぶ引数を足す案は選
 ### 7. ファイルの用意: `RuriModelFiles`
 
 - エディター用のアセンブリ `Hmcs.Llm.Ruri.Editor`（`Assets/Scripts/Llm/Ruri/Editor/`）に置く。
+  - `RuriModelFiles` が、取る、確かめる、変換する、置く、を行う。控える値、取り方、変え方は外から渡し、テストでは偽物に替える。
+  - `RuriModelSetup` が、メニューと、ビルドから呼ぶ口（`TryPrepare`）と、本物の取り方と変え方を持つ。
   - メニュー「Homunculus/埋め込みのモデルを用意」と、`WindowsAppLauncher.TryBuild` から呼ぶ。
 - 流れ:
   1. 出力先の 3 つのファイルのハッシュが、控えた値と同じなら、何もしないで終わる。
@@ -194,6 +196,7 @@ ruri-v3-30m は Apache 2.0 である。`Assets/Scripts/Llm/Ruri/Editor/ruri-v3-3
 - [記憶の選ばれ方が変わる] → 試した 5 つの問いでは、いちばん近い記憶は、元の実装と同じだった。OpenAI のモデルとの比べは行っていない。
 - [Hugging Face から、控えた版のファイルが消える] → 用意に失敗し、理由がログに出る。`Library/` に取ったものがあれば、使い続けられる。
 - [新しいパッケージが、依存として `com.unity.dt.app-ui` を連れてくる] → 使わないが、アプリに DLL が 2.5 MB 入る。
+- [新しいパッケージが、`ProjectSettings` のスクリプトの定義に `SENTIS_ANALYTICS_ENABLED` を書き足す] → Unity エディターの利用統計が有効な PC では、エディターを開くたびに書き足される（実装で分かった）。使うのは、パッケージのエディター用のコードだけで、アプリには影響しない。エディターでモデルを読み込んだときに、そのファイルのハッシュや大きさが、Unity の利用統計として送られる。読み込むのは公開されている ruri だけで、記憶や会話は含まれない。毎回の差分にならないように、書き足された 1 行をコミットする。止めたいときは、Unity エディターの利用統計を切る。
 
 ## Migration Plan
 
