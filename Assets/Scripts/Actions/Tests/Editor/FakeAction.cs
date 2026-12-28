@@ -16,6 +16,8 @@ namespace Hmcs.Actions.Tests.Editor
         bool holdsAfterStop;
         bool returnsOnStop;
         CancellationToken stop;
+        string topic;
+        bool passesStop;
 
         /// <summary>始まった回数。</summary>
         internal int Starts { get; private set; }
@@ -31,6 +33,9 @@ namespace Hmcs.Actions.Tests.Editor
 
         /// <summary>止まるよう伝えられたか。</summary>
         internal bool StopRequested => stop.IsCancellationRequested;
+
+        /// <summary><see cref="ThinkAndFinish"/> で考えさせて、受け取った文。まだ受け取っていないか、考えられなければ null。</summary>
+        internal string Thought { get; private set; }
 
         /// <summary>識別子、説明、表示名を入れた行動を作る。使い終わったら、作った側が破棄する。</summary>
         /// <param name="id">行動の識別子。</param>
@@ -52,6 +57,7 @@ namespace Hmcs.Actions.Tests.Editor
             Body = context.Body;
             stop = cancellationToken;
             if (startError != null) throw startError;
+            if (topic != null) return ThinkUntilAnsweredAsync(cancellationToken);
 
             return finishesOutsideMainThread ? FinishOutsideMainThreadAsync() : RunUntilEndedAsync(cancellationToken);
         }
@@ -92,6 +98,15 @@ namespace Hmcs.Actions.Tests.Editor
             startError = error;
         }
 
+        /// <summary>始まったら、渡したことを考えさせ、考えを受け取ったら終わる。</summary>
+        /// <param name="topic">考えること。</param>
+        /// <param name="passesStop">止まるよう伝える合図を、考えさせるときに渡すか。渡し忘れた行動を試すときは false にする。</param>
+        internal void ThinkAndFinish(string topic, bool passesStop = true)
+        {
+            this.topic = topic;
+            this.passesStop = passesStop;
+        }
+
         /// <summary>ほかのスレッドに移って、そこで終わる。</summary>
         internal void FinishOutsideMainThread()
         {
@@ -119,6 +134,11 @@ namespace Hmcs.Actions.Tests.Editor
         static async UniTask FinishOutsideMainThreadAsync()
         {
             await UniTask.SwitchToThreadPool();
+        }
+
+        async UniTask ThinkUntilAnsweredAsync(CancellationToken cancellationToken)
+        {
+            Thought = await Context.ThinkAsync(topic, passesStop ? cancellationToken : CancellationToken.None);
         }
 
         async UniTask RunUntilEndedAsync(CancellationToken cancellationToken)

@@ -13,12 +13,12 @@ namespace Hmcs.App
     public partial class EntryPoint
     {
         /// <summary>
-        /// 今ある記憶の埋め込みを今のモデルのものにそろえてから、記憶を足す部品と、返事と反応のために記憶を選ぶ部品と、目標を書き換える部品を作り、
-        /// 関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
+        /// 今ある記憶の埋め込みを今のモデルのものにそろえてから、記憶を足す部品、返事と反応のために記憶を選ぶ部品、目標を書き換える部品、
+        /// 行動の間に考える部品を作り、関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
         /// </summary>
         /// <param name="database">記憶の保存先を持つデータベース。</param>
         /// <param name="embeddings">記憶の文と問いを、埋め込みに変えるモデル。</param>
-        /// <param name="model">重要度、関係のまとめ、内省、目標の書き換えを頼む AI。</param>
+        /// <param name="model">重要度、関係のまとめ、内省、目標の書き換え、行動の間の考えを頼む AI。</param>
         /// <param name="persona">記憶を持つペルソナ。</param>
         /// <param name="cancellationToken">取り消されたら、記憶を足すのと、関係をまとめるのと、内省するのをやめる合図。</param>
         /// <returns>会話、反応、1 日を回す部品に渡すもの。</returns>
@@ -42,7 +42,8 @@ namespace Hmcs.App
                 keeper,
                 new ReplyRecall(embeddings.Queries, retriever, relationship),
                 new ObservationRecall(embeddings.Queries, retriever, relationship),
-                reviser);
+                reviser,
+                new Thinker(keeper, model, embeddings.Queries, retriever, () => DateTime.Now));
         }
 
         /// <summary>利用者との関係をまとめる部品を作って始める。</summary>

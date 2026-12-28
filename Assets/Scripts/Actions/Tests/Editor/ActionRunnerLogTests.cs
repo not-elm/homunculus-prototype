@@ -33,7 +33,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task LogActivity_WhileRunning_PassesTextToWriter()
         {
             var action = sandbox.Create();
-            var running = sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None);
 
             action.Context.LogActivity("疑問を 1 つ調べた");
 
@@ -53,7 +53,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task LogActivity_BlankText_IsRefused(string text)
         {
             var action = sandbox.Create();
-            var running = sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None);
 
             Assert.Throws<ArgumentException>(() => action.Context.LogActivity(text));
 
@@ -67,7 +67,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task LogActivity_TextThatCannotBeStored_IsRefused()
         {
             var action = sandbox.Create();
-            var running = sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None);
 
             Assert.Throws<ArgumentException>(() => action.Context.LogActivity("鍋の\0火を止めた"));
             Assert.Throws<ArgumentException>(() => action.Context.LogActivity("鍋の\ud83c火を止めた"));
@@ -82,7 +82,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task LogActivity_OutsideMainThread_IsRefused()
         {
             var action = sandbox.Create();
-            var running = sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None);
             var context = action.Context;
 
             await UniTask.RunOnThreadPool(() =>
@@ -101,7 +101,7 @@ namespace Hmcs.Actions.Tests.Editor
         {
             var action = sandbox.Create();
             action.Finish();
-            await sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None);
+            await sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None);
 
             Assert.DoesNotThrow(() => action.Context.LogActivity("終わったあとの文"));
             Assert.DoesNotThrow(() => action.Context.LogActivity("   "));
@@ -116,7 +116,7 @@ namespace Hmcs.Actions.Tests.Editor
             var action = sandbox.Create();
             action.HoldAfterStop();
             using var stop = new CancellationTokenSource();
-            var running = sandbox.Runner.RunAsync(action, At(10, 30), stop.Token);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 30), stop.Token);
 
             stop.Cancel();
             await Frames.UntilAsync(() => action.StopRequested);

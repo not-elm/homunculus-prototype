@@ -14,19 +14,22 @@ namespace Hmcs.Actions.Host
         readonly Func<DateTime> clock;
         readonly ICharacterBody body;
         readonly Action<string> writeNote;
+        readonly IActionMind mind;
 
-        /// <summary>今の時刻を返す時計と、行動をするキャラクターの体と、行動が書いた文の書き手から作る。</summary>
+        /// <summary>今の時刻を返す時計、行動をするキャラクターの体、行動が書いた文の書き手、考えさせる口から作る。</summary>
         /// <param name="clock">PC の現地の時刻を返す。持ち時間が来たかを確かめるために、毎フレーム呼ぶ。</param>
         /// <param name="body">実行する行動に渡す、キャラクターの体。</param>
         /// <param name="writeNote">
         /// 実行中の行動が <see cref="IActionContext.LogActivity"/> で書いた文を、メインスレッドで、その場で受け取る。
         /// 文が決まりに合わなければ、<see cref="ArgumentException"/> を投げる。投げた例外は、行動に返る。
         /// </param>
-        public ActionRunner(Func<DateTime> clock, ICharacterBody body, Action<string> writeNote)
+        /// <param name="mind">実行中の行動が <see cref="IActionContext.ThinkAsync"/> で渡したことを、キャラクターに考えさせる口。</param>
+        public ActionRunner(Func<DateTime> clock, ICharacterBody body, Action<string> writeNote, IActionMind mind)
         {
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             this.body = body ?? throw new ArgumentNullException(nameof(body));
             this.writeNote = writeNote ?? throw new ArgumentNullException(nameof(writeNote));
+            this.mind = mind ?? throw new ArgumentNullException(nameof(mind));
         }
 
         /// <summary>行動を実行していて、まだ終わっていないか。</summary>
@@ -40,15 +43,17 @@ namespace Hmcs.Actions.Host
         /// 頼んだ側が取り消したときも、行動が終わるのを待ってから終わる。
         /// </remarks>
         /// <param name="action">実行する行動。</param>
+        /// <param name="detail">この実行で、具体的にすること。決まっていなければ空の文。そのまま行動に渡す。</param>
         /// <param name="endsAt">持ち時間の終わり。PC の現地の時刻で渡す。</param>
         /// <param name="cancellationToken">頼んだ側の取り消しの合図。行動にも伝わる。</param>
-        /// <exception cref="ArgumentException">行動がない。または、持ち時間の終わりが協定世界時である。</exception>
+        /// <exception cref="ArgumentException">行動か、することの文がない。または、持ち時間の終わりが協定世界時である。</exception>
         /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。または、ほかの行動を実行している。</exception>
         public async UniTask<ActionResult> RunAsync(
-            ActionDefinition action, DateTime endsAt, CancellationToken cancellationToken)
+            ActionDefinition action, string detail, DateTime endsAt, CancellationToken cancellationToken)
         {
             RequireMainThread();
             if (action == null) throw new ArgumentNullException(nameof(action));
+            if (detail == null) throw new ArgumentNullException(nameof(detail));
 
             RequireLocalTime(endsAt, nameof(endsAt));
             RequireIdle();
@@ -58,7 +63,7 @@ namespace Hmcs.Actions.Host
             IsRunning = true;
             try
             {
-                return await RunToEndAsync(action, endsAt, cancellationToken);
+                return await RunToEndAsync(action, detail, endsAt, cancellationToken);
             }
             finally
             {
@@ -84,11 +89,12 @@ namespace Hmcs.Actions.Host
         }
 
         async UniTask<ActionResult> RunToEndAsync(
-            ActionDefinition action, DateTime endsAt, CancellationToken cancellationToken)
+            ActionDefinition action, string detail, DateTime endsAt, CancellationToken cancellationToken)
         {
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var run = new ActionRun();
-            WatchAsync(action, new ActionContext(endsAt, body, writeNote), stop.Token, run).Forget();
+            var context = new ActionContext(action, detail, endsAt, body, writeNote, mind, stop.Token);
+            WatchAsync(action, context, stop.Token, run).Forget();
 
             var timeLimitReached = await WaitForEndAsync(run, endsAt, stop);
 

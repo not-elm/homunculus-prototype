@@ -22,7 +22,7 @@ namespace Hmcs.Living.Tests.Editor
 {
     /// <summary>テスト 1 つぶんの、データベース、偽の AI、偽の行動、手で進める時計、1 日を回す役、知らせの記録、記憶を足す部品。</summary>
     /// <remarks>
-    /// 計画も分解も行動の実行も、行動の観察を記憶に足すのも、本物の部品である。行動は、<c>read</c>（本を読む）、<c>stretch</c>（体を伸ばす）、
+    /// 計画も分解も行動の実行も、行動の観察を記憶に足すのも、行動の間に考えさせるのも、本物の部品である。行動は、<c>read</c>（本を読む）、<c>stretch</c>（体を伸ばす）、
     /// <c>sleep</c>（眠る）の 3 つを登録してある。括弧の中は表示名である。
     /// 時計は、12 月 13 日の 9 時 0 分に合わせてある。記憶の重要度と埋め込みは、偽の AI と埋め込みのモデルが付ける。
     /// </remarks>
@@ -58,7 +58,10 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary>偽の AI に頼む、予定を分ける部品。</summary>
         internal PlanDecomposer Decomposer { get; private set; }
 
-        /// <summary><see cref="Now"/> を時計にした、行動を実行する部品。行動が書いた文は、<see cref="Recorder"/> に渡す。</summary>
+        /// <summary>
+        /// <see cref="Now"/> を時計にした、行動を実行する部品。行動が書いた文は、<see cref="Recorder"/> に渡す。
+        /// 行動の間の考えは、<see cref="MemoryModel"/> に頼み、<see cref="Keeper"/> で記憶に残す。
+        /// </summary>
         internal ActionRunner Runner { get; private set; }
 
         /// <summary>試す相手。</summary>
@@ -75,7 +78,7 @@ namespace Hmcs.Living.Tests.Editor
         /// <summary><see cref="Recorder"/> が作ったと知らせた記録。知らされた順に並ぶ。</summary>
         internal List<ActivityRecord> Records { get; } = new List<ActivityRecord>();
 
-        /// <summary>記憶の重要度と、目標の書き換えを答える、偽の AI。</summary>
+        /// <summary>記憶の重要度と、目標の書き換えと、行動の間の考えを答える、偽の AI。</summary>
         internal FakeMemoryModel MemoryModel { get; } = new FakeMemoryModel();
 
         /// <summary>記憶と目標の埋め込みを返す、偽のモデル。</summary>
@@ -253,11 +256,11 @@ namespace Hmcs.Living.Tests.Editor
             Planner = new DailyPlanner(Model, database.DailyPlans);
             Decomposer = new PlanDecomposer(Model);
             Recorder = new ActivityRecorder(Log, () => Now);
-            Runner = new ActionRunner(() => Now, new FakeBody(), Recorder.RecordNote);
+            AssembleKeeper();
+            Runner = new ActionRunner(() => Now, new FakeBody(), Recorder.RecordNote, CreateMind());
             Read = Register("read", "椅子に座って、本を読む。", "本を読む");
             Stretch = Register("stretch", "立ち上がって、体を伸ばす。", "体を伸ばす");
             Sleep = Register("sleep", "ベッドで眠る。", "眠る");
-            AssembleKeeper();
             if (reviseGoal) Reviser = CreateReviser();
 
             Loop = new DayLoop(Planner, Decomposer, Registry, Runner, () => Now, Reviser);
@@ -276,6 +279,12 @@ namespace Hmcs.Living.Tests.Editor
             Keeper = new MemoryKeeper(
                 Persona, database.Memories, MemoryModel, Embedder, FakeEmbeddingModel.ModelName, memoryLifetime.Token);
             Keeper.Saved += () => SavedMemories++;
+        }
+
+        ActionMind CreateMind()
+        {
+            var retriever = new MemoryRetriever(database.Memories, FakeEmbeddingModel.ModelName, () => Now);
+            return new ActionMind(new Thinker(Keeper, MemoryModel, Embedder, retriever, () => Now));
         }
 
         GoalReviser CreateReviser()

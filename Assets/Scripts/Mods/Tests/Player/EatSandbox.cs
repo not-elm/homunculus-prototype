@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Hmcs.Actions;
 using Hmcs.Actions.Host;
 using Hmcs.Characters;
 using Hmcs.Characters.Tests.Player;
@@ -25,7 +26,7 @@ namespace Hmcs.Mods.Tests.Player
             this.mods = mods;
             Time.captureDeltaTime = FrameTime;
             Humanoid = new TestHumanoid();
-            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator), Notes.Add);
+            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator), Notes.Add, new SilentMind());
         }
 
         /// <summary>行動がログに書いた文。ご飯を食べる行動は書かないので、空のままのはずである。</summary>
@@ -54,7 +55,7 @@ namespace Hmcs.Mods.Tests.Player
         /// <param name="cancellationToken">頼んだ側の取り消しの合図。</param>
         internal UniTask<ActionResult> RunEatAsync(TimeSpan timeLimit, CancellationToken cancellationToken)
         {
-            return Runner.RunAsync(mods.Eat, Now + timeLimit, cancellationToken);
+            return Runner.RunAsync(mods.Eat, "", Now + timeLimit, cancellationToken);
         }
 
         /// <summary>アニメーションが体に届いたあとまで、フレームを待つ。</summary>
@@ -82,6 +83,17 @@ namespace Hmcs.Mods.Tests.Player
             Humanoid.Dispose();
             mods.Dispose();
             Time.captureDeltaTime = 0f;
+        }
+
+        /// <summary>何も考えられない口。ご飯を食べる行動は、考えさせない。</summary>
+        sealed class SilentMind : IActionMind
+        {
+            /// <inheritdoc />
+            public UniTask<string> ThinkAsync(
+                ActionDefinition action, string detail, string topic, CancellationToken cancellationToken)
+            {
+                return UniTask.FromResult<string>(null);
+            }
         }
     }
 }

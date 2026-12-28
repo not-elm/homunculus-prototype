@@ -38,7 +38,7 @@ namespace Hmcs.Actions.Tests.Editor
         [Test]
         public async Task RunAsync_UntilTimeLimit_KeepsRunningThenReportsTimeLimit()
         {
-            var running = sandbox.Runner.RunAsync(action, At(10, 10), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 10), CancellationToken.None);
             sandbox.Now = At(10, 9);
             await Frames.WaitAsync();
             Assert.That(sandbox.Runner.IsRunning, Is.True);
@@ -55,7 +55,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task RunAsync_CanceledWhileRunning_EndsAsCanceled()
         {
             using var stop = new CancellationTokenSource();
-            var running = sandbox.Runner.RunAsync(action, At(10, 10), stop.Token);
+            var running = sandbox.Runner.RunAsync(action, "", At(10, 10), stop.Token);
             await Frames.WaitAsync();
             Assert.That(sandbox.Runner.IsRunning, Is.True);
 
@@ -71,7 +71,7 @@ namespace Hmcs.Actions.Tests.Editor
         {
             foreach (var minute in new[] { 10, 20 })
             {
-                var running = sandbox.Runner.RunAsync(action, At(10, minute), CancellationToken.None);
+                var running = sandbox.Runner.RunAsync(action, "", At(10, minute), CancellationToken.None);
                 await Frames.WaitAsync();
                 Assert.That(sandbox.Runner.IsRunning, Is.True);
 

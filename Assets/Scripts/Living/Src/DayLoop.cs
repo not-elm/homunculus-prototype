@@ -316,7 +316,7 @@ namespace Hmcs.Living
             if (clock() >= step.End) return;
 
             StepStarted?.Invoke(step);
-            var result = await runner.RunAsync(step.Action, step.End, cancellationToken);
+            var result = await runner.RunAsync(step.Action, step.Detail, step.End, cancellationToken);
             StepEnded?.Invoke(step, result);
             await WaitUntilAsync(step.End, cancellationToken);
         }

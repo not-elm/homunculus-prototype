@@ -175,7 +175,7 @@ namespace Hmcs.App
         /// <param name="model">計画と予定を頼む AI。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
-        /// <param name="parts">始めた行動を観察の記憶として足す部品と、反応のために記憶を選ぶ部品と、今日の計画を新しく作る前に目標を書き換える部品。</param>
+        /// <param name="parts">始めた行動を観察の記憶として足す部品、行動の間に考える部品、反応のために記憶を選ぶ部品、目標を書き換える部品。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopAsync(
             MemoryDatabase database,
@@ -192,7 +192,7 @@ namespace Hmcs.App
                 planner,
                 new PlanDecomposer(model),
                 actions,
-                new ActionRunner(() => DateTime.Now, body, recorder.RecordNote),
+                new ActionRunner(() => DateTime.Now, body, recorder.RecordNote, new ActionMind(parts.Thinker)),
                 () => DateTime.Now,
                 parts.Reviser);
             recorder.Follow(parts.Reviser);

@@ -35,11 +35,11 @@ namespace Hmcs.Actions.Tests.Editor
         {
             var first = sandbox.Create("read");
             var second = sandbox.Create("stretch");
-            var running = sandbox.Runner.RunAsync(first, At(10, 30), CancellationToken.None);
+            var running = sandbox.Runner.RunAsync(first, "", At(10, 30), CancellationToken.None);
             await Frames.UntilAsync(() => first.Starts == 1);
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(
-                async () => await sandbox.Runner.RunAsync(second, At(10, 30), CancellationToken.None));
+                async () => await sandbox.Runner.RunAsync(second, "", At(10, 30), CancellationToken.None));
 
             Assert.That(second.Starts, Is.Zero);
             Assert.That(first.StopRequested, Is.False);
@@ -63,7 +63,7 @@ namespace Hmcs.Actions.Tests.Editor
         public async Task RunAsync_NoAction_IsRefused()
         {
             await AsyncAssert.ThrowsAsync<ArgumentNullException>(
-                async () => await sandbox.Runner.RunAsync(null, At(10, 30), CancellationToken.None));
+                async () => await sandbox.Runner.RunAsync(null, "", At(10, 30), CancellationToken.None));
 
             Assert.That(sandbox.Runner.IsRunning, Is.False);
         }
@@ -76,9 +76,23 @@ namespace Hmcs.Actions.Tests.Editor
             Object.DestroyImmediate(action);
 
             await AsyncAssert.ThrowsAsync<ArgumentNullException>(
-                async () => await sandbox.Runner.RunAsync(action, At(10, 30), CancellationToken.None));
+                async () => await sandbox.Runner.RunAsync(action, "", At(10, 30), CancellationToken.None));
 
             Assert.That(sandbox.Runner.IsRunning, Is.False);
+        }
+
+        /// <summary>することの文を null で渡した実行は断り、行動を始めない。</summary>
+        [Test]
+        public async Task RunAsync_NoDetail_IsRefused()
+        {
+            var action = sandbox.Create();
+            action.Finish();
+
+            var error = await AsyncAssert.ThrowsAsync<ArgumentNullException>(
+                async () => await sandbox.Runner.RunAsync(action, null, At(10, 30), CancellationToken.None));
+
+            Assert.That(error.ParamName, Is.EqualTo("detail"));
+            Assert.That(action.Starts, Is.Zero);
         }
 
         /// <summary>持ち時間の終わりを協定世界時で渡した実行は断り、行動を始めない。</summary>
@@ -89,7 +103,7 @@ namespace Hmcs.Actions.Tests.Editor
             var utc = DateTime.SpecifyKind(At(10, 30), DateTimeKind.Utc);
 
             var error = await AsyncAssert.ThrowsAsync<ArgumentException>(
-                async () => await sandbox.Runner.RunAsync(action, utc, CancellationToken.None));
+                async () => await sandbox.Runner.RunAsync(action, "", utc, CancellationToken.None));
 
             Assert.That(error.ParamName, Is.EqualTo("endsAt"));
             Assert.That(action.Starts, Is.Zero);
@@ -103,7 +117,7 @@ namespace Hmcs.Actions.Tests.Editor
             var runner = sandbox.Runner;
 
             await UniTask.RunOnThreadPool(() => AsyncAssert.ThrowsAsync<InvalidOperationException>(
-                async () => await runner.RunAsync(action, At(10, 30), CancellationToken.None)));
+                async () => await runner.RunAsync(action, "", At(10, 30), CancellationToken.None)));
 
             Assert.That(action.Starts, Is.Zero);
             Assert.That(runner.IsRunning, Is.False);
@@ -113,21 +127,28 @@ namespace Hmcs.Actions.Tests.Editor
         [Test]
         public void Constructor_NoClock_IsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(null, sandbox.Body, _ => { }));
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(null, sandbox.Body, _ => { }, sandbox.Mind));
         }
 
         /// <summary>体を渡さずには作れない。</summary>
         [Test]
         public void Constructor_NoBody_IsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), null, _ => { }));
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), null, _ => { }, sandbox.Mind));
         }
 
         /// <summary>行動がログに書いた文の書き手を渡さずには作れない。</summary>
         [Test]
         public void Constructor_NoNoteWriter_IsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), sandbox.Body, null));
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), sandbox.Body, null, sandbox.Mind));
+        }
+
+        /// <summary>考えさせる口を渡さずには作れない。</summary>
+        [Test]
+        public void Constructor_NoMind_IsRefused()
+        {
+            Assert.Throws<ArgumentNullException>(() => _ = new ActionRunner(() => At(10, 0), sandbox.Body, _ => { }, null));
         }
     }
 }
