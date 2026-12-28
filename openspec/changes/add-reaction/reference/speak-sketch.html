@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>話しかけの吹き出しのスケッチ</title>
+<style>
+  html { background: #101216; }
+  body { margin: 0 auto; padding: 48px 40px 96px; width: 1200px; color: #c9ccd3; font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif; font-size: 15px; }
+  h1 { margin: 0 0 8px; font-size: 26px; font-weight: 600; color: #f0f1f3; }
+  h2 { margin: 56px 0 8px; font-size: 19px; font-weight: 600; color: #f0f1f3; }
+  p.lead { margin: 0 0 16px; max-width: 48em; line-height: 1.8; }
+  .stage { position: relative; width: 1200px; height: 560px; overflow: hidden; border-radius: 6px; }
+  .stage > svg.wall { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage > svg.chara { position: absolute; top: 110px; width: 200px; height: 420px; }
+  .stage > .talk { position: absolute; }
+  .stage > .plan { position: absolute; }
+  .talk { width: 320px; font-size: 14px; color: #f0f1f3; }
+  .bubble { box-sizing: border-box; max-height: 240px; overflow: hidden; position: relative; margin-bottom: 8px; padding: 12px 16px; border-radius: 14px; background: rgba(28, 30, 34, .92); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); line-height: 1.5; }
+  .bubble.long::after { content: ""; position: absolute; top: 12px; right: 5px; width: 4px; height: 150px; border-radius: 2px; background: rgba(240, 241, 243, .28); }
+  .answer { display: inline-flex; align-items: center; box-sizing: border-box; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; background: rgba(28, 30, 34, .92); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #a8abb3; }
+  .answer.hover .label { color: #f0f1f3; }
+  .answer.press .label { color: #fff; }
+  .x { display: flex; align-items: center; justify-content: center; width: 30px; height: 40px; }
+  .entry { display: flex; align-items: center; box-sizing: border-box; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; background: rgba(28, 30, 34, .92); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+  .entry .text { flex: 1; color: #a8abb3; }
+  .entry .text::before { content: ""; display: inline-block; width: 1.5px; height: 16px; margin-right: 1px; background: #4c8dff; vertical-align: -3px; }
+  .entry .text.typed { color: #f0f1f3; }
+  .entry .text.typed::before { display: none; }
+  .entry .text.typed::after { content: ""; display: inline-block; width: 1.5px; height: 16px; margin-left: 2px; background: #4c8dff; vertical-align: -3px; }
+  .send { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #2d456f; }
+  .send.on { background: #4c8dff; }
+  .grid { display: flex; flex-wrap: wrap; gap: 32px 24px; margin-top: 16px; }
+  .cell { width: 384px; }
+  .tile { display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 336px; border-radius: 6px; background: linear-gradient(180deg, #27304f 0%, #5a4f7c 58%, #c98572 100%); }
+  .tile.bright { background: #f6f6f3; }
+  .cap { margin: 12px 0 0; line-height: 1.7; }
+  .cap b { display: block; color: #f0f1f3; font-weight: 600; }
+  .plan { width: 320px; box-sizing: border-box; padding: 12px 16px; border-radius: 14px; background: rgba(28, 30, 34, .92); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #f0f1f3; font-size: 14px; }
+  .tabs { display: flex; align-items: center; height: 28px; margin-bottom: 8px; color: #a8abb3; }
+  .tabs span { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; }
+  .tabs .sel { background: #3a3d43; color: #fff; }
+  .tabs .close { margin-left: auto; padding: 0 8px; }
+  .row { display: flex; padding: 4px 8px; border-radius: 6px; }
+  .row.open { background: #3a3d43; }
+  .row time { flex: none; width: 56px; color: #a8abb3; }
+  .row small { display: block; font-size: 14px; color: #a8abb3; }
+  .row .said { margin-top: 4px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>話しかけの吹き出しのスケッチ</h1>
+<p class="lead">キャラクターが自分から話しかけたときに出る。場所、幅、色、角丸、影、文字の大きさは、会話の画面と同じである。新しいのは、入力欄の代わりに置く、短い「返事をする」だけである。音は鳴らず、動きもなく、キーボードの入力先も変わらない。</p>
+
+<h2>1. 話しかけられたとき</h2>
+<p class="lead">吹き出しの下に、「返事をする」と閉じる印を 1 つの丸い面で出す。何もしなければ、アプリを前に出している時間が 10 分たつと消える。後ろに隠れている間は消えずに待ち、4 時間たつと消える。</p>
+<div class="stage" data-chara="430"><div class="talk" style="left:600px;bottom:276px">
+  <div class="bubble">ねえ、さっき読んでた本に、冬の大三角のことが載ってたよ。今夜晴れたら、いっしょに探してみない？</div>
+  <div class="answer"><span class="label">返事をする</span><span class="x"></span></div>
+</div></div>
+
+<h2>2. 「返事をする」を押したあと</h2>
+<p class="lead">同じ場所が、いつもの入力欄に替わり、そのまま文を打てる。吹き出しの文と場所は変わらない。ここからは、今ある会話の画面と同じである。返事をしないまま消えたあとも、4 時間以内にメニューの「話しかける」を選べば、この形で出る。会話の画面を開いたままのときに話しかけられたときも、この形で文が替わる。</p>
+<div class="stage" data-chara="430"><div class="talk" style="left:600px;bottom:276px">
+  <div class="bubble">ねえ、さっき読んでた本に、冬の大三角のことが載ってたよ。今夜晴れたら、いっしょに探してみない？</div>
+  <div class="entry"><span class="text">話しかける…</span><span class="send"></span><span class="x"></span></div>
+</div></div>
+
+<h2>3. 計画の画面が開いているとき</h2>
+<p class="lead">計画の画面とは反対の側に出る。「ログ」には、話しかけたことが残り、押すと、話しかけた文が読める。席を外していたときも、あとから分かる。</p>
+<div class="stage" data-chara="430"><div class="plan" style="left:138px;top:120px">
+  <div class="tabs"><span>計画</span><span class="sel">ログ</span><span class="close"><i class="xs"></i></span></div>
+  <div class="row"><time>09:00</time><div>開始: ご飯を食べる</div></div>
+  <div class="row"><time>09:40</time><div>終了: ご飯を食べる<small>終えた・40 分</small></div></div>
+  <div class="row"><time>09:40</time><div>開始: 考えごとをする<small>しています</small></div></div>
+  <div class="row open"><time>09:41</time><div>話しかけた<div class="said">おはよう。朝ごはん食べながら、今日はどの星座を覚えようか考えてたんだ。</div></div></div>
+</div><div class="talk" style="left:600px;bottom:276px">
+  <div class="bubble">おはよう。朝ごはん食べながら、今日はどの星座を覚えようか考えてたんだ。</div>
+  <div class="answer"><span class="label">返事をする</span><span class="x"></span></div>
+</div></div>
+
+<h2>4. 細かい状態</h2>
+<div class="grid">
+  <div class="cell"><div class="tile"><div class="talk"><div class="bubble">星座の本、半分まで読めたよ。</div><div class="answer hover"><span class="label">返事をする</span><span class="x"></span></div></div></div>
+    <p class="cap"><b>「返事をする」に重ねたとき</b>文字だけが明るくなる。押したときは白になる。</p></div>
+  <div class="cell"><div class="tile"><div class="talk"><div class="bubble">星座の本、半分まで読めたよ。</div><div class="answer"><span class="label">返事をする</span><span class="x" data-color="#f0f1f3"></span></div></div></div>
+    <p class="cap"><b>閉じる印に重ねたとき</b>印だけが明るくなる。押すと消え、返事をしなかったことになる。</p></div>
+  <div class="cell"><div class="tile"><div class="talk"><div class="bubble long">少し長い話になっちゃうんだけど、聞いてくれる？ このあいだ話してくれた、旅先で見た星空のこと、ずっと気になってたんだ。わたしは街の空しか知らないから、天の川が川みたいに見えるっていうのが、どうしても想像できなくて。それで今日は、明るい星が少ない場所ほど暗い星が見えるっていう話を調べてみようと思ってるの。もしそのときの写真が残ってたら、今度、どんな色だったか教えてほしいな。ほんとに、急がないからね。</div><div class="answer"><span class="label">返事をする</span><span class="x"></span></div></div></div>
+    <p class="cap"><b>文が長いとき</b>会話の画面と同じで、高さは 240px で止まり、中を送って読む。ふだんは 1〜2 文なので、まず起きない。</p></div>
+  <div class="cell"><div class="tile bright"><div class="talk"><div class="bubble">星座の本、半分まで読めたよ。</div><div class="answer"><span class="label">返事をする</span><span class="x"></span></div></div></div>
+    <p class="cap"><b>明るい背景</b>面が自分の暗い地を持つので、そのまま読める。</p></div>
+  <div class="cell"><div class="tile"><div class="talk"><div class="bubble">星座の本、半分まで読めたよ。</div><div class="entry"><span class="text typed">おもしろかった？</span><span class="send on"></span><span class="x"></span></div></div></div>
+    <p class="cap"><b>返事を打っているとき</b>今ある入力欄のままである。</p></div>
+</div>
+
+<h2>5. 右に空きがないとき</h2>
+<p class="lead">会話の画面と同じ決まりで、左に出る。</p>
+<div class="stage" data-chara="960"><div class="talk" style="left:668px;bottom:276px">
+  <div class="bubble">星座の本、半分まで読めたよ。</div>
+  <div class="answer"><span class="label">返事をする</span><span class="x"></span></div>
+</div></div>
+
+<script>
+  const wall = `<svg class="wall" viewBox="0 0 960 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2a4a"/><stop offset=".55" stop-color="#5a4f7c"/><stop offset=".82" stop-color="#c98572"/><stop offset="1" stop-color="#eeb98a"/></linearGradient></defs>
+    <rect width="960" height="600" fill="url(#sky)"/>
+    <path d="M0 430 C120 380 220 410 330 372 C450 332 520 400 640 384 C760 368 860 330 960 372 V600 H0Z" fill="#3a3a62"/>
+    <path d="M0 492 C140 452 260 486 400 462 C560 434 700 484 960 440 V600 H0Z" fill="#262a4b"/>
+    <path d="M0 540 C200 512 420 548 620 524 C760 508 880 530 960 516 V600 H0Z" fill="#191d36"/></svg>`;
+  const chara = left => `<svg class="chara" style="left:${left}px" viewBox="0 0 200 420" role="img" aria-label="仮のキャラクター">
+    <path d="M50 74 C48 14 152 14 150 74 L156 156 C140 168 60 168 44 156Z" fill="#3f4a6b"/><rect x="92" y="110" width="16" height="18" fill="#efd2bf"/>
+    <ellipse cx="100" cy="80" rx="35" ry="39" fill="#f6dccb"/><path d="M62 82 C56 34 144 34 138 82 C130 58 118 60 102 56 C88 62 74 58 62 82Z" fill="#3f4a6b"/>
+    <ellipse cx="86" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/><ellipse cx="114" cy="88" rx="3.6" ry="5.6" fill="#2a2f45"/>
+    <path d="M95 103 Q100 106.5 105 103" fill="none" stroke="#b9796a" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M67 130 Q50 138 47 200 L44 248 L57 250 L62 200 Q64 160 72 142Z" fill="#dcd6cb"/><path d="M133 130 Q150 138 153 200 L156 248 L143 250 L138 200 Q136 160 128 142Z" fill="#dcd6cb"/>
+    <circle cx="50.5" cy="255" r="7" fill="#f6dccb"/><circle cx="149.5" cy="255" r="7" fill="#f6dccb"/>
+    <path d="M66 126 Q100 116 134 126 L142 232 Q100 242 58 232Z" fill="#ebe6dd"/><path d="M58 226 Q100 238 142 226 L156 302 Q100 316 44 302Z" fill="#36405c"/>
+    <rect x="76" y="304" width="18" height="60" fill="#f6dccb"/><rect x="106" y="304" width="18" height="60" fill="#f6dccb"/>
+    <rect x="75" y="358" width="20" height="34" fill="#f4f3ee"/><rect x="105" y="358" width="20" height="34" fill="#f4f3ee"/>
+    <ellipse cx="84" cy="397" rx="15" ry="7" fill="#2a2f45"/><ellipse cx="116" cy="397" rx="15" ry="7" fill="#2a2f45"/></svg>`;
+  const cross = color => `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const arrow = color => `<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M7 11.5 V2.5 M3 6.2 L7 2.5 L11 6.2" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  document.querySelectorAll(".stage").forEach(s => s.insertAdjacentHTML("afterbegin", wall + chara(s.dataset.chara)));
+  document.querySelectorAll(".x, .xs").forEach(x => x.innerHTML = cross(x.dataset.color || "#a8abb3"));
+  document.querySelectorAll(".send").forEach(s => s.innerHTML = arrow(s.classList.contains("on") ? "#fff" : "#6c6e71"));
+</script>
+</body>
+</html>
