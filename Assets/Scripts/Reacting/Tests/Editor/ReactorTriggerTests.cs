@@ -149,6 +149,44 @@ namespace Hmcs.Reacting.Tests.Editor
             Assert.That(sandbox.Model.Observations[1], Is.EqualTo(new[] { "- 12/16 09:40 考えたこと: 星が好きになってきた。" }));
         }
 
+        /// <summary>行動の間の考えも、判断のきっかけになり、「考えたこと」として頼みに入る。</summary>
+        [Test]
+        public async Task ActionThought_IsJudged()
+        {
+            await sandbox.ThinkAsync("環が氷だと知って、少し身近に感じた", At(16, 9, 20));
+
+            Assert.That(sandbox.Model.Observations.Single(), Is.EqualTo(new[] { "- 12/16 09:20 考えたこと: 環が氷だと知って、少し身近に感じた" }));
+        }
+
+        /// <summary>
+        /// 行動の間の考えは、前の判断から 1 時間たつまで、判断のきっかけにならない。その間の考えは、次の判断に、行動と一緒に入る。
+        /// </summary>
+        [Test]
+        public async Task ActionThoughtWithinAnHour_IsJudgedTogetherLater()
+        {
+            await sandbox.ActAsync("本を開く", At(16, 9));
+
+            await sandbox.ThinkAsync("環が氷だと知って、少し身近に感じた", At(16, 9, 30));
+            Assert.That(sandbox.Model.Calls.Count, Is.EqualTo(1));
+
+            await sandbox.ActAsync("窓を拭く", At(16, 10, 10));
+            Assert.That(sandbox.Model.Observations[1], Is.EqualTo(new[]
+            {
+                "- 12/16 09:30 考えたこと: 環が氷だと知って、少し身近に感じた", "- 12/16 10:10 始めたこと: 窓を拭く"
+            }));
+        }
+
+        /// <summary>最後の発言から 20 分しかたっていなければ、計画を変えられても、行動の間の考えからは判断しない。</summary>
+        [Test]
+        public async Task ActionThoughtSoonAfterTalk_DoesNotJudge()
+        {
+            await TalkAsync(At(16, 9));
+
+            await sandbox.ThinkAsync("環が氷だと知って、少し身近に感じた", At(16, 9, 20));
+
+            Assert.That(sandbox.Model.Calls, Is.Empty);
+        }
+
         /// <summary>判断の間に届いた考えは、その判断が終わってから、次の判断に入る。</summary>
         [Test]
         public async Task ReflectionWhileJudging_GoesToNextJudgement()

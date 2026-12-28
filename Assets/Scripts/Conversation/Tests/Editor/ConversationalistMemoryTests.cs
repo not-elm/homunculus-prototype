@@ -68,6 +68,18 @@ namespace Hmcs.Conversation.Tests.Editor
                 "「考えたこと」は、自分で振り返って思ったことで、確かめたことではない。利用者について考えたことを、決めつけて話さない。"));
         }
 
+        /// <summary>12 月 29 日 14 時 0 分の、行動の間の考えが選ばれたら、「始めたこと」ではなく「考えたこと」として入る。</summary>
+        [Test]
+        public async Task ReplyAsync_ActionThoughtRecalled_SendsItAsThought()
+        {
+            sandbox.Recall.Memories.Add(new MemoryRecord(
+                sandbox.Persona.Id, MemoryKind.Thought, MemorySource.Action, "環が氷だと知って、少し身近に感じた", At(29, 14)));
+
+            var instructions = await SayForInstructionsAsync();
+
+            Assert.That(instructions, Does.Contain("# 覚えていること\n- 12/29 14:00 考えたこと: 環が氷だと知って、少し身近に感じた"));
+        }
+
         /// <summary>選ばれた記憶がなければ、覚えていることがないと伝えて、返事を頼む。</summary>
         [Test]
         public async Task ReplyAsync_NothingRecalled_SendsNone()

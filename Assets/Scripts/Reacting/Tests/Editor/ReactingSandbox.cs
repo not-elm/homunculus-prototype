@@ -78,6 +78,17 @@ namespace Hmcs.Reacting.Tests.Editor
             await memory.SettleAsync();
         }
 
+        /// <summary>時刻を進めて、行動の間の考えが残ったことにし、それからの判断が終わるまで待つ。</summary>
+        /// <param name="text">考えの文。</param>
+        /// <param name="time">考えた時刻。今の時刻も、この時刻にする。</param>
+        internal async UniTask ThinkAsync(string text, DateTime time)
+        {
+            Now = time;
+            memory.Keeper.AddThought(text, time);
+            await memory.SettleAsync();
+            await SettleAsync();
+        }
+
         /// <summary>時刻を進めて、内省の考えが残ったことにし、それからの判断が終わるまで待つ。</summary>
         /// <param name="text">考えの文。</param>
         /// <param name="time">考えた時刻。今の時刻も、この時刻にする。</param>

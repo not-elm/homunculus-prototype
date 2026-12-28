@@ -15,7 +15,7 @@ namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
     /// テスト 1 つぶんの、データベース、偽の AI と埋め込みのモデル、ペルソナ、記憶を足す部品、会話をまとめる部品、
-    /// 関係をまとめる部品、内省する部品、目標を書き換える部品、開発用のログ。
+    /// 関係をまとめる部品、内省する部品、目標を書き換える部品、考える部品、開発用のログ。
     /// </summary>
     internal sealed class MemorySandbox : IUniTaskAsyncDisposable
     {
@@ -54,6 +54,12 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>目標を書き換える部品。<see cref="StartReviserAsync"/> で作り、開き直すとなくなる。</summary>
         internal GoalReviser Reviser { get; private set; }
+
+        /// <summary>行動の間に考える部品。<see cref="StartThinker"/> で作り、開き直すとなくなる。</summary>
+        internal Thinker Thinker { get; private set; }
+
+        /// <summary>考える部品が、間隔が明けるまで待つのに使う、偽の待ち。</summary>
+        internal ManualDelay Delay { get; } = new ManualDelay();
 
         /// <summary>部品が使う時計の、今の時刻。</summary>
         internal DateTime Now { get; set; } = new DateTime(2026, 12, 16, 14, 0, 0);
@@ -168,6 +174,18 @@ namespace Hmcs.Remembering.Tests.Editor
             return Store.AddAsync(memory, CancellationToken.None);
         }
 
+        /// <summary>記憶を足す部品を通さずに、重要度と、偽のモデルの埋め込みが付いた、行動の間の考えの記憶を保存する。</summary>
+        /// <param name="text">記憶の文。埋め込みは、この文から作る。</param>
+        /// <param name="created">作った時刻。最後に使った時刻も、この時刻にする。</param>
+        /// <param name="importance">重要度。</param>
+        internal UniTask<MemoryRecord> SaveFilledThoughtAsync(string text, DateTime created, int importance = 5)
+        {
+            var memory = new MemoryRecord(
+                0, Persona.Id, MemoryKind.Thought, MemorySource.Action, text, created, created, importance,
+                new MemoryEmbedding(FakeEmbeddingModel.VectorOf(text), FakeEmbeddingModel.ModelName), null);
+            return Store.AddAsync(memory, CancellationToken.None);
+        }
+
         /// <summary>記憶を足す部品と内省する部品を通さずに、重要度と埋め込みのない内省の記憶を保存する。根拠は残さない。</summary>
         /// <param name="text">記憶の文。</param>
         /// <param name="created">作った時刻。</param>
@@ -263,6 +281,13 @@ namespace Hmcs.Remembering.Tests.Editor
             Reviser = new GoalReviser(Keeper, Store, GoalRevisions, Model, Embedder, retriever, () => Now);
         }
 
+        /// <summary>行動の間に考える部品を作る。</summary>
+        internal void StartThinker()
+        {
+            var retriever = new MemoryRetriever(Store, FakeEmbeddingModel.ModelName, () => Now);
+            Thinker = new Thinker(Keeper, Model, Embedder, retriever, () => Now, Delay.WaitAsync);
+        }
+
         /// <summary>記憶を足す部品が今持っているペルソナで、計画の日付の目標の書き換えを頼む。</summary>
         /// <param name="planDate">これから作る計画の日付。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
@@ -301,7 +326,7 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>
         /// アプリを閉じて起動し直したときと同じ状態にする。記憶を足す部品も作り直し、会話をまとめる部品、関係をまとめる部品、
-        /// 内省する部品はなくなる。
+        /// 内省する部品、考える部品はなくなる。
         /// </summary>
         /// <param name="sqlWhileClosed">閉じている間に、別の接続から、渡した順に 1 つずつ実行する SQL の文。</param>
         internal async UniTask ReopenAsync(params string[] sqlWhileClosed)
@@ -356,6 +381,7 @@ namespace Hmcs.Remembering.Tests.Editor
             Relationship = null;
             Reflector = null;
             Reviser = null;
+            Thinker = null;
             await database.DisposeAsync();
             lifetime.Dispose();
         }

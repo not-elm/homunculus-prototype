@@ -79,6 +79,24 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(await sandbox.ReadUnreflectedSumAsync(), Is.EqualTo(38));
         }
 
+        /// <summary>合計が 38 のときに、行動の間の考えの記憶に重要度 9 と埋め込みが付いても、内省は始まらない。</summary>
+        [Test]
+        public async Task ThoughtFilled_IsNotCounted()
+        {
+            await sandbox.SaveFilledObservationsAsync(2, 10);
+            await sandbox.SaveFilledObservationsAsync(2, 9);
+            await sandbox.StartReflectorAsync();
+
+            sandbox.Model.ReplyImportance(9);
+            sandbox.Keeper.AddThought("環が氷だと知って、少し身近に感じた", At(16, 13));
+            await sandbox.SettleAsync();
+
+            var thought = (await sandbox.ReadMemoriesAsync()).Single(memory => memory.Kind == MemoryKind.Thought);
+            Assert.That((thought.Importance, thought.Embedding != null), Is.EqualTo(((int?)9, true)));
+            Assert.That(sandbox.Model.QuestionCalls, Is.Empty);
+            Assert.That(await sandbox.ReadUnreflectedSumAsync(), Is.EqualTo(38));
+        }
+
         /// <summary>
         /// 重要度の付いた観察の合計が 36 で、重要度のない観察が 1 件あるキャラクターでは、起動したときには内省せず、
         /// その観察に重要度 4 と埋め込みが付いたあとに、内省する。

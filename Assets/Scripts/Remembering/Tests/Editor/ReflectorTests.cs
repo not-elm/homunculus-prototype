@@ -65,6 +65,19 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(lines.Last(), Does.EndWith("始めたこと: 行動 119"));
         }
 
+        /// <summary>行動の間の考えも、「考えたこと」として、問いの頼みに入る。</summary>
+        [Test]
+        public async Task Reflect_QuestionsIncludeThought()
+        {
+            await sandbox.SaveFilledObservationsAsync(4, 10);
+            await sandbox.SaveFilledThoughtAsync("行動の間に考えたこと", At(16, 13));
+
+            await sandbox.StartReflectorAsync();
+
+            var material = sandbox.Model.QuestionCalls.Single().Messages[0].Text;
+            Assert.That(material, Does.Contain("- 12/16 13:00 考えたこと: 行動の間に考えたこと"));
+        }
+
         /// <summary>前の内省の記憶と、重要度がまだ付いていない観察も、問いの頼みに入る。</summary>
         [Test]
         public async Task Reflect_QuestionsIncludePreviousReflectionAndUnfilled()

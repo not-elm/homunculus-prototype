@@ -41,6 +41,15 @@ namespace Hmcs.Remembering.Tests.Editor
                 "- 12/19 15:00 考えたこと: 利用者は、星の話になると楽しそうだ"));
         }
 
+        /// <summary>行動の間の考えは、出どころが行動でも、「始めたこと」ではなく「考えたこと」の行になる。</summary>
+        [Test]
+        public void MemoryLines_ToList_WritesThoughtAsThought()
+        {
+            var lines = MemoryLines.ToList(new[] { Thought("環が氷だと知って、少し身近に感じた", At(29, 14)) });
+
+            Assert.That(lines, Is.EqualTo("- 12/29 14:00 考えたこと: 環が氷だと知って、少し身近に感じた"));
+        }
+
         /// <summary>番号付きの行は、渡した順に、1 から番号を付けて「1. 月/日 時:分 種類: 文」の形にする。</summary>
         [Test]
         public void MemoryLines_ToNumberedList_NumbersFromOne()
@@ -67,7 +76,7 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>
         /// 会話の記憶 2 件と内省の記憶 1 件で関係をまとめる頼みに、内省の記憶が「考えたこと」として入り、
-        /// 考えたことの使い方（確かめたことではないので、決めつけて書かない）も入る。
+        /// 考えたことの使い方（確かめたことではないので、決めつけて書かない）も入る。行動の間の考えも、「考えたこと」として入る。
         /// </summary>
         [Test]
         public void CreateRequest_Reflection_WritesThoughtWithUsage()
@@ -76,12 +85,15 @@ namespace Hmcs.Remembering.Tests.Editor
             {
                 Memory(MemorySource.Conversation, "利用者と星の話をした。", At(19, 10)),
                 Memory(MemorySource.Conversation, "利用者とオリオン座を見た。", At(19, 21)),
-                Reflection("利用者は、星の話になると楽しそうだ", At(19, 22))
+                Reflection("利用者は、星の話になると楽しそうだ", At(19, 22)),
+                Thought("環が氷だと知って、少し身近に感じた", At(19, 23))
             };
 
             var request = RelationshipPrompt.CreateRequest(PersonaSamples.Create(PersonaId), memories);
 
-            Assert.That(FakeMemoryModel.MaterialOf(request), Does.Contain("- 12/19 22:00 考えたこと: 利用者は、星の話になると楽しそうだ"));
+            Assert.That(FakeMemoryModel.MaterialOf(request), Does.Contain(
+                "- 12/19 22:00 考えたこと: 利用者は、星の話になると楽しそうだ\n" +
+                "- 12/19 23:00 考えたこと: 環が氷だと知って、少し身近に感じた"));
             Assert.That(request.Instructions, Does.Contain(
                 "「考えたこと」は、自分で振り返って思ったことで、確かめたことではない。利用者について考えたことを、決めつけて書かない。"));
         }
@@ -160,6 +172,11 @@ namespace Hmcs.Remembering.Tests.Editor
         static MemoryRecord Reflection(string text, DateTime created)
         {
             return new MemoryRecord(PersonaId, MemoryKind.Reflection, MemorySource.Reflection, text, created);
+        }
+
+        static MemoryRecord Thought(string text, DateTime created)
+        {
+            return new MemoryRecord(PersonaId, MemoryKind.Thought, MemorySource.Action, text, created);
         }
     }
 }

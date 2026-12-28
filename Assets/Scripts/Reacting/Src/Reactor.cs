@@ -13,6 +13,7 @@ namespace Hmcs.Reacting
     /// <summary>始めた行動と考えたことを受けて、反応するかを AI に判断してもらい、話しかけるか、今日の計画を作り直す。</summary>
     /// <remarks>
     /// どのメンバーもメインスレッドから呼ぶ。1 日を回している間だけ使い、回すのをやめたら、合図で止める。
+    /// 行動の間に考えたことは、始めた行動と同じ間隔で判断する。内省で考えたことは、間隔によらずに判断する。
     /// AI に頼む前に、手元で分かることで断る。失敗しても、例外を投げず、頼み直さない。
     /// 開発用のログには、判断したこと、したことの種類、失敗の種類だけを出し、文は出さない。
     /// </remarks>
@@ -29,7 +30,7 @@ namespace Hmcs.Reacting
         /// <summary>判断に入れる観察の、作ってからの長さの上限。</summary>
         static readonly TimeSpan JudgeableAge = TimeSpan.FromHours(1);
 
-        /// <summary>行動をきっかけにする判断の間隔。</summary>
+        /// <summary>行動と、行動の間の考えをきっかけにする判断の間隔。</summary>
         static readonly TimeSpan JudgementGap = TimeSpan.FromHours(1);
 
         /// <summary>反応から計画の作り直しを頼む間隔。</summary>
@@ -53,7 +54,7 @@ namespace Hmcs.Reacting
         /// <summary>まだ見ていない、判断のきっかけがあるか。</summary>
         bool triggered;
 
-        /// <summary>まだ見ていない判断のきっかけに、考えたことがあるか。</summary>
+        /// <summary>まだ見ていない判断のきっかけに、内省の記憶があるか。</summary>
         bool triggeredByReflection;
 
         /// <summary>これまでに届いた、判断のきっかけの数。待っている間に、次が届いたかを見るのに使う。</summary>
@@ -122,7 +123,7 @@ namespace Hmcs.Reacting
             return UniTask.Delay(duration, DelayType.Realtime, cancellationToken: cancellationToken);
         }
 
-        /// <summary>行動の観察と考えたことを受け取り、新しいものなら、判断を始める。会話の観察は使わない。</summary>
+        /// <summary>行動の観察、行動の間の考え、内省の記憶を受け取り、新しいものなら、判断を始める。会話の観察は使わない。</summary>
         /// <param name="memory">重要度と埋め込みが付いた記憶。</param>
         void Take(MemoryRecord memory)
         {
@@ -180,7 +181,7 @@ namespace Hmcs.Reacting
         }
 
         /// <summary>判断し、答えのとおりに、話しかけることと、計画の作り直しを頼む。話しかけるのに、作り直しを待たない。</summary>
-        /// <param name="byReflection">考えたことが、きっかけにあるか。</param>
+        /// <param name="byReflection">内省の記憶が、きっかけにあるか。</param>
         async UniTask ReactAsync(bool byReflection)
         {
             Reaction reaction = null;
@@ -191,7 +192,7 @@ namespace Hmcs.Reacting
         }
 
         /// <summary>手元で分かることで断ってから、AI に判断を頼む。</summary>
-        /// <param name="byReflection">考えたことが、きっかけにあるか。</param>
+        /// <param name="byReflection">内省の記憶が、きっかけにあるか。</param>
         /// <returns>判断の答え。頼まなかったら null。</returns>
         async UniTask<Reaction> JudgeAsync(bool byReflection)
         {

@@ -67,19 +67,16 @@ namespace Hmcs.Remembering
         /// <param name="created">作った時刻。PC の現地の時刻で渡す。</param>
         public void AddObservation(MemorySource source, string text, DateTime created)
         {
-            MemoryRecord memory;
-            try
-            {
-                memory = new MemoryRecord(Persona.Id, MemoryKind.Observation, source, text, created);
-            }
-            catch (ArgumentException error)
-            {
-                // NOTE: 例外の文には、記憶の文が入りうるので、型の名前だけを出す。
-                Debug.LogWarning($"{LogPrefix} 記憶を作れなかった（出どころ: {source}、{error.GetType().Name}）。");
-                return;
-            }
+            Add(MemoryKind.Observation, source, text, created);
+        }
 
-            Enqueue(memory);
+        /// <summary>行動の間に考えたことの記憶を足すように頼む。待たずにすぐ返り、例外を投げない。</summary>
+        /// <remarks>文か時刻が記憶の決まりに合わないときは、足さずに、開発用のログに出どころを出す。</remarks>
+        /// <param name="text">考えの文。</param>
+        /// <param name="created">考えた時刻。PC の現地の時刻で渡す。</param>
+        public void AddThought(string text, DateTime created)
+        {
+            Add(MemoryKind.Thought, MemorySource.Action, text, created);
         }
 
         /// <summary>記憶を持つペルソナを、同じキャラクターの新しいペルソナに替える。このあとの頼みの人物像には、新しいペルソナを入れる。</summary>
@@ -104,6 +101,28 @@ namespace Hmcs.Remembering
         internal async UniTask WaitUntilIdleAsync()
         {
             while (working) await UniTask.Yield();
+        }
+
+        /// <summary>記憶を作り、足す仕事を列に入れる。作れなければ、開発用のログに出どころを出す。</summary>
+        /// <param name="kind">記憶の種類。</param>
+        /// <param name="source">記憶の出どころ。</param>
+        /// <param name="text">記憶の文。</param>
+        /// <param name="created">作った時刻。</param>
+        void Add(MemoryKind kind, MemorySource source, string text, DateTime created)
+        {
+            MemoryRecord memory;
+            try
+            {
+                memory = new MemoryRecord(Persona.Id, kind, source, text, created);
+            }
+            catch (ArgumentException error)
+            {
+                // NOTE: 例外の文には、記憶の文が入りうるので、型の名前だけを出す。
+                Debug.LogWarning($"{LogPrefix} 記憶を作れなかった（出どころ: {source}、{error.GetType().Name}）。");
+                return;
+            }
+
+            Enqueue(memory);
         }
 
         void Enqueue(MemoryRecord memory)

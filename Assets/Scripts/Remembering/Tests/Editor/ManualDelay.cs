@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 
-namespace Hmcs.Reacting.Tests.Editor
+namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>頼まれた長さを覚える、偽の待ち。ふだんは次のフレームで終わり、止めている間は、テストが進めるまで終わらない。</summary>
     internal sealed class ManualDelay

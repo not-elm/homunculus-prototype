@@ -58,6 +58,56 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(material, Does.Contain("朝のあいさつ"));
         }
 
+        /// <summary>
+        /// 行動の間の考えを足すと、種類が考え、出どころが行動の記憶になり、重要度と埋め込みが付いて、付けた記憶と一緒に知らせる。
+        /// 開き直しても、種類は考えのままである。
+        /// </summary>
+        [Test]
+        public async Task AddThought_AiAnswers_SavesThoughtAndNotifies()
+        {
+            var filled = CollectFilled();
+            sandbox.Model.ReplyImportance(6);
+
+            sandbox.Keeper.AddThought("環が氷だと知って、少し身近に感じた", At(29, 14));
+            await sandbox.SettleAsync();
+            await sandbox.ReopenAsync();
+
+            var memory = (await sandbox.ReadMemoriesAsync()).Single();
+            Assert.That(
+                (memory.Kind, memory.Source, memory.Text, memory.Created, memory.LastUsed, memory.Importance),
+                Is.EqualTo((
+                    MemoryKind.Thought, MemorySource.Action, "環が氷だと知って、少し身近に感じた", At(29, 14), At(29, 14), (int?)6)));
+            Assert.That(memory.Embedding, Is.Not.Null);
+            Assert.That(filled.Select(item => (item.Kind, item.Text)), Is.EqualTo(new[] { (MemoryKind.Thought, memory.Text) }));
+        }
+
+        /// <summary>決まりに合わない文の考えは、例外を外に出さずに捨てる。</summary>
+        /// <param name="text">決まりに合わない文。</param>
+        [TestCase(null)]
+        [TestCase("   ")]
+        [TestCase("土星の\0環")]
+        public async Task AddThought_TextAgainstRule_IsDroppedQuietly(string text)
+        {
+            Assert.DoesNotThrow(() => sandbox.Keeper.AddThought(text, At(29, 14)));
+            await sandbox.SettleAsync();
+
+            Assert.That(await sandbox.ReadMemoriesAsync(), Is.Empty);
+            Assert.That(sandbox.Logs.Any(log => log.StartsWith("[Memory] 記憶を作れなかった（出どころ: Action、")), Is.True);
+        }
+
+        /// <summary>考えを保存できなくても、例外は外に出ない。ログには種類だけが出る。</summary>
+        [Test]
+        public async Task AddThought_CannotSave_DoesNotThrow()
+        {
+            await sandbox.RefuseMemoryRowsAsync();
+
+            Assert.DoesNotThrow(() => sandbox.Keeper.AddThought("環が氷だと知って、少し身近に感じた", At(29, 14)));
+            await sandbox.SettleAsync();
+
+            Assert.That(sandbox.Logs, Does.Contain("[Memory] 記憶を保存できなかった（IOException）。"));
+            Assert.That(await sandbox.ReadMemoriesAsync(), Is.Empty);
+        }
+
         /// <summary>重要度の答えが範囲の外なら、重要度も埋め込みも付かないままで、記憶の文は残る。</summary>
         [Test]
         public async Task AddObservation_ImportanceOutOfRange_KeepsTextOnly()

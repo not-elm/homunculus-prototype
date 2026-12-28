@@ -67,6 +67,20 @@ namespace Hmcs.Remembering.Tests.Editor
             Assert.That(material, Does.Not.Contain("朝のあいさつ"));
         }
 
+        /// <summary>行動の間の考えの頼みには、考えの文と、内省と同じ基準の例が入り、出来事の基準の例は入らない。</summary>
+        [Test]
+        public void CreateRequest_Thought_UsesReflectionExamples()
+        {
+            var thought = new MemoryRecord(
+                PersonaId, MemoryKind.Thought, MemorySource.Action, "環が氷だと知って、少し身近に感じた", At(29, 14));
+
+            var material = FakeMemoryModel.MaterialOf(ImportancePrompt.CreateRequest(PersonaSamples.Create(PersonaId), thought));
+
+            Assert.That(material, Does.Contain("環が氷だと知って、少し身近に感じた"));
+            Assert.That(material, Does.Contain("朝の散歩は気持ちがいい"));
+            Assert.That(material, Does.Not.Contain("歯をみがく"));
+        }
+
         /// <summary>答えの形は、重要度の整数だけを持つオブジェクトである。</summary>
         [Test]
         public void AnswerFormat_RequiresIntegerImportance()

@@ -9,13 +9,15 @@ using Newtonsoft.Json.Linq;
 namespace Hmcs.Remembering.Tests.Editor
 {
     /// <summary>
-    /// 重要度、会話のまとめ、関係のまとめ、内省の問い、内省の考え、目標の書き換えの頼みに、決めておいた答えを、頼まれた順に返す、偽の AI。
+    /// 重要度、会話のまとめ、関係のまとめ、内省の問い、内省の考え、目標の書き換え、行動の間の考えの頼みに、決めておいた答えを、
+    /// 頼まれた順に返す、偽の AI。
     /// 会話の返事も、決まった文で返す。
     /// 重要度の答えを決めていなければ、重要度 <see cref="DefaultImportance"/> を答える。会話のまとめの答えを決めていない頼みは、失敗にする。
     /// 関係のまとめの答えを決めていなければ、<see cref="DefaultRelationship"/> を答える。
     /// 内省の問いの答えを決めていなければ、<see cref="DefaultQuestions"/> を答える。
     /// 内省の考えの答えを決めていなければ、<see cref="DefaultInsightOf"/> の考えと、根拠の番号 1 を答える。
     /// 目標の書き換えの答えを決めていなければ、そのままにすると答える。目標の書き換えの頼みだけは、取り消されたら、答えを待たずに終わる。
+    /// 行動の間の考えの答えを決めていなければ、<see cref="DefaultThought"/> を答える。
     /// </summary>
     internal sealed class FakeMemoryModel : ILanguageModel
     {
@@ -25,12 +27,16 @@ namespace Hmcs.Remembering.Tests.Editor
         /// <summary>答えを決めていない関係のまとめの頼みに、答えるまとめ。</summary>
         internal const string DefaultRelationship = "利用者は、よく話しかけてくれる人だ。";
 
+        /// <summary>答えを決めていない、行動の間の考えの頼みに、答える考え。</summary>
+        internal const string DefaultThought = "環が氷だと知って、少し身近に感じた";
+
         const string ImportanceFormat = "memory_importance";
         const string SummaryFormat = "conversation_summary";
         const string RelationshipFormat = "relationship_summary";
         const string QuestionsFormat = "reflection_questions";
         const string InsightFormat = "reflection_insight";
         const string GoalFormat = "goal_revision";
+        const string ThoughtFormat = "thought";
         const string KeepGoalJson = "{\"change\": false, \"goal\": \"\", \"evidence\": []}";
         const string MemoryHeading = "# 記憶\n";
         const string QuestionHeading = "# 問い\n";
@@ -44,6 +50,7 @@ namespace Hmcs.Remembering.Tests.Editor
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> questionReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> insightReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly Queue<Func<UniTask<LanguageModelAnswer>>> goalReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
+        readonly Queue<Func<UniTask<LanguageModelAnswer>>> thoughtReplies = new Queue<Func<UniTask<LanguageModelAnswer>>>();
         readonly List<(LanguageModelRequest Request, JsonAnswerFormat Format)> calls = new List<(LanguageModelRequest, JsonAnswerFormat)>();
         readonly List<LanguageModelRequest> chatRequests = new List<LanguageModelRequest>();
 
@@ -64,6 +71,12 @@ namespace Hmcs.Remembering.Tests.Editor
 
         /// <summary>これまでに受けた、目標の書き換えの頼み。</summary>
         internal IReadOnlyList<LanguageModelRequest> GoalCalls => RequestsOf(GoalFormat);
+
+        /// <summary>これまでに受けた、行動の間の考えの頼み。</summary>
+        internal IReadOnlyList<LanguageModelRequest> ThoughtCalls => RequestsOf(ThoughtFormat);
+
+        /// <summary>最後に受けた、答えの形を決めた頼みの、取り消しの合図。</summary>
+        internal CancellationToken LastCancellationToken { get; private set; }
 
         /// <summary>これまでに受けた内省の考えの頼みの、問い。頼まれた順に並ぶ。</summary>
         internal IReadOnlyList<string> InsightQuestions => InsightCalls.Select(QuestionOf).ToArray();
@@ -287,11 +300,43 @@ namespace Hmcs.Remembering.Tests.Editor
             goalReplies.Enqueue(() => FailAsync(error));
         }
 
+        /// <summary>次の行動の間の考えの頼みに、渡した文を考えとして答えるようにする。</summary>
+        /// <param name="thought">考えの文。</param>
+        internal void ReplyThought(string thought)
+        {
+            ReplyThoughtText(ThoughtJson(thought));
+        }
+
+        /// <summary>次の行動の間の考えの頼みに、渡した文をそのまま答えるようにする。</summary>
+        /// <param name="text">答えの全文。</param>
+        internal void ReplyThoughtText(string text)
+        {
+            thoughtReplies.Enqueue(() => AnswerAsync(text));
+        }
+
+        /// <summary>次の行動の間の考えの頼みに、渡した文を考えとして答えるようにする。答えは、返した合図を終えるまで届かない。</summary>
+        /// <param name="thought">考えの文。</param>
+        /// <returns>終えると、答えが届く合図。</returns>
+        internal UniTaskCompletionSource ReplyThoughtLater(string thought)
+        {
+            var gate = new UniTaskCompletionSource();
+            thoughtReplies.Enqueue(() => AnswerAfterAsync(gate.Task, ThoughtJson(thought)));
+            return gate;
+        }
+
+        /// <summary>次の行動の間の考えの頼みを、失敗させる。</summary>
+        /// <param name="error">失敗として投げる例外。</param>
+        internal void FailThought(Exception error)
+        {
+            thoughtReplies.Enqueue(() => FailAsync(error));
+        }
+
         /// <inheritdoc />
         public UniTask<LanguageModelAnswer> GenerateJsonAsync(
             LanguageModelRequest request, JsonAnswerFormat format, CancellationToken cancellationToken)
         {
             calls.Add((request, format));
+            LastCancellationToken = cancellationToken;
             return format.Name switch
             {
                 ImportanceFormat => importanceReplies.Count > 0
@@ -311,6 +356,9 @@ namespace Hmcs.Remembering.Tests.Editor
                     : AnswerAsync(InsightJson(DefaultInsightOf(QuestionOf(request)), new[] { 1 })),
                 GoalFormat => (goalReplies.Count > 0 ? goalReplies.Dequeue()() : AnswerAsync(KeepGoalJson))
                     .AttachExternalCancellation(cancellationToken),
+                ThoughtFormat => thoughtReplies.Count > 0
+                    ? thoughtReplies.Dequeue()()
+                    : AnswerAsync(ThoughtJson(DefaultThought)),
                 _ => throw new NotSupportedException($"知らない答えの形 {format.Name} です。")
             };
         }
@@ -358,6 +406,11 @@ namespace Hmcs.Remembering.Tests.Editor
         {
             return new JObject(
                 new JProperty("change", true), new JProperty("goal", goal), new JProperty("evidence", new JArray(evidence))).ToString();
+        }
+
+        static string ThoughtJson(string thought)
+        {
+            return new JObject(new JProperty("thought", thought)).ToString();
         }
 
         static async UniTask<LanguageModelAnswer> AnswerAsync(string text)
