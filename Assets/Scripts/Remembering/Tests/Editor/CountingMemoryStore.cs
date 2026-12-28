@@ -92,6 +92,13 @@ namespace Hmcs.Remembering.Tests.Editor
         }
 
         /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadEmbeddedByOtherModelsAsync(
+            Guid personaId, string embeddingModelName, CancellationToken cancellationToken)
+        {
+            return inner.ReadEmbeddedByOtherModelsAsync(personaId, embeddingModelName, cancellationToken);
+        }
+
+        /// <inheritdoc />
         public UniTask UpdateLastUsedAsync(
             IReadOnlyList<MemoryRecord> memories, DateTime lastUsed, CancellationToken cancellationToken)
         {

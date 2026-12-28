@@ -87,6 +87,10 @@ ORDER BY seq";
             "SELECT " + MemoryColumns + " FROM memories " +
             "WHERE persona_id = ?1 AND importance IS NOT NULL AND embedding_model = ?2 ORDER BY created, seq";
 
+        const string SelectEmbeddedByOtherModels =
+            "SELECT " + MemoryColumns + " FROM memories " +
+            "WHERE persona_id = ?1 AND embedding IS NOT NULL AND embedding_model <> ?2 ORDER BY created, seq";
+
         const string UpdateLastUsed = "UPDATE memories SET last_used = ?1 WHERE seq = ?2 AND persona_id = ?3";
 
         /// <summary>?1 のキャラクターの、作った時刻の新しいほうから ?2 件を、作った時刻の古い順に読む。</summary>
@@ -232,6 +236,14 @@ ON CONFLICT (persona_id) DO UPDATE SET
         {
             return database.RunAsync(
                 connection => Read(connection, SelectRetrievable, personaId, embeddingModelName), cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public UniTask<IReadOnlyList<MemoryRecord>> ReadEmbeddedByOtherModelsAsync(
+            Guid personaId, string embeddingModelName, CancellationToken cancellationToken)
+        {
+            return database.RunAsync(
+                connection => Read(connection, SelectEmbeddedByOtherModels, personaId, embeddingModelName), cancellationToken);
         }
 
         /// <inheritdoc />

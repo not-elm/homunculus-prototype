@@ -75,6 +75,36 @@ namespace Hmcs.Memory.Tests.Editor
             Assert.That(await ReadRetrievableAsync(PersonaId), Is.Empty);
         }
 
+        /// <summary>
+        /// 違うモデルの埋め込みが付いた記憶だけが、重要度の有無によらず、作った時刻の古い順に、同じ時刻なら足した順に返る。
+        /// 埋め込みがまだない、渡したモデルの埋め込み、ほかのキャラクターの記憶は、読まれない。
+        /// </summary>
+        [Test]
+        public async Task ReadEmbeddedByOtherModelsAsync_ReturnsOnlyOtherModelsOfPersona()
+        {
+            await AddFilledAsync(Observation(PersonaId, At(16, 11), "11 時"), 4, OtherModel);
+            await AddFilledAsync(Observation(PersonaId, At(16, 9), "9 時の 1"), 2, OtherModel);
+            await AddFilledAsync(Conversation(PersonaId, At(16, 9), 1, 2, "9 時の 2"), 7, "third-embedding");
+            var embeddingOnly = await AddAsync(Observation(PersonaId, At(16, 10), "重要度がない"));
+            await database.Memories.UpdateImportanceAndEmbeddingAsync(
+                embeddingOnly.WithEmbedding(new MemoryEmbedding(new[] { 1f }, OtherModel)), CancellationToken.None);
+            await AddFilledAsync(Observation(PersonaId, At(16, 10), "今のモデル"), 5, EmbeddingModel);
+            await AddFilledAsync(Observation(OtherId, At(16, 10), "ほかのキャラクター"), 5, OtherModel);
+            await AddAsync(Observation(PersonaId, At(16, 10), "埋め込みがまだない"));
+
+            var memories = await database.Memories.ReadEmbeddedByOtherModelsAsync(PersonaId, EmbeddingModel, CancellationToken.None);
+
+            Assert.That(memories.Select(memory => memory.Text), Is.EqualTo(new[] { "9 時の 1", "9 時の 2", "重要度がない", "11 時" }));
+        }
+
+        /// <summary>メインスレッドの外から読もうとすると、断る。</summary>
+        [Test]
+        public async Task ReadEmbeddedByOtherModelsAsync_OffMainThread_IsRefused()
+        {
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await Task.Run(
+                async () => await database.Memories.ReadEmbeddedByOtherModelsAsync(PersonaId, EmbeddingModel, CancellationToken.None)));
+        }
+
         /// <summary>渡した記憶だけの、最後に使った時刻が変わり、閉じて開き直しても残る。ほかの値は変わらない。</summary>
         [Test]
         public async Task UpdateLastUsedAsync_GivenMemories_ChangeAndSurviveReopen()

@@ -88,6 +88,14 @@ namespace Hmcs.Remembering
         UniTask<IReadOnlyList<MemoryRecord>> ReadRetrievableAsync(
             Guid personaId, string embeddingModelName, CancellationToken cancellationToken);
 
+        /// <summary>キャラクターの記憶のうち、渡したモデルと違うモデルで作った埋め込みが付いたものを、<see cref="ReadAsync"/> と同じ順に読む。</summary>
+        /// <remarks>重要度の有無は問わない。埋め込みがまだない記憶は読まない。</remarks>
+        /// <param name="personaId">記憶を読むキャラクターの ID。</param>
+        /// <param name="embeddingModelName">今のモデルの名前。この名前でない埋め込みが付いたものを読む。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        UniTask<IReadOnlyList<MemoryRecord>> ReadEmbeddedByOtherModelsAsync(
+            Guid personaId, string embeddingModelName, CancellationToken cancellationToken);
+
         /// <summary>渡した記憶のすべての、最後に使った時刻を書く。片方だけが残らないように、1 回で書く。</summary>
         /// <remarks>保存先にない番号の記憶は、何もしない。</remarks>
         /// <param name="memories">最後に使った時刻を書く記憶。保存先から読んだ記憶を渡す。</param>
