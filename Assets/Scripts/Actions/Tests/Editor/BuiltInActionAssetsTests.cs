@@ -12,15 +12,15 @@ namespace Hmcs.Actions.Tests.Editor
     {
         const string Folder = "Assets/Actions/BuiltIn";
 
-        /// <summary>フォルダーの行動をすべて登録でき、登録簿に、何もせずに過ごす、考えごとをする、眠る、の 3 つが入る。</summary>
+        /// <summary>フォルダーの行動をすべて登録でき、登録簿に、何もせずに過ごす、眠る、の 2 つが入る。</summary>
         [Test]
-        public void Assets_AllInFolder_RegisterAsIdleThinkSleep()
+        public void Assets_AllInFolder_RegisterAsIdleAndSleep()
         {
             var registry = new ActionRegistry();
 
             foreach (var action in LoadAll()) registry.Register(action);
 
-            Assert.That(registry.All.Select(action => action.Id), Is.EquivalentTo(new[] { "idle", "think", "sleep" }));
+            Assert.That(registry.All.Select(action => action.Id), Is.EquivalentTo(new[] { "idle", "sleep" }));
             Assert.That(registry.All, Is.All.InstanceOf<PassTimeAction>());
         }
 
@@ -35,7 +35,7 @@ namespace Hmcs.Actions.Tests.Editor
             }
         }
 
-        /// <summary>表示名は、何もせずに過ごすが「ぼんやり過ごす」、考えごとをするが「考えごとをする」、眠るが「眠る」である。</summary>
+        /// <summary>表示名は、何もせずに過ごすが「ぼんやり過ごす」、眠るが「眠る」である。</summary>
         [Test]
         public void Assets_DisplayNames_AreAsDecided()
         {
@@ -43,7 +43,7 @@ namespace Hmcs.Actions.Tests.Editor
 
             Assert.That(displayNames, Is.EquivalentTo(new Dictionary<string, string>
             {
-                ["idle"] = "ぼんやり過ごす", ["think"] = "考えごとをする", ["sleep"] = "眠る"
+                ["idle"] = "ぼんやり過ごす", ["sleep"] = "眠る"
             }));
         }
 

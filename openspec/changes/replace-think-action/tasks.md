@@ -9,25 +9,25 @@
 
 ## 1. しぐさのクリップ
 
-- [ ] 1.1 `EatClipGenerator` から、立った体、値を置くこと、行き来させること、くり返しの設定を、`StandingClip` に切り出す。`eat.anim` を作り直し、中身が変わらないことを `git diff` で見る
-- [ ] 1.2 `ThinkClipGenerator` と、メニュー「Homunculus/仮の考えごとのクリップを作る」を足し、`design.md` の 5 の値で `think.anim` を作る。開発機の VRM で正面と左右から撮り、手があごの下にあり、指が曲がり、腕が体に埋まっていないことを見る
+- [x] 1.1 `EatClipGenerator` から、立った体、値を置くこと、行き来させること、くり返しの設定を、`StandingClip` に切り出す。`eat.anim` を作り直し、中身が変わらないことを `git diff` で見る
+- [x] 1.2 `ThinkClipGenerator` と、メニュー「Homunculus/仮の考えごとのクリップを作る」を足し、`design.md` の 5 の値で `think.anim` を作る。開発機の VRM で正面と左右から撮り、手があごの下にあり、指が曲がり、腕が体に埋まっていないことを見る
 
 ## 2. 考えごとをする行動
 
-- [ ] 2.1 `Pondering` の題材を作る。することの文、空と空白だけ、5,000 文字、サロゲートの間で切らないこと、2 回目からの文を、`Hmcs.Mods.Tests.Editor` のテストで確かめる
-- [ ] 2.2 `Pondering` の回数と間を作る。始めてすぐの 1 回、受け取ってから 20 分、3 回まで、考えられなかった回の扱い、待っている間の取り消しを、手で進める待ち方のテストで確かめる
-- [ ] 2.3 考えをログに書く。「思ったこと: 」、改行を空白に替えること、考えられなかったときに書かないことを、テストで確かめる
-- [ ] 2.4 `ThinkAction` を作り、しぐさと `Pondering` を同時に走らせる。`think.asset` を `Assets/Mods/BuiltIn/` に作り、表示名、説明、人型のくり返すクリップを、`BuiltInModAssetsTests` で確かめる
+- [x] 2.1 `Pondering` の題材を作る。することの文、空と空白だけ、5,000 文字、サロゲートの間で切らないこと、2 回目からの文を、`Hmcs.Mods.Tests.Editor` のテストで確かめる
+- [x] 2.2 `Pondering` の回数と間を作る。始めてすぐの 1 回、受け取ってから 20 分、3 回まで、考えられなかった回の扱い、待っている間の取り消しを、手で進める待ち方のテストで確かめる
+- [x] 2.3 考えをログに書く。「思ったこと: 」、改行を空白に替えること、考えられなかったときに書かないことを、テストで確かめる
+- [x] 2.4 `ThinkAction` を作り、しぐさと `Pondering` を同時に走らせる。`think.asset` を `Assets/Mods/BuiltIn/` に作り、表示名、説明、人型のくり返すクリップを、`BuiltInModAssetsTests` で確かめる
 
 ## 3. 待つだけの `think` をなくす
 
-- [ ] 3.1 `Assets/Actions/BuiltIn/think.asset` を消し、`SampleScene` のつなぎから外す。シーンの差分が、その 1 行だけであることを見る。`BuiltInActionAssetsTests` を、`idle` と `sleep` の 2 つに直す
+- [x] 3.1 `Assets/Actions/BuiltIn/think.asset` を消し、`SampleScene` のつなぎから外す。シーンの差分が、その 1 行だけであることを見る。`BuiltInActionAssetsTests` を、`idle` と `sleep` の 2 つに直す
 
 ## 4. ビルドした MOD での確かめ
 
-- [ ] 4.1 `EatSandbox` を `BuiltInActionSandbox` に広げ、`EatActionTests` が通ったままであることを見る
-- [ ] 4.2 組み込みの MOD をビルドし直し、`ThinkActionTests` で、待っている間に右手が動いていること、持ち時間で終わって姿勢が戻ること、止められること、ログの文を確かめる。`ModLoaderBundledTests` を、行動が `eat` と `think` の 2 つになるように、順を問わない形で直す
-- [ ] 4.3 4.2 のテストを、ビルドしたプレイヤーでも走らせ、行動のコードが、同梱した DLL から読まれることを確かめる
+- [x] 4.1 `EatSandbox` を `BuiltInActionSandbox` に広げ、`EatActionTests` が通ったままであることを見る
+- [x] 4.2 組み込みの MOD をビルドし直し、`ThinkActionTests` で、待っている間に右手が動いていること、持ち時間で終わって姿勢が戻ること、止められること、ログの文を確かめる。`ModLoaderBundledTests` を、行動が `eat` と `think` の 2 つになるように、順を問わない形で直す
+- [x] 4.3 4.2 のテストを、ビルドしたプレイヤーでも走らせ、行動のコードが、同梱した DLL から読まれることを確かめる
 
 ## 5. 実際のアプリでの確かめ（偽の接続先）
 
@@ -37,8 +37,8 @@
 
 ## 6. 全体の確かめと文書
 
-- [ ] 6.1 EditMode と PlayMode の全テストを、写しに分けて並べて走らせ、失敗が 0 件で、自分たちのコードの警告が増えていないことを見る
-- [ ] 6.2 `PRODUCT.md` の、組み込みの拡張の項と、行動から考える口の項を直し、コードと仕様に合うことを突き合わせる
+- [x] 6.1 EditMode と PlayMode の全テストを、写しに分けて並べて走らせ、失敗が 0 件で、自分たちのコードの警告が増えていないことを見る
+- [x] 6.2 `PRODUCT.md` の、組み込みの拡張の項と、行動から考える口の項を直し、コードと仕様に合うことを突き合わせる
 
 ## 7. 本物の AI での確かめ
 

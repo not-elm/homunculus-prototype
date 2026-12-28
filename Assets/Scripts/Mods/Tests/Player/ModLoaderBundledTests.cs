@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Hmcs.Actions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Assemblies;
@@ -12,6 +13,7 @@ namespace Hmcs.Mods.Tests.Player
     public sealed class ModLoaderBundledTests
     {
         const string EatTypeName = "Hmcs.Mods.BuiltIn.EatAction";
+        const string ThinkTypeName = "Hmcs.Mods.BuiltIn.ThinkAction";
 
         /// <summary>ビルドした MOD を 1 つ置いたフォルダーを読むと、その MOD が読み込まれる。</summary>
         [Test]
@@ -25,14 +27,14 @@ namespace Hmcs.Mods.Tests.Player
 
         /// <summary>読み込んだ MOD から、識別子と、中の行動を得られる。</summary>
         [Test]
-        public async Task LoadAllAsync_ModWithOneAction_GivesIdAndAction()
+        public async Task LoadAllAsync_ModWithTwoActions_GivesIdAndActions()
         {
             using var loaded = await BundledMods.LoadAsync();
 
             var mod = loaded.Result.Mods.Single();
 
             Assert.That(mod.Manifest.Id, Is.EqualTo(BundledMods.BuiltInId));
-            Assert.That(mod.Actions.Select(action => action.Id), Is.EqualTo(new[] { "eat" }));
+            Assert.That(mod.Actions.Select(action => action.Id), Is.EquivalentTo(new[] { "eat", "think" }));
         }
 
         /// <summary>行動は、MOD のアセンブリで定義した型のまま読み込まれ、識別子と、表示名と、1 つの文の説明を読める。</summary>
@@ -41,13 +43,17 @@ namespace Hmcs.Mods.Tests.Player
         {
             using var loaded = await BundledMods.LoadAsync();
 
-            var eat = loaded.Eat;
+            AssertDefinedInMod(loaded.Eat, EatTypeName, "ご飯を食べる");
+            AssertDefinedInMod(loaded.Think, ThinkTypeName, "考えごとをする");
+        }
 
-            Assert.That(eat.GetType().FullName, Is.EqualTo(EatTypeName));
-            Assert.That(eat.GetType().Assembly.GetName().Name, Is.EqualTo(BundledMods.BuiltInAssemblyName));
-            Assert.That(eat.DisplayName, Is.EqualTo("ご飯を食べる"));
-            Assert.That(eat.Description, Does.EndWith("。").And.Not.Contain("\n"));
-            Assert.That(eat.Description.Count(letter => letter == '。'), Is.EqualTo(1));
+        static void AssertDefinedInMod(ActionDefinition action, string typeName, string displayName)
+        {
+            Assert.That(action.GetType().FullName, Is.EqualTo(typeName));
+            Assert.That(action.GetType().Assembly.GetName().Name, Is.EqualTo(BundledMods.BuiltInAssemblyName));
+            Assert.That(action.DisplayName, Is.EqualTo(displayName));
+            Assert.That(action.Description, Does.EndWith("。").And.Not.Contain("\n"));
+            Assert.That(action.Description.Count(letter => letter == '。'), Is.EqualTo(1));
         }
 
         /// <summary>片付けてから、同じフォルダーをもう一度読み込むと、2 回目も、同じ MOD と行動が読み込まれる。</summary>

@@ -14,15 +14,15 @@ namespace Hmcs.Mods.Tests.Editor
         const string ModPath = "Assets/Mods/BuiltIn/builtin.asset";
         const string AssemblyName = "Hmcs.Mods.BuiltIn";
 
-        /// <summary>MOD の行動をすべて登録でき、登録簿に、ご飯を食べる、の 1 つが入る。</summary>
+        /// <summary>MOD の行動をすべて登録でき、登録簿に、ご飯を食べる、考えごとをする、の 2 つが入る。</summary>
         [Test]
-        public void Actions_AllInMod_RegisterAsEat()
+        public void Actions_AllInMod_RegisterAsEatAndThink()
         {
             var registry = new ActionRegistry();
 
             foreach (var action in LoadActions()) registry.Register(action);
 
-            Assert.That(registry.All.Select(action => action.Id), Is.EqualTo(new[] { "eat" }));
+            Assert.That(registry.All.Select(action => action.Id), Is.EquivalentTo(new[] { "eat", "think" }));
         }
 
         /// <summary>説明は、どれも 1 つの文である。</summary>
@@ -36,22 +36,23 @@ namespace Hmcs.Mods.Tests.Editor
             }
         }
 
-        /// <summary>ご飯を食べる行動の表示名は、「ご飯を食べる」である。</summary>
-        [Test]
-        public void Eat_DisplayName_IsEatAMeal()
+        /// <summary>表示名は、ご飯を食べるが「ご飯を食べる」、考えごとをするが「考えごとをする」である。</summary>
+        /// <param name="id">行動の識別子。</param>
+        /// <param name="displayName">表示名。</param>
+        [TestCase("eat", "ご飯を食べる")]
+        [TestCase("think", "考えごとをする")]
+        public void Actions_DisplayNames_AreAsDecided(string id, string displayName)
         {
-            var eat = LoadActions().Single(action => action.Id == "eat");
-
-            Assert.That(eat.DisplayName, Is.EqualTo("ご飯を食べる"));
+            Assert.That(LoadAction(id).DisplayName, Is.EqualTo(displayName));
         }
 
-        /// <summary>ご飯を食べる行動に、人型の、くり返すクリップがつながっている。</summary>
-        [Test]
-        public void Eat_Clip_IsLoopingHumanoidClip()
+        /// <summary>どの行動にも、人型の、くり返すクリップがつながっている。</summary>
+        /// <param name="id">行動の識別子。</param>
+        [TestCase("eat")]
+        [TestCase("think")]
+        public void Actions_Clips_AreLoopingHumanoidClips(string id)
         {
-            var eat = LoadActions().Single(action => action.Id == "eat");
-
-            var clip = new SerializedObject(eat).FindProperty("clip").objectReferenceValue as AnimationClip;
+            var clip = new SerializedObject(LoadAction(id)).FindProperty("clip").objectReferenceValue as AnimationClip;
 
             Assert.That(clip, Is.Not.Null, "クリップがつながっていません。");
             Assert.That(clip.humanMotion, Is.True);
@@ -67,6 +68,11 @@ namespace Hmcs.Mods.Tests.Editor
 
             Assert.That(mod.Id, Is.EqualTo("builtin"));
             Assert.That(mod.Assemblies.Select(assembly => assembly.name), Is.EqualTo(new[] { AssemblyName }));
+        }
+
+        static ActionDefinition LoadAction(string id)
+        {
+            return LoadActions().Single(action => action.Id == id);
         }
 
         static ActionDefinition[] LoadActions()

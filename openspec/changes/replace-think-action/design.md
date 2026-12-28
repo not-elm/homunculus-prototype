@@ -110,7 +110,8 @@
 
 ### 6. コードの形
 
-- `ThinkAction : ActionDefinition`: しぐさと、考えることを、同時に走らせる。`UniTask.WhenAll(しぐさ, 考えること)` を待つ。考えることが 3 回で終わっても、しぐさが終わるまで行動は終わらない。しぐさが失敗したら、行動は失敗で終わり、残りの考えは、口の側が取り消す。
+- `ThinkAction : ActionDefinition`: しぐさと、考えることを、同時に走らせ、しぐさの終わりを待つ。考えることが 3 回で終わっても、しぐさが終わるまで行動は終わらない。しぐさが終わるか、失敗したら、残りの考えを取り消し、それが終わってから返る。
+  - はじめは `UniTask.WhenAll(しぐさ, 考えること)` にするつもりだった。考える口が、止められてすぐに取り消しで終わると、`WhenAll` もすぐに終わり、体の姿勢が戻る前に、行動が終わったことになる。書き換えて試すと、姿勢を見るテストが失敗したので、やめた（2026-12-29）。
 - `Pondering`（`internal`）: 題材を作り、3 回まで考えさせ、ログに書く。`IActionContext` と、待ち方（`Func<TimeSpan, CancellationToken, UniTask>`）を受け取る。
 - テスト:
   - `Hmcs.Mods.Tests.Editor` から、`Pondering` を、偽の `IActionContext` と、手で進める待ち方で動かす。MOD のアセンブリに `InternalsVisibleTo` を付け、テストのアセンブリに参照を足す。アプリのビルドから MOD のアセンブリを外す仕組み（`ModAssemblyFilter`）は、エディターのテストには関わらない。

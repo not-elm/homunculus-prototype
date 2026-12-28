@@ -21,12 +21,12 @@ namespace Hmcs.Mods.Tests.Player
         [Test]
         public async Task Eat_WhileRunning_MovesRightHand()
         {
-            using var sandbox = await EatSandbox.CreateAsync();
+            using var sandbox = await BuiltInActionSandbox.CreateAsync();
             using var stop = new CancellationTokenSource();
             var before = sandbox.RightHand;
 
             var running = sandbox.RunEatAsync(TimeLimit, stop.Token);
-            await EatSandbox.WaitFramesAsync(EatingFrames);
+            await BuiltInActionSandbox.WaitFramesAsync(EatingFrames);
             var whileEating = sandbox.RightHand;
             stop.Cancel();
             await running.SuppressCancellationThrow();
@@ -38,11 +38,11 @@ namespace Hmcs.Mods.Tests.Player
         [Test]
         public async Task Eat_TimeLimitLongerThanClip_RunsUntilTimeLimitThenRestoresPose()
         {
-            using var sandbox = await EatSandbox.CreateAsync();
+            using var sandbox = await BuiltInActionSandbox.CreateAsync();
             var before = sandbox.Humanoid.ReadPose();
 
             var running = sandbox.RunEatAsync(TimeLimit, CancellationToken.None);
-            await EatSandbox.WaitFramesAsync(LongerThanClipFrames);
+            await BuiltInActionSandbox.WaitFramesAsync(LongerThanClipFrames);
             var statusBeforeTimeLimit = running.Status;
             sandbox.Now += TimeLimit;
             var result = await running;
@@ -56,12 +56,12 @@ namespace Hmcs.Mods.Tests.Player
         [Test]
         public async Task Eat_StoppedWhileRunning_EndsAsCanceledAndRestoresPose()
         {
-            using var sandbox = await EatSandbox.CreateAsync();
+            using var sandbox = await BuiltInActionSandbox.CreateAsync();
             using var stop = new CancellationTokenSource();
             var before = sandbox.Humanoid.ReadPose();
 
             var running = sandbox.RunEatAsync(TimeLimit, stop.Token);
-            await EatSandbox.WaitFramesAsync(EatingFrames);
+            await BuiltInActionSandbox.WaitFramesAsync(EatingFrames);
             stop.Cancel();
             var (wasCanceled, _) = await running.SuppressCancellationThrow();
 
@@ -74,13 +74,13 @@ namespace Hmcs.Mods.Tests.Player
         [Test]
         public async Task Eat_RunTwice_MovesAndEndsAtTimeLimitBothTimes()
         {
-            using var sandbox = await EatSandbox.CreateAsync();
+            using var sandbox = await BuiltInActionSandbox.CreateAsync();
             var before = sandbox.RightHand;
 
             for (var run = 1; run <= 2; run++)
             {
                 var running = sandbox.RunEatAsync(TimeLimit, CancellationToken.None);
-                await EatSandbox.WaitFramesAsync(EatingFrames);
+                await BuiltInActionSandbox.WaitFramesAsync(EatingFrames);
                 var whileEating = sandbox.RightHand;
                 sandbox.Now += TimeLimit;
                 var result = await running;

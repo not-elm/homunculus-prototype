@@ -5,6 +5,7 @@
         "Hmcs.Actions",
         "Hmcs.Actions.Host",
         "Hmcs.Mods",
+        "Hmcs.Mods.BuiltIn",
         "Hmcs.Mods.Editor",
         "Hmcs.Mods.Host",
         "UniTask",

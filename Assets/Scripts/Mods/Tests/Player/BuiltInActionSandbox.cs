@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Hmcs.Actions;
 using Hmcs.Actions.Host;
 using Hmcs.Characters;
 using Hmcs.Characters.Tests.Player;
@@ -11,8 +10,8 @@ using UnityEngine;
 
 namespace Hmcs.Mods.Tests.Player
 {
-    /// <summary>テスト 1 つぶんの、読み込んだご飯を食べる行動、ヒューマノイド、実行する部品。時刻とフレームの時間は、テストが決める。</summary>
-    internal sealed class EatSandbox : IDisposable
+    /// <summary>テスト 1 つぶんの、読み込んだ組み込みの MOD の行動、ヒューマノイド、実行する部品。時刻とフレームの時間は、テストが決める。</summary>
+    internal sealed class BuiltInActionSandbox : IDisposable
     {
         /// <summary>1 フレームで進む時間（秒）。</summary>
         internal const float FrameTime = 0.05f;
@@ -21,16 +20,19 @@ namespace Hmcs.Mods.Tests.Player
 
         readonly BundledMods mods;
 
-        EatSandbox(BundledMods mods)
+        BuiltInActionSandbox(BundledMods mods)
         {
             this.mods = mods;
             Time.captureDeltaTime = FrameTime;
             Humanoid = new TestHumanoid();
-            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator), Notes.Add, new SilentMind());
+            Runner = new ActionRunner(() => Now, new CharacterBody(Humanoid.Animator), Notes.Add, Mind);
         }
 
-        /// <summary>行動がログに書いた文。ご飯を食べる行動は書かないので、空のままのはずである。</summary>
+        /// <summary>行動がログに書いた文。</summary>
         internal List<string> Notes { get; } = new List<string>();
+
+        /// <summary>行動が考えるときに使う口。</summary>
+        internal StubMind Mind { get; } = new StubMind();
 
         /// <summary>行動が動かすヒューマノイド。</summary>
         internal TestHumanoid Humanoid { get; }
@@ -45,9 +47,9 @@ namespace Hmcs.Mods.Tests.Player
         internal Vector3 RightHand => Humanoid.Find(HumanBodyBones.RightHand).position;
 
         /// <summary>同梱の MOD を読み込み、ヒューマノイドと、実行する部品を用意する。</summary>
-        internal static async UniTask<EatSandbox> CreateAsync()
+        internal static async UniTask<BuiltInActionSandbox> CreateAsync()
         {
-            return new EatSandbox(await BundledMods.LoadAsync());
+            return new BuiltInActionSandbox(await BundledMods.LoadAsync());
         }
 
         /// <summary>ご飯を食べる行動を、今の時刻からの持ち時間で実行する。</summary>
@@ -56,6 +58,15 @@ namespace Hmcs.Mods.Tests.Player
         internal UniTask<ActionResult> RunEatAsync(TimeSpan timeLimit, CancellationToken cancellationToken)
         {
             return Runner.RunAsync(mods.Eat, "", Now + timeLimit, cancellationToken);
+        }
+
+        /// <summary>考えごとをする行動を、今の時刻からの持ち時間で実行する。</summary>
+        /// <param name="detail">この実行ですること。</param>
+        /// <param name="timeLimit">持ち時間。</param>
+        /// <param name="cancellationToken">頼んだ側の取り消しの合図。</param>
+        internal UniTask<ActionResult> RunThinkAsync(string detail, TimeSpan timeLimit, CancellationToken cancellationToken)
+        {
+            return Runner.RunAsync(mods.Think, detail, Now + timeLimit, cancellationToken);
         }
 
         /// <summary>アニメーションが体に届いたあとまで、フレームを待つ。</summary>
@@ -83,17 +94,6 @@ namespace Hmcs.Mods.Tests.Player
             Humanoid.Dispose();
             mods.Dispose();
             Time.captureDeltaTime = 0f;
-        }
-
-        /// <summary>何も考えられない口。ご飯を食べる行動は、考えさせない。</summary>
-        sealed class SilentMind : IActionMind
-        {
-            /// <inheritdoc />
-            public UniTask<string> ThinkAsync(
-                ActionDefinition action, string detail, string topic, CancellationToken cancellationToken)
-            {
-                return UniTask.FromResult<string>(null);
-            }
         }
     }
 }

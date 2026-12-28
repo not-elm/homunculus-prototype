@@ -38,7 +38,10 @@ namespace Hmcs.Mods.Tests.Player
         internal ModLoadResult Result { get; }
 
         /// <summary>組み込みの MOD の、ご飯を食べる行動。</summary>
-        internal ActionDefinition Eat => Result.Mods.Single(mod => mod.Manifest.Id == BuiltInId).Actions.Single(action => action.Id == "eat");
+        internal ActionDefinition Eat => FindBuiltInAction("eat");
+
+        /// <summary>組み込みの MOD の、考えごとをする行動。</summary>
+        internal ActionDefinition Think => FindBuiltInAction("think");
 
         /// <summary>同梱する MOD を読み込む。成果物がなければ、ビルドのしかたを入れた文で、テストを失敗にする。</summary>
         internal static UniTask<BundledMods> LoadAsync()
@@ -74,6 +77,11 @@ namespace Hmcs.Mods.Tests.Player
         public void Dispose()
         {
             foreach (var mod in Result.Mods) mod.Dispose();
+        }
+
+        ActionDefinition FindBuiltInAction(string id)
+        {
+            return Result.Mods.Single(mod => mod.Manifest.Id == BuiltInId).Actions.Single(action => action.Id == id);
         }
     }
 }

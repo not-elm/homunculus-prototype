@@ -151,7 +151,6 @@ MonoBehaviour:
   chatGptPanel: {fileID: 1402487063}
   builtInActions:
   - {fileID: 11400000, guid: a1fad491bd2aa9644b023a2c8963f335, type: 2}
-  - {fileID: 11400000, guid: 00af0325cfbac014c8f836c8e8a421e3, type: 2}
   - {fileID: 11400000, guid: 60f9b217a74a68541ba7ae4444c44054, type: 2}
   menu: {fileID: 554775070}
   planPanel: {fileID: 1510132232}
