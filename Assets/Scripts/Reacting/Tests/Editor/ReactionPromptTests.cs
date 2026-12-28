@@ -28,7 +28,7 @@ namespace Hmcs.Reacting.Tests.Editor
                 text,
                 "# 今\n2026年12月16日（水曜日） 09:20",
                 "# 今していること\n星座の本を開く",
-                "# 今日のこれからの計画\n- 09:00 本を読む\n- 12:00 昼食を作る",
+                "# 今日のこれからの計画\n2026年12月16日（水曜日）の計画。\n- 09:00 本を読む\n- 12:00 昼食を作る",
                 "# 最近の発言\n12/15 21:00 利用者: おやすみ\n12/15 21:01 私: おやすみ。",
                 "# 覚えていること\n- 12/15 20:00 会話: 利用者と星の話をした。",
                 "# 受け止めること\n- 12/16 09:20 始めたこと: 星座の本を開く");
@@ -40,7 +40,20 @@ namespace Hmcs.Reacting.Tests.Editor
         {
             var text = MaterialOf(CreateMaterial(now: At(16, 13)));
 
-            Assert.That(text, Does.Contain("# 今日のこれからの計画\n- 12:00 昼食を作る").And.Not.Contain("09:00 本を読む"));
+            Assert.That(text, Does.Contain("の計画。\n- 12:00 昼食を作る").And.Not.Contain("09:00 本を読む"));
+        }
+
+        /// <summary>日付が変わったあとの夜中は、「次の日」がどの日かを読めるように、前の日の計画であることが入る。</summary>
+        [Test]
+        public void CreateRequest_AfterMidnight_TellsPlanDate()
+        {
+            var plan = Create(persona.Id, (At(16, 21), "星を見る"), (At(17, 1), "眠る"));
+            var text = MaterialOf(CreateMaterial(now: At(17, 0, 30), plan: plan));
+
+            AssertContainsAll(
+                text,
+                "# 今\n2026年12月17日（木曜日） 00:30",
+                "# 今日のこれからの計画\n2026年12月16日（水曜日）の計画。\n- 21:00 星を見る\n- 次の日の 01:00 眠る");
         }
 
         /// <summary>今の行動、発言、選んだ記憶がなければ、ないことが入る。</summary>
@@ -142,12 +155,15 @@ namespace Hmcs.Reacting.Tests.Editor
         /// <param name="action">今している行動の文。</param>
         /// <param name="talked">前の夜に 1 往復話しているか。</param>
         /// <param name="remembers">選んだ記憶が 1 件あるか。</param>
-        ReactionMaterial CreateMaterial(DateTime? now = null, string action = "星座の本を開く", bool talked = true, bool remembers = true)
+        /// <param name="plan">今日の計画。渡さなければ、9 時と 12 時に始まる予定が 1 つずつあるものにする。</param>
+        ReactionMaterial CreateMaterial(
+            DateTime? now = null, string action = "星座の本を開く", bool talked = true, bool remembers = true, DailyPlan plan = null)
         {
             var utterances = new[] { User(persona.Id, "おやすみ", At(15, 21)), Character(persona.Id, "おやすみ。", At(15, 21, 1)) };
             var memory = Memory(MemorySource.Conversation, "利用者と星の話をした。", At(15, 20));
             return new ReactionMaterial(
-                persona, now ?? At(16, 9, 20), action, Create(persona.Id, (At(16, 9), "本を読む"), (At(16, 12), "昼食を作る")),
+                persona, now ?? At(16, 9, 20), action,
+                plan ?? Create(persona.Id, (At(16, 9), "本を読む"), (At(16, 12), "昼食を作る")),
                 talked ? utterances : Array.Empty<ChatUtterance>(),
                 new[] { Memory(MemorySource.Action, "星座の本を開く", At(16, 9, 20)) },
                 remembers ? new[] { memory } : Array.Empty<MemoryRecord>());

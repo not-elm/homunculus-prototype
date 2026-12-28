@@ -105,14 +105,16 @@ namespace Hmcs.Reacting
             };
         }
 
-        /// <summary>今の時刻を含む予定と、それより後の予定を、箇条書きにする。</summary>
+        /// <summary>計画の日付に続けて、今の時刻を含む予定と、それより後の予定を、箇条書きにする。</summary>
+        /// <remarks>日付が変わったあとの夜中は、前の日の計画なので、日付がないと、「次の日」がどの日かを読めない。</remarks>
         /// <param name="plan">今日の計画。</param>
         /// <param name="now">今の時刻。</param>
         static string DescribeAhead(DailyPlan plan, DateTime now)
         {
             var started = plan.Entries.Count(entry => entry.Start <= now);
             var ahead = plan.Entries.Skip(Math.Max(0, started - 1));
-            return PromptText.ToList(ahead.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}"));
+            var lines = ahead.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}");
+            return $"{PromptText.ToDateText(plan.Date)}の計画。\n{PromptText.ToList(lines)}";
         }
 
         static string Describe(IReadOnlyList<ChatUtterance> utterances)
