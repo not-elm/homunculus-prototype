@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Hmcs.Llm.Ruri.Editor;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -49,6 +50,12 @@ namespace Hmcs.App.Editor
             if (!BuiltInMods.TryBuildAll(BuildTarget.StandaloneWindows64))
             {
                 Debug.LogError($"{LogPrefix} 組み込みの MOD をビルドできなかったので、アプリをビルドしない。");
+                return false;
+            }
+
+            if (!RuriModelSetup.TryPrepare())
+            {
+                Debug.LogError($"{LogPrefix} 埋め込みのモデルを用意できなかったので、アプリをビルドしない。");
                 return false;
             }
 

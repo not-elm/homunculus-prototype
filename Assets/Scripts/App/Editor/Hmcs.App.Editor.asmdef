@@ -3,6 +3,7 @@
     "rootNamespace": "Hmcs",
     "references": [
         "Hmcs.App",
+        "Hmcs.Llm.Ruri.Editor",
         "Hmcs.Mods.Editor"
     ],
     "includePlatforms": [

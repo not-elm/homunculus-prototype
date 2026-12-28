@@ -1,0 +1,19 @@
+{
+    "name": "Hmcs.Llm.Ruri",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Llm",
+        "UniTask",
+        "Unity.InferenceEngine",
+        "Unity.InferenceEngine.Tokenization"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
