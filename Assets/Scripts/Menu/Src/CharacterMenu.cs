@@ -58,26 +58,28 @@ namespace Hmcs.Menu
         /// <summary>項目を、並びの最後に足す。開いている間に足した項目は、次に開いたときから並ぶ。</summary>
         /// <param name="label">表示する名前。</param>
         /// <param name="onSelected">選ばれたときの処理。メニューを閉じたあとに呼ぶ。</param>
+        /// <param name="isShown">項目を出すかを返す処理。メニューを開くたびに調べる。渡さなければ、いつも出す。</param>
         /// <exception cref="ArgumentException">名前が空か、空白だけである。</exception>
-        public void AddItem(string label, Action onSelected)
+        public void AddItem(string label, Action onSelected, Func<bool> isShown = null)
         {
-            items.Add(new MenuItem(label, onSelected));
+            items.Add(new MenuItem(label, onSelected, isShown));
         }
 
-        /// <summary>メニューを、キャラクターの横に開く。項目が 1 つもなければ、何もしない。</summary>
+        /// <summary>メニューを、キャラクターの横に開く。出す項目が 1 つもなければ、何もしない。</summary>
         /// <param name="trunk">キャラクターの頭と胴の当たり判定。この横に出し、動けば付いていく。</param>
         /// <param name="eventCamera">キャラクターを映しているカメラ。</param>
         /// <exception cref="InvalidOperationException">メニューの画面が、まだ読み込まれていない。</exception>
         internal void Open(IReadOnlyList<Collider> trunk, Camera eventCamera)
         {
-            if (items.Count == 0) return;
+            var shown = items.Where(item => item.IsShown()).ToArray();
+            if (shown.Length == 0) return;
             if (list == null) throw new InvalidOperationException("メニューの画面が読み込まれていません。PanelRenderer の設定を確かめてください。");
 
             this.trunk = trunk;
             this.eventCamera = eventCamera;
             openedFrame = Time.frameCount;
             isPlaced = false;
-            ShowItems();
+            Show(shown);
         }
 
         void OnUILoaded(PanelRenderer source, VisualElement root, int version)
@@ -97,10 +99,10 @@ namespace Hmcs.Menu
             return parent.Q(name) ?? throw new InvalidOperationException($"メニューの画面に、要素 {name} がありません。");
         }
 
-        void ShowItems()
+        void Show(IReadOnlyList<MenuItem> shown)
         {
             list.Clear();
-            foreach (var item in items)
+            foreach (var item in shown)
             {
                 var button = new Button(() => Select(item)) { text = item.Label };
                 button.AddToClassList(ItemClass);

@@ -204,7 +204,7 @@ namespace Hmcs.PlanView
 
         void PlaceBesideTrunk()
         {
-            var place = PlanPanelPlacement.Place(
+            var place = SidePanelPlacement.Place(
                 TrunkProjection.ToPanelRect(trunk, plan.panel, eventCamera), plan.layout.size, root.layout.size);
             plan.style.left = place.x;
             plan.style.top = place.y;
