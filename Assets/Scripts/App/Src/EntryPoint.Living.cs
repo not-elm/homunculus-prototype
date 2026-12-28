@@ -27,7 +27,7 @@ namespace Hmcs.App
         [SerializeField] ActionDefinition[] builtInActions;
 
         /// <summary>キャラクターの 1 日を、取り消されるまで回す。止まった理由は、ログに出す。</summary>
-        /// <remarks>データベースと AI の接続は、取り消されるまで開いておく。1 日が止まっても、会話はそのまま使える。</remarks>
+        /// <remarks>データベースと AI の接続は、サインインしている間、開いておく。1 日が止まっても、会話はそのまま使える。</remarks>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTaskVoid LiveAsync(CancellationToken cancellationToken)
         {
@@ -48,13 +48,13 @@ namespace Hmcs.App
 
         async UniTask LiveUntilStoppedAsync(CancellationToken cancellationToken)
         {
-            var apiKey = ApiKeySource.Find();
             var actions = RegisterBuiltInActions();
+            await RestoreSignInAsync(cancellationToken);
             var mods = await LoadModsAsync(cancellationToken);
             try
             {
                 RegisterModActions(mods, actions);
-                if (HasApiKey(apiKey)) await LiveWithAiAsync(apiKey, actions, cancellationToken);
+                await LiveWhileSignedInAsync(actions, cancellationToken);
             }
             finally
             {
@@ -62,17 +62,41 @@ namespace Hmcs.App
             }
         }
 
+        /// <summary>サインインしている間だけ、データベースと AI につないで 1 日を回すことを、取り消されるまでくり返す。</summary>
+        /// <param name="actions">キャラクターが選べる行動。</param>
+        /// <param name="cancellationToken">アプリの終わりの合図。</param>
+        async UniTask LiveWhileSignedInAsync(ActionRegistry actions, CancellationToken cancellationToken)
+        {
+            var periods = new SignedInPeriods(() => IsSignedIn, period => LiveWithAiAsync(actions, period));
+            periods.Ended += LeaveDay;
+            periods.Failed += error =>
+            {
+                LogDayFailure(error);
+                talkPartner.GiveUp(error);
+            };
+            await periods.RunAsync(cancellationToken);
+        }
+
+        /// <summary>サインインが終わったので、会話の相手と計画を取り下げ、計画の画面を閉じる。会話の画面は、打ちかけの文を残すために、閉じない。</summary>
+        void LeaveDay()
+        {
+            Debug.Log($"{LogPrefix} ChatGPT のサインインが終わったので、キャラクターの 1 日を止める。サインインしたら、続きから始める。");
+            talkPartner.Withdraw();
+            planKeeper.Clear();
+            if (planPanel != null) planPanel.Close();
+        }
+
         /// <summary>データベースと AI につなぎ、会話の相手を用意して、キャラクターの 1 日を、取り消されるまで回す。</summary>
-        /// <param name="apiKey">AI の API キー。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
-        async UniTask LiveWithAiAsync(string apiKey, ActionRegistry actions, CancellationToken cancellationToken)
+        async UniTask LiveWithAiAsync(ActionRegistry actions, CancellationToken cancellationToken)
         {
+            talkPartner.Prepare();
             var databasePath = Path.Combine(Application.persistentDataPath, DatabaseFileName);
             var database = await MemoryDatabase.OpenAsync(databasePath, cancellationToken);
             try
             {
-                using var connection = new OpenAIConnection(apiKey);
+                using var connection = new OpenAIConnection(session);
                 using var embeddings = new RuriEmbeddings();
                 // NOTE: アプリを終えるときは、次のフレームが来ないので、using まで進まない。取り消されたら、その場で閉じる。
                 using var closing = cancellationToken.Register(embeddings.Dispose);
@@ -82,7 +106,10 @@ namespace Hmcs.App
                 // NOTE: 起動の前の会話を閉じる区切りを、起動のあとの発言より先に保存先へ頼むため、会話の相手を用意する前に始める。
                 var memorizer = StartMemorizingConversations(keeper, database, model, cancellationToken);
                 talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now, recall), persona);
-                reviser.Revised += (_, revised) => talkPartner.UsePersona(revised);
+                reviser.Revised += (_, revised) =>
+                {
+                    if (!cancellationToken.IsCancellationRequested) talkPartner.UsePersona(revised);
+                };
                 talkPartner.JudgeWith(
                     new ReplyJudge(model, database.ChatHistory, () => DateTime.Now), planKeeper, memorizer, cancellationToken);
                 await RunDayLoopUntilFailedAsync(database, model, actions, persona, keeper, reviser, cancellationToken);
@@ -109,15 +136,6 @@ namespace Hmcs.App
             }
 
             return registry;
-        }
-
-        static bool HasApiKey(string apiKey)
-        {
-            if (apiKey != null) return true;
-
-            Debug.LogWarning(
-                $"{LogPrefix} API キーが見つからないので、キャラクターの 1 日を回さない。環境変数 {ApiKeySource.VariableName} に入れる。");
-            return false;
         }
 
         /// <summary>行動があれば、キャラクターの 1 日を回す。失敗で止まったら、ログに出して終わる。取り消されたら、その例外で終わる。</summary>

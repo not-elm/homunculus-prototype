@@ -295,7 +295,7 @@ namespace Hmcs.Living
 
         static bool IsWorthRetrying(LlmException error)
         {
-            return error.Kind is LlmFailureKind.Temporary or LlmFailureKind.UnusableAnswer;
+            return error.Kind is LlmFailureKind.Temporary or LlmFailureKind.UnusableAnswer or LlmFailureKind.UsageLimitReached;
         }
 
         async UniTask WaitToRetryAsync(LlmException error, CancellationToken cancellationToken)

@@ -31,7 +31,11 @@ namespace Hmcs.Llm.Tests.Editor
         [TestCase(429, "x", "credit_balance_exhausted", LlmFailureKind.NeedsUserAction)]
         [TestCase(400, "x", "billing_not_active", LlmFailureKind.NeedsUserAction)]
         [TestCase(429, "x", "project_spend_limit_exceeded", LlmFailureKind.NeedsUserAction)]
-        [TestCase(429, "x", "organization_usage_limit_exceeded", LlmFailureKind.NeedsUserAction)]
+        [TestCase(429, "x", "organization_usage_limit_exceeded", LlmFailureKind.UsageLimitReached)]
+        [TestCase(429, "x", "subscription_sharing_usage_limit_exceeded", LlmFailureKind.UsageLimitReached)]
+        [TestCase(503, "x", "subscription_sharing_usage_unavailable", LlmFailureKind.Temporary)]
+        [TestCase(503, "x", "subscription_sharing_user_unavailable", LlmFailureKind.Temporary)]
+        [TestCase(403, "x", "subscription_sharing_user_not_eligible", LlmFailureKind.NeedsUserAction)]
         [TestCase(400, "invalid_request_error", "invalid_json_schema", LlmFailureKind.InvalidRequest)]
         [TestCase(422, "invalid_request_error", null, LlmFailureKind.InvalidRequest)]
         public async Task AnyRequest_ErrorStatus_IsClassified(int status, string type, string code, LlmFailureKind expected)
@@ -50,6 +54,10 @@ namespace Hmcs.Llm.Tests.Editor
         [TestCase("server_is_overloaded", LlmFailureKind.Temporary)]
         [TestCase("slow_down", LlmFailureKind.Temporary)]
         [TestCase("insufficient_quota", LlmFailureKind.NeedsUserAction)]
+        [TestCase("subscription_sharing_usage_limit_exceeded", LlmFailureKind.UsageLimitReached)]
+        [TestCase("subscription_sharing_usage_unavailable", LlmFailureKind.Temporary)]
+        [TestCase("subscription_sharing_user_unavailable", LlmFailureKind.Temporary)]
+        [TestCase("subscription_sharing_user_not_eligible", LlmFailureKind.NeedsUserAction)]
         [TestCase("invalid_prompt", LlmFailureKind.InvalidRequest)]
         [TestCase("misalignment_policy_violation", LlmFailureKind.UnusableAnswer)]
         [TestCase(null, LlmFailureKind.UnusableAnswer)]
@@ -87,6 +95,20 @@ namespace Hmcs.Llm.Tests.Editor
             Assert.That(told.Kind, Is.EqualTo(LlmFailureKind.Temporary));
             Assert.That(told.RetryAfter, Is.EqualTo(TimeSpan.FromSeconds(30)));
             Assert.That(silent.RetryAfter, Is.Null);
+        }
+
+        /// <summary>利用の上限では、接続先が知らせた時間か、知らせがなければ 30 分を、待つ時間にする。</summary>
+        [Test]
+        public async Task StreamTextAsync_UsageLimit_TellsHowLongToWait()
+        {
+            const string code = "subscription_sharing_usage_limit_exceeded";
+            var told = await FailAsync(call => call.SendAsync(429, ErrorBody("x", code), "Retry-After: 60\r\n"));
+            var silent = await FailAsync(call => call.SendAsync(429, ErrorBody("x", code)));
+            var midway = await FailAsync(call => call.SendEventsAsync(FakeEvents.Text("途中"), FakeEvents.Failed(code)));
+
+            Assert.That(told.RetryAfter, Is.EqualTo(TimeSpan.FromMinutes(1)));
+            Assert.That(silent.RetryAfter, Is.EqualTo(TimeSpan.FromMinutes(30)));
+            Assert.That(midway.RetryAfter, Is.EqualTo(TimeSpan.FromMinutes(30)));
         }
 
         /// <summary>受け付けられなかった項目の名前が、エラーの文から分かる。</summary>
@@ -214,12 +236,12 @@ namespace Hmcs.Llm.Tests.Editor
             Assert.That(server.Calls.Count, Is.EqualTo(1));
         }
 
-        /// <summary>接続先の説明に API キーの一部や頼んだ文章が入っていても、エラーには出ない。</summary>
+        /// <summary>接続先の説明に鍵の一部や頼んだ文章が入っていても、エラーには出ない。</summary>
         /// <param name="status">接続先が返す状態コード。</param>
         /// <param name="code">誤りの名前。</param>
         /// <param name="message">秘密が入っている、誤りの説明。</param>
         /// <param name="secret">エラーに出てはいけない文字列。</param>
-        [TestCase(401, "invalid_api_key", "Incorrect API key provided: sk-test-****6789.", "6789")]
+        [TestCase(401, "invalid_api_key", "Incorrect API key provided: test-token-****6789.", "6789")]
         [TestCase(400, "invalid_prompt", "Invalid prompt: ひみつの相談", "ひみつ")]
         public async Task StreamTextAsync_SecretInErrorMessage_IsNotExposed(int status, string code, string message, string secret)
         {
@@ -228,8 +250,8 @@ namespace Hmcs.Llm.Tests.Editor
             var fromStatus = await FailAsync(call => call.SendAsync(status, body.ToString()));
             var fromEvent = await FailAsync(call => call.SendEventsAsync(FakeEvents.Failed(code, message)));
 
-            Assert.That(fromStatus.ToString(), Does.Not.Contain(secret).And.Not.Contains(LlmSamples.ApiKey));
-            Assert.That(fromEvent.ToString(), Does.Not.Contain(secret).And.Not.Contains(LlmSamples.ApiKey));
+            Assert.That(fromStatus.ToString(), Does.Not.Contain(secret).And.Not.Contains(LlmSamples.AccessToken));
+            Assert.That(fromEvent.ToString(), Does.Not.Contain(secret).And.Not.Contains(LlmSamples.AccessToken));
         }
 
         static string ErrorBody(string type, string code, string param = null)

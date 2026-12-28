@@ -125,6 +125,25 @@ namespace Hmcs.Living.Tests.Editor
             Assert.That(sandbox.Events, Does.Contain("retry Temporary 12:00:20").And.Contain("schedule 12:00-23:00"));
         }
 
+        /// <summary>利用の上限が続いても、1 日を止めずに、知らされた 30 分ずつ待って頼み直す。</summary>
+        [Test]
+        public async Task RunAsync_UsageLimit_RetriesEveryThirtyMinutes()
+        {
+            await sandbox.SavePlanAsync();
+            for (var i = 0; i < 2; i++)
+            {
+                sandbox.Model.Fail(new LlmException(
+                    LlmFailureKind.UsageLimitReached, "上限です。", retryAfter: TimeSpan.FromMinutes(30)));
+            }
+
+            sandbox.Model.ReplySteps(("10:00", "read", "図鑑を読む"));
+            sandbox.Start();
+
+            Assert.That(await CollectWaitsAsync(2), Is.EqualTo(new[] { 1800, 1800 }));
+            sandbox.Now = sandbox.Retries[1].At;
+            await Frames.UntilAsync(() => sandbox.Read.Starts == 1);
+        }
+
         static LlmException Busy()
         {
             return new LlmException(LlmFailureKind.Temporary, "混んでいます。");

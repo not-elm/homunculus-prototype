@@ -18,26 +18,17 @@ namespace Hmcs.App
 
         readonly PlanKeeper planKeeper = new PlanKeeper(() => DateTime.Now);
 
-        /// <summary>メニューに「計画を見る」を足す。計画の画面がつながれていないか、API キーがなければ、ログで知らせて、足さない。</summary>
+        /// <summary>メニューに「計画を見る」を足す。計画の画面がつながれていなければ、ログで知らせて、足さない。サインインしている間だけ出る。</summary>
         /// <param name="trunk">キャラクターの頭と胴の当たり判定。計画の画面を、この横に出す。</param>
         void AddPlanItem(IReadOnlyList<Collider> trunk)
-        {
-            if (CanShowPlan()) menu.AddItem("計画を見る", () => OpenPlan(trunk));
-        }
-
-        bool CanShowPlan()
         {
             if (planPanel == null)
             {
                 Debug.LogWarning($"{LogPrefix} 計画の画面がつながれていないので、メニューに「計画を見る」を出さない。");
-                return false;
+                return;
             }
 
-            if (ApiKeySource.Find() != null) return true;
-
-            Debug.LogWarning(
-                $"{LogPrefix} API キーが見つからないので、メニューに「計画を見る」を出さない。環境変数 {ApiKeySource.VariableName} に入れる。");
-            return false;
+            menu.AddItem("計画を見る", () => OpenPlan(trunk), () => IsSignedIn);
         }
 
         void OpenPlan(IReadOnlyList<Collider> trunk)
@@ -49,6 +40,7 @@ namespace Hmcs.App
                 return;
             }
 
+            if (chatGptPanel != null) chatGptPanel.Close();
             planPanel.Open(trunk, eventCamera, planKeeper);
         }
 

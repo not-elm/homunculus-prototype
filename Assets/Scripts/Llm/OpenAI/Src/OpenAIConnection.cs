@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -12,7 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Hmcs.Llm.OpenAI
 {
-    /// <summary>OpenAI への接続。API キーと通信を受け持ち、ここからモデルを作る。</summary>
+    /// <summary>OpenAI への接続。通信を受け持ち、ここからモデルを作る。鍵は、頼むたびに、サインインの持ち主からもらう。</summary>
     /// <remarks>
     /// 作った側が持ち主になり、使い終わったら閉じる。どのメンバーも、メインスレッドから呼ぶ。
     /// 閉じると、途中の頼みは取り消しとして終わる。
@@ -20,30 +19,29 @@ namespace Hmcs.Llm.OpenAI
     public sealed class OpenAIConnection : IDisposable
     {
         const int MaxConnections = 16;
-        const string ApiKeyPattern = @"\A[\x21-\x7E]+\z";
 
         static readonly Uri ServiceAddress = new Uri("https://api.openai.com/v1/");
         static readonly TimeSpan DefaultSilenceLimit = TimeSpan.FromSeconds(120);
 
         readonly CancellationTokenSource closing = new CancellationTokenSource();
-        readonly HttpClient client;
+        readonly HttpClient client = CreateClient();
+        readonly IChatGptAccess access;
         readonly Uri address;
         readonly TimeSpan silenceLimit;
 
-        /// <summary>API キーを確かめて、接続を作る。まだ何も送らない。</summary>
-        /// <param name="apiKey">OpenAI の API キー。</param>
-        /// <exception cref="ArgumentException">API キーが空か、使えない文字を含んでいる。</exception>
-        public OpenAIConnection(string apiKey) : this(apiKey, ServiceAddress, DefaultSilenceLimit)
+        /// <summary>接続を作る。まだ何も送らない。サインインしていなくても作れて、頼むと断られる。</summary>
+        /// <param name="session">契約枠で頼むための、ChatGPT のサインイン。持ち主は、渡した側のままである。</param>
+        public OpenAIConnection(ChatGptSession session) : this(session, ServiceAddress, DefaultSilenceLimit)
         {
         }
 
         /// <summary>接続先と、何も届かないまま待つ時間の上限を変えて、接続を作る。テストで使う。</summary>
-        /// <param name="apiKey">API キー。</param>
+        /// <param name="access">鍵を渡すもの。</param>
         /// <param name="address">接続先の URL。「/」で終える。</param>
         /// <param name="silenceLimit">何も届かないまま待つ時間の上限。</param>
-        internal OpenAIConnection(string apiKey, Uri address, TimeSpan silenceLimit)
+        internal OpenAIConnection(IChatGptAccess access, Uri address, TimeSpan silenceLimit)
         {
-            client = CreateClient(RequireUsableKey(apiKey, nameof(apiKey)));
+            this.access = access ?? throw new ArgumentNullException(nameof(access));
             this.address = address;
             this.silenceLimit = silenceLimit;
         }
@@ -101,33 +99,51 @@ namespace Hmcs.Llm.OpenAI
             // NOTE: 初めの値の 2 では、3 つ目から待たされる。使わない間に初めの値へ戻るので、毎回決める。
             ServicePointManager.FindServicePoint(address).ConnectionLimit = MaxConnections;
 
+            using var response = await SendAsync(path, createBody().ToString(Formatting.None), lifetime).ConfigureAwait(false);
+            try
+            {
+                await response.ThrowIfFailedAsync().ConfigureAwait(false);
+                var answer = await read(response).ConfigureAwait(false);
+                access.NoteUsage(false);
+                return answer;
+            }
+            catch (LlmException error) when (error.Kind == LlmFailureKind.UsageLimitReached)
+            {
+                access.NoteUsage(true);
+                throw;
+            }
+        }
+
+        /// <summary>頼みを送る。鍵を断られたら、鍵を新しくして、1 度だけ送り直す。</summary>
+        /// <param name="path">送り先のパス。</param>
+        /// <param name="body">送る JSON。</param>
+        /// <param name="lifetime">この頼みを、いつ止めるかを受け持つもの。</param>
+        async Task<OpenAIResponse> SendAsync(string path, string body, RequestLifetime lifetime)
+        {
+            var token = await access.GetTokenAsync(null, lifetime.Token).ConfigureAwait(false);
+            var response = await SendOnceAsync(path, body, token, lifetime).ConfigureAwait(false);
+            if (response.Status != (int)HttpStatusCode.Unauthorized) return response;
+
+            response.Dispose();
+            token = await access.GetTokenAsync(token, lifetime.Token).ConfigureAwait(false);
+            return await SendOnceAsync(path, body, token, lifetime).ConfigureAwait(false);
+        }
+
+        async Task<OpenAIResponse> SendOnceAsync(string path, string body, string token, RequestLifetime lifetime)
+        {
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, path))
             {
-                Content = new StringContent(createBody().ToString(Formatting.None), Encoding.UTF8, "application/json")
+                Content = new StringContent(body, Encoding.UTF8, "application/json")
             };
-            using var response = await OpenAIResponse.ReceiveAsync(client, request, lifetime).ConfigureAwait(false);
-            return await read(response).ConfigureAwait(false);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await OpenAIResponse.SendAsync(client, request, lifetime).ConfigureAwait(false);
         }
 
-        static HttpClient CreateClient(string apiKey)
+        /// <summary>別の URL へ移されず、時間の上限を持たない、通信に使うものを作る。</summary>
+        /// <remarks>上限は、<see cref="RequestLifetime"/> が受け持つ。</remarks>
+        internal static HttpClient CreateClient()
         {
-            var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
-            {
-                Timeout = Timeout.InfiniteTimeSpan
-            };
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            return client;
-        }
-
-        /// <summary>見える ASCII 文字だけの API キーかを確かめる。</summary>
-        /// <remarks><see cref="HttpClient"/> は、改行や日本語を含むキーも、断らずにそのまま送ってしまう。</remarks>
-        /// <param name="apiKey">確かめる API キー。</param>
-        /// <param name="paramName">例外に入れる、引数の名前。</param>
-        static string RequireUsableKey(string apiKey, string paramName)
-        {
-            return apiKey != null && Regex.IsMatch(apiKey, ApiKeyPattern)
-                ? apiKey
-                : throw new ArgumentException("API キーが空か、使えない文字を含んでいます。", paramName);
+            return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
         }
 
         static string RequireFilled(string value, string paramName)

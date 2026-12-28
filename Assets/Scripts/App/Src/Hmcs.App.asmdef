@@ -6,6 +6,7 @@
         "UniTask",
         "UniGLTF",
         "UniGLTF.Utils",
+        "Hmcs.Account",
         "Hmcs.Actions",
         "Hmcs.Actions.Host",
         "Hmcs.Characters",

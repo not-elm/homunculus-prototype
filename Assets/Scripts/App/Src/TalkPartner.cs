@@ -15,13 +15,15 @@ namespace Hmcs.App
     /// <summary>会話の画面から届いた発言に、キャラクターとして答える相手。会話の部品、ペルソナ、いちばん新しい計画をまとめる。</summary>
     /// <remarks>
     /// 作った時点では、まだ答えられない。<see cref="Use"/> か <see cref="GiveUp"/> が呼ばれるまで、届いた発言は待つ。
-    /// 発言の文、返事の文、API キーは、ログに出さない。
+    /// サインアウトしたら <see cref="Withdraw"/> で取り下げ、もう一度サインインしたら <see cref="Prepare"/> から始め直す。
+    /// 発言の文と返事の文は、ログに出さない。
     /// </remarks>
     internal sealed class TalkPartner
     {
         const string LogPrefix = "[App]";
 
-        readonly UniTaskCompletionSource settled = new UniTaskCompletionSource();
+        UniTaskCompletionSource settled = new UniTaskCompletionSource();
+        CancellationTokenSource withdrawal = new CancellationTokenSource();
         Conversationalist conversationalist;
         Persona persona;
         Exception failure;
@@ -38,17 +40,44 @@ namespace Hmcs.App
         {
             this.conversationalist = conversationalist ?? throw new ArgumentNullException(nameof(conversationalist));
             this.persona = persona ?? throw new ArgumentNullException(nameof(persona));
+            failure = null;
             settled.TrySetResult();
         }
 
         /// <summary>答えるための材料を用意できなかったことを知らせる。待っていた発言も、このあとの発言も、この失敗で終わる。</summary>
+        /// <remarks>もう用意できているか、取り下げたあとなら、何もしない。</remarks>
         /// <param name="error">用意できなかった理由。</param>
         internal void GiveUp(Exception error)
         {
-            if (conversationalist != null) return;
+            if (conversationalist != null || failure != null) return;
 
             failure = error ?? throw new ArgumentNullException(nameof(error));
             settled.TrySetResult();
+        }
+
+        /// <summary>取り下げたあとで、材料をもう一度用意し始めたことを知らせる。<see cref="Use"/> か <see cref="GiveUp"/> まで、届いた発言は待つ。</summary>
+        internal void Prepare()
+        {
+            if (failure == null) return;
+
+            failure = null;
+            settled = new UniTaskCompletionSource();
+        }
+
+        /// <summary>サインアウトしたので、会話の相手を取り下げる。待っている発言も、途中の返事も、このあとの発言も、つながりを確かめるよう促す知らせで終わる。</summary>
+        internal void Withdraw()
+        {
+            conversationalist = null;
+            persona = null;
+            plan = null;
+            judge = null;
+            failure = new LlmException(LlmFailureKind.NeedsUserAction, "ChatGPT にサインインしていません。");
+            settled.TrySetResult();
+
+            var withdrawn = withdrawal;
+            withdrawal = new CancellationTokenSource();
+            withdrawn.Cancel();
+            withdrawn.Dispose();
         }
 
         /// <summary>
@@ -101,13 +130,31 @@ namespace Hmcs.App
                 await settled.Task.AttachExternalCancellation(cancellationToken);
                 if (failure != null) ExceptionDispatchInfo.Capture(failure).Throw();
 
-                var reply = await conversationalist.ReplyAsync(persona, text, plan, onText, cancellationToken);
+                var reply = await AnswerAsync(text, onText, cancellationToken);
                 StartJudging(reply);
             }
             catch (Exception error) when (NoticeFor(error) is { } notice)
             {
                 Debug.LogWarning($"{LogPrefix} 返事を作れなかった（{KindOf(error)}）。");
                 throw new TalkFailedException(notice, error);
+            }
+        }
+
+        /// <summary>会話の部品に返事を頼む。途中で取り下げられたら、頼みを取り消し、サインインしていない失敗で終わる。</summary>
+        /// <param name="text">利用者が打ったままの文。</param>
+        /// <param name="onText">返事の部分を、届いた順に受け取る処理。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        async UniTask<ChatUtterance> AnswerAsync(string text, Action<string> onText, CancellationToken cancellationToken)
+        {
+            var withdrawn = withdrawal.Token;
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, withdrawn);
+            try
+            {
+                return await conversationalist.ReplyAsync(persona, text, plan, onText, stop.Token);
+            }
+            catch (Exception) when (withdrawn.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                throw new LlmException(LlmFailureKind.NeedsUserAction, "返事の途中で、ChatGPT からサインアウトしました。");
             }
         }
 
@@ -164,7 +211,8 @@ namespace Hmcs.App
             {
                 OperationCanceledException => null,
                 LlmException { Kind: LlmFailureKind.Temporary } => "返事を受け取れませんでした。少し待ってから、もう一度送ってください。",
-                LlmException { Kind: LlmFailureKind.NeedsUserAction } => "AI に接続できません。API キーと利用状況を確かめてください。",
+                LlmException { Kind: LlmFailureKind.UsageLimitReached } => ConnectionNotices.UsageLimit,
+                LlmException { Kind: LlmFailureKind.NeedsUserAction } => ConnectionNotices.NeedsCare,
                 LlmException => "返事を受け取れませんでした。",
                 IOException => "会話を保存できませんでした。",
                 ArgumentException => "この文は送れません。使えない文字が入っています。",

@@ -27,12 +27,17 @@ namespace Hmcs.Llm.OpenAI
             discarding = lifetime.Token.Register(() => Task.Run(message.Dispose));
         }
 
+        /// <summary>状態コード。</summary>
+        internal int Status => (int)message.StatusCode;
+
+        /// <summary>接続先が、頼みを受け付けたか。</summary>
+        internal bool IsSuccess => message.IsSuccessStatusCode;
+
         /// <summary>頼みを送り、応答の本文が読めるようになるまで待つ。</summary>
         /// <param name="client">頼みを送るのに使うもの。</param>
         /// <param name="request">送る頼み。</param>
         /// <param name="lifetime">この頼みを、いつ止めるかを受け持つもの。</param>
-        /// <exception cref="LlmException">接続先が誤りを返した。</exception>
-        internal static async Task<OpenAIResponse> ReceiveAsync(
+        internal static async Task<OpenAIResponse> SendAsync(
             HttpClient client,
             HttpRequestMessage request,
             RequestLifetime lifetime)
@@ -40,10 +45,14 @@ namespace Hmcs.Llm.OpenAI
             var message = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, lifetime.Token)
                 .ConfigureAwait(false);
             lifetime.NoteArrival();
-            var response = new OpenAIResponse(message, await message.Content.ReadAsStreamAsync().ConfigureAwait(false), lifetime);
-            if (message.IsSuccessStatusCode) return response;
+            return new OpenAIResponse(message, await message.Content.ReadAsStreamAsync().ConfigureAwait(false), lifetime);
+        }
 
-            using (response) throw OpenAIFailure.FromStatus(message, await response.ReadAllAsync().ConfigureAwait(false));
+        /// <summary>接続先が誤りを返していれば、その失敗を投げる。</summary>
+        /// <exception cref="LlmException">接続先が誤りを返した。</exception>
+        internal async Task ThrowIfFailedAsync()
+        {
+            if (!IsSuccess) throw OpenAIFailure.FromStatus(message, await ReadAllAsync().ConfigureAwait(false));
         }
 
         /// <summary>本文の次の 1 行を読む。</summary>

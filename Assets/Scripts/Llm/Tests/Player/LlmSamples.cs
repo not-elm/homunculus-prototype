@@ -6,8 +6,8 @@ namespace Hmcs.Llm.Tests.Player
     /// <summary>テストで繰り返し使う、接続と頼み。</summary>
     internal static class LlmSamples
     {
-        /// <summary>テストで使う API キー。</summary>
-        internal const string ApiKey = "sk-test-0123456789";
+        /// <summary>テストで、頼みに付ける鍵。</summary>
+        internal const string AccessToken = "test-token-0123456789";
 
         static readonly TimeSpan LongSilenceLimit = TimeSpan.FromSeconds(30);
 
@@ -24,7 +24,7 @@ namespace Hmcs.Llm.Tests.Player
         /// <param name="silenceLimit">何も届かないまま待つ時間の上限。決めなければ、テストの中では超えない長さにする。</param>
         internal static OpenAIConnection Connect(FakeServer server, TimeSpan? silenceLimit = null)
         {
-            return new OpenAIConnection(ApiKey, server.Address, silenceLimit ?? LongSilenceLimit);
+            return new OpenAIConnection(new FixedAccess(AccessToken), server.Address, silenceLimit ?? LongSilenceLimit);
         }
 
         /// <summary>利用者の発言が 1 つだけの頼みを作る。</summary>

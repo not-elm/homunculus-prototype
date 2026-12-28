@@ -1,0 +1,16 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Style src="chatgpt.uss"/>
+    <ui:VisualElement name="gpt" focusable="true" class="gpt">
+        <ui:VisualElement name="gpt-header" class="gpt-header">
+            <ui:Label text="ChatGPT" enable-rich-text="false" class="gpt-title"/>
+            <ui:Button name="gpt-close" tooltip="閉じる" class="gpt-close">
+                <ui:VisualElement picking-mode="Ignore" class="gpt-close__icon"/>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:Label name="gpt-text" enable-rich-text="false" parse-escape-sequences="false" class="gpt-text"/>
+        <ui:Label name="gpt-detail" enable-rich-text="false" parse-escape-sequences="false" class="gpt-text gpt-detail"/>
+        <ui:Label name="gpt-notice" enable-rich-text="false" parse-escape-sequences="false" class="gpt-text gpt-notice"/>
+        <ui:Button name="gpt-primary" class="gpt-primary"/>
+        <ui:Button name="gpt-secondary" class="gpt-secondary"/>
+    </ui:VisualElement>
+</ui:UXML>

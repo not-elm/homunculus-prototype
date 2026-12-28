@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Hmcs.Actions.Host;
 using Hmcs.Living;
 using Hmcs.Llm;
 using Hmcs.Memory;
@@ -16,6 +17,7 @@ namespace Hmcs.App
     /// <summary>キャラクターの計画、今している行動、今日の記録の持ち主。計画の画面に見せ、計画の作り直しを、きっかけによらず、ここで受ける。</summary>
     /// <remarks>
     /// 作った時点では、計画も記録もない。<see cref="Follow"/> で 1 日を回す役につなぐと、知らせを受けて中身を替える。
+    /// サインアウトしたら <see cref="Clear"/> で空に戻し、次の 1 日に、もう一度つなぐ。
     /// どのメンバーも、メインスレッドから呼ぶ。理由の文、予定の文、行動の文、記録の文は、ログに出さない。
     /// </remarks>
     internal sealed class PlanKeeper : IPlanSource
@@ -103,9 +105,35 @@ namespace Hmcs.App
             this.recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
             loop.PlanReady += UsePlan;
             loop.ScheduleReady += UseSchedule;
-            loop.StepStarted += step => currentStep = IndexOf(scheduled, step);
-            loop.StepEnded += (_, _) => currentStep = -1;
+            loop.StepStarted += StartStep;
+            loop.StepEnded += EndStep;
             recorder.Recorded += AddRecord;
+        }
+
+        /// <summary>つないでいた 1 日から離れ、計画、行動、記録を空に戻す。つないでいなくても、呼んでよい。</summary>
+        /// <remarks>途中の作り直しは、数に入れたまま残す。それぞれが終わるときに、自分のぶんを数から引く。</remarks>
+        internal void Clear()
+        {
+            Unfollow();
+            Plan = null;
+            replaced = null;
+            scheduled = Array.Empty<ActionStep>();
+            steps = Array.Empty<PlanStep>();
+            currentStep = -1;
+            records = Array.Empty<ActivityRecord>();
+        }
+
+        void Unfollow()
+        {
+            if (loop == null) return;
+
+            loop.PlanReady -= UsePlan;
+            loop.ScheduleReady -= UseSchedule;
+            loop.StepStarted -= StartStep;
+            loop.StepEnded -= EndStep;
+            recorder.Recorded -= AddRecord;
+            loop = null;
+            recorder = null;
         }
 
         /// <inheritdoc />
@@ -228,7 +256,8 @@ namespace Hmcs.App
             {
                 OperationCanceledException => null,
                 LlmException { Kind: LlmFailureKind.Temporary } => "計画を作り直せませんでした。少し待ってから、もう一度試してください。",
-                LlmException { Kind: LlmFailureKind.NeedsUserAction } => "AI に接続できません。API キーと利用状況を確かめてください。",
+                LlmException { Kind: LlmFailureKind.UsageLimitReached } => ConnectionNotices.UsageLimit,
+                LlmException { Kind: LlmFailureKind.NeedsUserAction } => ConnectionNotices.NeedsCare,
                 LlmException => "計画を作り直せませんでした。",
                 IOException => "計画を保存できませんでした。",
                 InvalidOperationException => "今は、計画を作り直せません。",
@@ -265,6 +294,16 @@ namespace Hmcs.App
         {
             scheduled = schedule.Steps;
             steps = schedule.Steps.Select(step => new PlanStep(step.Start, step.End, step.Detail)).ToArray();
+            currentStep = -1;
+        }
+
+        void StartStep(ActionStep step)
+        {
+            currentStep = IndexOf(scheduled, step);
+        }
+
+        void EndStep(ActionStep step, ActionResult result)
+        {
             currentStep = -1;
         }
 

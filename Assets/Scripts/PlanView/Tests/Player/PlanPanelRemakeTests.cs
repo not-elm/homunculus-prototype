@@ -15,7 +15,7 @@ namespace Hmcs.PlanView.Tests.Player
     public sealed class PlanPanelRemakeTests : PlanSandboxTests
     {
         const string RetryNotice = "計画を作り直せませんでした。少し待ってから、もう一度試してください。";
-        const string KeyNotice = "AI に接続できません。API キーと利用状況を確かめてください。";
+        const string ConnectionNotice = "AI に接続できません。メニューから、ChatGPT とのつながりを確かめてください。";
 
         /// <summary>
         /// 「作り直す」を押すと、作り直しが 1 回だけ頼まれ、終わるまでは前の計画の予定と今している行動が出たままで、
@@ -141,7 +141,7 @@ namespace Hmcs.PlanView.Tests.Player
         /// <summary>作り直しが失敗すると、失敗の種類に合った知らせが出て、予定は前の計画のままで、また押せる。</summary>
         /// <param name="notice">持ち主が決めた、知らせの文。</param>
         [UnityTest]
-        public IEnumerator Remake_Fails_ShowsNoticeAndKeepsPlan([Values(RetryNotice, KeyNotice)] string notice)
+        public IEnumerator Remake_Fails_ShowsNoticeAndKeepsPlan([Values(RetryNotice, ConnectionNotice)] string notice)
         {
             yield return Sandbox.OpenAndWait();
             yield return Sandbox.Click(Sandbox.RemakeButton);

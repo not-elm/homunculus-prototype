@@ -73,7 +73,6 @@ namespace Hmcs.App.Editor
         }
 
         /// <summary>ビルドしたアプリを起動する。</summary>
-        /// <remarks>アプリは <c>.env</c> を読まないので、エディターが見つけた API キーを、環境変数で渡す。</remarks>
         static void Launch()
         {
             var path = Path.GetFullPath(AppPath);
@@ -82,11 +81,9 @@ namespace Hmcs.App.Editor
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(path)
             };
-            var apiKey = ApiKeySource.Find();
-            if (apiKey != null) start.EnvironmentVariables[ApiKeySource.VariableName] = apiKey;
 
             using var app = Process.Start(start);
-            Debug.Log($"{LogPrefix} アプリを起動した。API キーは{(apiKey != null ? "渡した" : "見つからないので渡していない")}。");
+            Debug.Log($"{LogPrefix} アプリを起動した。");
         }
     }
 }

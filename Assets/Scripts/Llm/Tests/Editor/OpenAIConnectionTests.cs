@@ -1,5 +1,6 @@
 using System;
 using Hmcs.Llm.OpenAI;
+using Hmcs.Llm.Tests.Player;
 using NUnit.Framework;
 
 namespace Hmcs.Llm.Tests.Editor
@@ -7,21 +8,11 @@ namespace Hmcs.Llm.Tests.Editor
     /// <summary>決まりに合わない値では、接続もモデルも作れないことを確かめる。</summary>
     public sealed class OpenAIConnectionTests
     {
-        /// <summary>空、空白だけ、改行、日本語、空白を含む API キーでは作れず、エラーの文にキーは出ない。</summary>
-        /// <param name="apiKey">使えない API キー。</param>
-        [TestCase(null)]
-        [TestCase("")]
-        [TestCase("   ")]
-        [TestCase("sk-secret\nX-Other: 1")]
-        [TestCase("sk-secret\r\n")]
-        [TestCase("sk-秘密")]
-        [TestCase("sk-secret sk-secret")]
-        public void Constructor_InvalidApiKey_ThrowsWithoutKey(string apiKey)
+        /// <summary>サインインの持ち主がなければ、接続を作れない。</summary>
+        [Test]
+        public void Constructor_NoSession_Throws()
         {
-            var error = Assert.Throws<ArgumentException>(() => _ = new OpenAIConnection(apiKey));
-
-            Assert.That(error.ParamName, Is.EqualTo("apiKey"));
-            Assert.That(error.ToString(), Does.Not.Contain("secret").And.Not.Contains("秘密"));
+            Assert.Throws<ArgumentNullException>(() => _ = new OpenAIConnection(null));
         }
 
         /// <summary>モデルの名前が空なら、モデルを作れない。</summary>
@@ -30,7 +21,8 @@ namespace Hmcs.Llm.Tests.Editor
         [TestCase(" ")]
         public void CreateLanguageModel_BlankName_Throws(string modelName)
         {
-            using var connection = new OpenAIConnection("sk-test");
+            using var bench = new SessionBench();
+            using var connection = new OpenAIConnection(bench.Session);
 
             var error = Assert.Throws<ArgumentException>(() => connection.CreateLanguageModel(modelName));
 

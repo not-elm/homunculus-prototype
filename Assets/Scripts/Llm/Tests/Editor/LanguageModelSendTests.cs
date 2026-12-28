@@ -24,7 +24,7 @@ namespace Hmcs.Llm.Tests.Editor
 
             var call = await StreamAsync(request);
 
-            Assert.That(call.Head, Does.StartWith("POST /v1/responses ").And.Contains("Authorization: Bearer " + LlmSamples.ApiKey));
+            Assert.That(call.Head, Does.StartWith("POST /v1/responses ").And.Contains("Authorization: Bearer " + LlmSamples.AccessToken));
             Assert.That((string)call.Json["model"], Is.EqualTo("test-model"));
             Assert.That((string)call.Json["instructions"], Is.EqualTo("短く答える"));
             Assert.That(call.Json["input"].Select(message => $"{message["role"]}:{message["content"]}"), Is.EqualTo(new[]

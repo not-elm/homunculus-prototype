@@ -326,7 +326,8 @@ namespace Hmcs.PlanView
             return box;
         }
 
-        void Close()
+        /// <summary>計画の画面を閉じる。開いていなければ、何もしない。</summary>
+        public void Close()
         {
             if (!IsOpen) return;
 
