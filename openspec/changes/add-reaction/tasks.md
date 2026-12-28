@@ -44,9 +44,9 @@
 
 ## 7. アプリにつなぐ
 
-- [ ] 7.1 SDK の `ActivityKinds.Reaction`、`ReplanTrigger.Reaction`、`ActivityRecorder.RecordSpoken` を足し、`PlanKeeper.RemakeForAsync` にきっかけを渡す。記録の要約、補足、詳しい中身を、テストで確かめる
-- [ ] 7.2 `TalkPartner` に、話しかけることと、返事を待つ話しかけを足す。忘れる 4 つのとき（発言、次の話しかけ、4 時間、サインアウト）と、番が来たときの断りを、テストで確かめる
-- [ ] 7.3 `ReactionStage` を作り、`EntryPoint` でつなぐ。サインアウトで判断が取り消され、吹き出しが消えることを、テストで確かめる
+- [x] 7.1 SDK の `ActivityKinds.Reaction`、`ReplanTrigger.Reaction`、`ActivityRecorder.RecordSpoken` を足し、`PlanKeeper.RemakeForAsync` にきっかけを渡す。記録の要約、補足、詳しい中身を、テストで確かめる
+- [x] 7.2 `TalkPartner` に、話しかけることと、返事を待つ話しかけを足す。忘れる 4 つのとき（発言、次の話しかけ、4 時間、サインアウト）と、番が来たときの断りを、テストで確かめる
+- [x] 7.3 `ReactionStage` を作り、`EntryPoint` でつなぐ。サインアウトで判断が取り消され、吹き出しが消えることを、テストで確かめる
 
 ## 8. 全体の確かめ
 

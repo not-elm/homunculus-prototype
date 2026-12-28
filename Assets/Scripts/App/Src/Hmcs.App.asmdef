@@ -22,6 +22,7 @@
         "Hmcs.Mods.Host",
         "Hmcs.Planning",
         "Hmcs.PlanView",
+        "Hmcs.Reacting",
         "Hmcs.Remembering",
         "Hmcs.Talk"
     ],

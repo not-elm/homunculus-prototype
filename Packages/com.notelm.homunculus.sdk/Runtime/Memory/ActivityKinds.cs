@@ -17,5 +17,8 @@ namespace Hmcs.Memory
 
         /// <summary>人物像を変えたこと。今は、目標を書き換えたこと。</summary>
         public const string Persona = "persona";
+
+        /// <summary>キャラクターが、起きたことを受けて、自分からしたこと。今は、利用者に話しかけたこと。</summary>
+        public const string Reaction = "reaction";
     }
 }

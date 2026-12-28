@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hmcs.Conversation;
+using Hmcs.Living;
 using Hmcs.Llm;
 using Hmcs.Memory;
 using Hmcs.Remembering;
@@ -12,9 +13,10 @@ using UnityEngine;
 
 namespace Hmcs.App
 {
-    /// <summary>会話の画面から届いた発言に、キャラクターとして答える相手。会話の部品、ペルソナ、いちばん新しい計画をまとめる。</summary>
+    /// <summary>会話の画面から届いた発言に、キャラクターとして答え、キャラクターから話しかける相手。会話の部品、ペルソナ、いちばん新しい計画をまとめる。</summary>
     /// <remarks>
-    /// 作った時点では、まだ答えられない。<see cref="Use"/> か <see cref="GiveUp"/> が呼ばれるまで、届いた発言は待つ。
+    /// 作った時点では、まだ答えられない。キャラクターから話しかけるのは、<see cref="JudgeWith"/> のあとにする。
+    /// <see cref="Use"/> か <see cref="GiveUp"/> が呼ばれるまで、届いた発言は待つ。
     /// サインアウトしたら <see cref="Withdraw"/> で取り下げ、もう一度サインインしたら <see cref="Prepare"/> から始め直す。
     /// 発言の文と返事の文は、ログに出さない。
     /// </remarks>
@@ -22,6 +24,7 @@ namespace Hmcs.App
     {
         const string LogPrefix = "[App]";
 
+        readonly Func<DateTime> clock;
         UniTaskCompletionSource settled = new UniTaskCompletionSource();
         CancellationTokenSource withdrawal = new CancellationTokenSource();
         Conversationalist conversationalist;
@@ -32,6 +35,23 @@ namespace Hmcs.App
         PlanKeeper planKeeper;
         ConversationMemorizer memorizer;
         CancellationToken judgeStop;
+
+        /// <summary>いちばん新しい話しかけ。利用者が発言したら、忘れる。</summary>
+        ChatUtterance unanswered;
+
+        /// <summary>利用者から届いた発言の数。話しかけた文を残している間に届いたかを見るのに使う。</summary>
+        int received;
+
+        /// <summary>今の時刻の読み方を決めて作る。</summary>
+        /// <param name="clock">今の時刻を、PC の現地の時刻で返す。</param>
+        internal TalkPartner(Func<DateTime> clock)
+        {
+            this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        }
+
+        /// <summary>まだ返事をしていない、キャラクターからの話しかけの文。なければ null。話しかけてから 4 時間たつと、ないことになる。</summary>
+        internal string UnansweredSpeech =>
+            unanswered != null && clock() - unanswered.Time < TalkView.SpeechLifetime ? unanswered.Text : null;
 
         /// <summary>答えるための材料がそろったことを知らせる。待っていた発言に、答え始める。</summary>
         /// <param name="conversationalist">返事を作る、会話の部品。</param>
@@ -71,6 +91,7 @@ namespace Hmcs.App
             persona = null;
             plan = null;
             judge = null;
+            unanswered = null;
             failure = new LlmException(LlmFailureKind.NeedsUserAction, "ChatGPT にサインインしていません。");
             settled.TrySetResult();
 
@@ -125,6 +146,8 @@ namespace Hmcs.App
         /// <exception cref="TalkFailedException">返事を作れなかった。吹き出しに出す知らせの文を持つ。</exception>
         internal async UniTask ReplyAsync(string text, Action<string> onText, CancellationToken cancellationToken)
         {
+            received++;
+            unanswered = null;
             try
             {
                 await settled.Task.AttachExternalCancellation(cancellationToken);
@@ -138,6 +161,39 @@ namespace Hmcs.App
                 Debug.LogWarning($"{LogPrefix} 返事を作れなかった（{KindOf(error)}）。");
                 throw new TalkFailedException(notice, error);
             }
+        }
+
+        /// <summary>キャラクターから話しかける。前の会話を区切ってから、文をやり取りに残し、返事を待つ話しかけとして覚える。</summary>
+        /// <remarks>返事を作っている間は、終わるのを待つ。前の会話を区切れなくても、話しかける。</remarks>
+        /// <param name="text">話しかける文。</param>
+        /// <param name="canStillSpeak">番が来たときに、まだ話しかけてよいかを確かめる処理。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>残した発言。会話の相手がいないか、もう話しかけられなくなっていたら null。</returns>
+        /// <exception cref="IOException">発言を保存できない。</exception>
+        internal async UniTask<ChatUtterance> SpeakAsync(
+            string text, Func<CancellationToken, UniTask<bool>> canStillSpeak, CancellationToken cancellationToken)
+        {
+            if (conversationalist == null) return null;
+
+            var before = received;
+            var speech = await conversationalist.OpenAsync(
+                persona, text, token => PrepareToSpeakAsync(canStillSpeak, token), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (speech != null && before == received) unanswered = speech;
+            return speech;
+        }
+
+        /// <summary>話しかける番が来たときに、まだ話しかけてよければ、前の会話を区切る。</summary>
+        /// <param name="canStillSpeak">まだ話しかけてよいかを確かめる処理。</param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>話しかけてよいか。</returns>
+        async UniTask<bool> PrepareToSpeakAsync(
+            Func<CancellationToken, UniTask<bool>> canStillSpeak, CancellationToken cancellationToken)
+        {
+            if (!await canStillSpeak(cancellationToken)) return false;
+
+            await memorizer.CloseOpenConversationAsync(cancellationToken);
+            return true;
         }
 
         /// <summary>会話の部品に返事を頼む。途中で取り下げられたら、頼みを取り消し、サインインしていない失敗で終わる。</summary>
@@ -183,7 +239,7 @@ namespace Hmcs.App
                 var judgement = await judge.JudgeAsync(persona, judged, reply, judgeStop);
                 LogJudgement(judgement, judged != null);
                 memorizer.NoteJudgement(reply, judgement.NewConversationStarted, judgement.ConversationEnded);
-                if (judgement.ReplanReason != null) await planKeeper.RemakeForAsync(judgement.ReplanReason, judgeStop);
+                if (judgement.ReplanReason != null) await planKeeper.RemakeForAsync(ReplanTrigger.Conversation, judgement.ReplanReason, judgeStop);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {

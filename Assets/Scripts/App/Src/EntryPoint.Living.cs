@@ -77,13 +77,14 @@ namespace Hmcs.App
             await periods.RunAsync(cancellationToken);
         }
 
-        /// <summary>サインインが終わったので、会話の相手と計画を取り下げ、計画の画面を閉じる。会話の画面は、打ちかけの文を残すために、閉じない。</summary>
+        /// <summary>サインインが終わったので、会話の相手と計画を取り下げ、計画の画面を閉じる。話しかけの吹き出しは消し、開いている会話の画面は、打ちかけの文を残すために、閉じない。</summary>
         void LeaveDay()
         {
             Debug.Log($"{LogPrefix} ChatGPT のサインインが終わったので、キャラクターの 1 日を止める。サインインしたら、続きから始める。");
             talkPartner.Withdraw();
             planKeeper.Clear();
             if (planPanel != null) planPanel.Close();
+            if (talkView != null) talkView.CloseSpeech();
         }
 
         /// <summary>データベースと AI につなぎ、会話の相手を用意して、キャラクターの 1 日を、取り消されるまで回す。</summary>
@@ -102,17 +103,17 @@ namespace Hmcs.App
                 using var closing = cancellationToken.Register(embeddings.Dispose);
                 var model = connection.CreateLanguageModel(ModelName);
                 var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
-                var (keeper, recall, reviser) = await StartRememberingAsync(database, embeddings, model, persona, cancellationToken);
+                var parts = await StartRememberingAsync(database, embeddings, model, persona, cancellationToken);
                 // NOTE: 起動の前の会話を閉じる区切りを、起動のあとの発言より先に保存先へ頼むため、会話の相手を用意する前に始める。
-                var memorizer = StartMemorizingConversations(keeper, database, model, cancellationToken);
-                talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now, recall), persona);
-                reviser.Revised += (_, revised) =>
+                var memorizer = StartMemorizingConversations(parts.Keeper, database, model, cancellationToken);
+                talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now, parts.ReplyRecall), persona);
+                parts.Reviser.Revised += (_, revised) =>
                 {
                     if (!cancellationToken.IsCancellationRequested) talkPartner.UsePersona(revised);
                 };
                 talkPartner.JudgeWith(
                     new ReplyJudge(model, database.ChatHistory, () => DateTime.Now), planKeeper, memorizer, cancellationToken);
-                await RunDayLoopUntilFailedAsync(database, model, actions, persona, keeper, reviser, cancellationToken);
+                await RunDayLoopUntilFailedAsync(database, model, actions, persona, parts, cancellationToken);
                 await UniTask.WaitUntilCanceled(cancellationToken);
             }
             finally
@@ -143,16 +144,14 @@ namespace Hmcs.App
         /// <param name="model">計画と予定を頼む AI。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
-        /// <param name="keeper">始めた行動を、観察の記憶として足す部品。</param>
-        /// <param name="reviser">今日の計画を新しく作る前に、目標を書き換える部品。</param>
+        /// <param name="parts">始めた行動を観察の記憶として足す部品と、反応のために記憶を選ぶ部品と、今日の計画を新しく作る前に目標を書き換える部品。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopUntilFailedAsync(
             MemoryDatabase database,
             ILanguageModel model,
             ActionRegistry actions,
             Persona persona,
-            MemoryKeeper keeper,
-            GoalReviser reviser,
+            RememberingParts parts,
             CancellationToken cancellationToken)
         {
             if (actions.All.Count == 0)
@@ -163,7 +162,7 @@ namespace Hmcs.App
 
             try
             {
-                await RunDayLoopAsync(database, model, actions, persona, keeper, reviser, cancellationToken);
+                await RunDayLoopAsync(database, model, actions, persona, parts, cancellationToken);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
@@ -176,16 +175,14 @@ namespace Hmcs.App
         /// <param name="model">計画と予定を頼む AI。</param>
         /// <param name="actions">キャラクターが選べる行動。</param>
         /// <param name="persona">1 日を回すペルソナ。</param>
-        /// <param name="keeper">始めた行動を、観察の記憶として足す部品。</param>
-        /// <param name="reviser">今日の計画を新しく作る前に、目標を書き換える部品。書き換えたことは、記録する部品が記録する。</param>
+        /// <param name="parts">始めた行動を観察の記憶として足す部品と、反応のために記憶を選ぶ部品と、今日の計画を新しく作る前に目標を書き換える部品。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         async UniTask RunDayLoopAsync(
             MemoryDatabase database,
             ILanguageModel model,
             ActionRegistry actions,
             Persona persona,
-            MemoryKeeper keeper,
-            GoalReviser reviser,
+            RememberingParts parts,
             CancellationToken cancellationToken)
         {
             var body = await WaitForBodyAsync(cancellationToken);
@@ -197,15 +194,18 @@ namespace Hmcs.App
                 actions,
                 new ActionRunner(() => DateTime.Now, body, recorder.RecordNote),
                 () => DateTime.Now,
-                reviser);
-            recorder.Follow(reviser);
+                parts.Reviser);
+            recorder.Follow(parts.Reviser);
             LogEvents(loop);
-            new ActionObserver(keeper, () => DateTime.Now).Follow(loop);
+            new ActionObserver(parts.Keeper, () => DateTime.Now).Follow(loop);
             loop.PlanReady += talkPartner.UsePlan;
             await KeepPlanAsync(planner, loop, recorder, database.ActivityLog, persona, cancellationToken);
 
             Debug.Log($"{LogPrefix} キャラクターの 1 日を回し始める。行動は {actions.All.Count} 個。");
-            await loop.RunAsync(persona, cancellationToken);
+            await RunWithReactionsAsync(
+                () => loop.RunAsync(persona, cancellationToken),
+                stop => StartReacting(parts, database.ChatHistory, model, recorder, stop),
+                cancellationToken);
         }
 
         /// <summary>していることを、ログに出す。AI が書いた文（予定の文、行動ですることの文）は出さない。</summary>

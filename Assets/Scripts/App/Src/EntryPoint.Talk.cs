@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hmcs.Talk;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Hmcs.App
         /// <summary>メニューの「話しかける」で開く、会話の画面。シーンでつなぐ。</summary>
         [SerializeField] TalkView talkView;
 
-        readonly TalkPartner talkPartner = new TalkPartner();
+        readonly TalkPartner talkPartner = new TalkPartner(() => DateTime.Now);
 
         /// <summary>メニューに「話しかける」を足す。会話の画面がつながれていなければ、ログで知らせて、足さない。サインインしている間だけ出る。</summary>
         /// <param name="trunk">キャラクターの頭と胴の当たり判定。会話の画面を、この横に出す。</param>
@@ -21,6 +22,7 @@ namespace Hmcs.App
                 return;
             }
 
+            talkTrunk = trunk;
             menu.AddItem("話しかける", () => OpenTalk(trunk), () => IsSignedIn);
         }
 
@@ -33,7 +35,7 @@ namespace Hmcs.App
                 return;
             }
 
-            talkView.Open(trunk, eventCamera, talkPartner.ReplyAsync);
+            talkView.Open(trunk, eventCamera, talkPartner.ReplyAsync, talkPartner.UnansweredSpeech);
         }
     }
 }

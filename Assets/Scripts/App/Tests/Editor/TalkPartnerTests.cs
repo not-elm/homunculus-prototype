@@ -24,7 +24,7 @@ namespace Hmcs.App.Tests.Editor
         public async Task SetUp()
         {
             sandbox = await ConversationSandbox.CreateAsync();
-            partner = new TalkPartner();
+            partner = new TalkPartner(() => sandbox.Now);
         }
 
         /// <summary>データベースを片付ける。</summary>

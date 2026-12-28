@@ -32,6 +32,8 @@ namespace Hmcs.Living
         const string KeepsCurrentPlan = "今の計画を続ける";
         const string FromConversation = "会話から";
         const string FromUserRequest = "「作り直す」から";
+        const string FromReaction = "自分から";
+        const string Spoken = "話しかけた";
         const string NextDayMark = "翌 ";
         const string GoalRevised = "目標を書き換えた";
         const string PreviousGoalLabel = "前の目標";
@@ -125,6 +127,17 @@ namespace Hmcs.Living
                 personaId, Now(), ActivityKinds.Plan, ActivityTone.Quiet, RemakeFailed, KeepsCurrentPlan, null));
         }
 
+        /// <summary>キャラクターが、自分から利用者に話しかけたことを記録する。</summary>
+        /// <param name="speech">話しかけた発言。起きた時刻は、この発言の時刻にする。</param>
+        public void RecordSpoken(ChatUtterance speech)
+        {
+            if (speech == null) throw new ArgumentNullException(nameof(speech));
+
+            Add(ActivityKinds.Reaction, () => new ActivityRecord(
+                speech.PersonaId, ToWholeMinute(speech.Time), ActivityKinds.Reaction, ActivityTone.Normal, Spoken, "",
+                new[] { new ActivityDetail("", speech.Text) }));
+        }
+
         /// <summary>実行中の行動が書いた文を、そのまま要約にして記録する。行動をしていなければ、文を見ずに、何もしない。</summary>
         /// <remarks>
         /// 行動に渡すものから、行動を実行している間に呼ばれる。乗り換えで終わりを記録した行動が、止まるまでの間に書いた文は、ここで落ちる。
@@ -166,6 +179,7 @@ namespace Hmcs.Living
             {
                 ReplanTrigger.Conversation => FromConversation,
                 ReplanTrigger.UserRequest => FromUserRequest,
+                ReplanTrigger.Reaction => FromReaction,
                 _ => throw new ArgumentOutOfRangeException(nameof(trigger))
             };
         }

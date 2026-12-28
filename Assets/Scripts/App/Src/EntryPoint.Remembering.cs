@@ -13,7 +13,7 @@ namespace Hmcs.App
     public partial class EntryPoint
     {
         /// <summary>
-        /// 今ある記憶の埋め込みを今のモデルのものにそろえてから、記憶を足す部品と、返事のために記憶を選ぶ部品と、目標を書き換える部品を作り、
+        /// 今ある記憶の埋め込みを今のモデルのものにそろえてから、記憶を足す部品と、返事と反応のために記憶を選ぶ部品と、目標を書き換える部品を作り、
         /// 関係のまとめと、内省と、起動のときの埋め残しの片付けを始める。
         /// </summary>
         /// <param name="database">記憶の保存先を持つデータベース。</param>
@@ -21,10 +21,8 @@ namespace Hmcs.App
         /// <param name="model">重要度、関係のまとめ、内省、目標の書き換えを頼む AI。</param>
         /// <param name="persona">記憶を持つペルソナ。</param>
         /// <param name="cancellationToken">取り消されたら、記憶を足すのと、関係をまとめるのと、内省するのをやめる合図。</param>
-        /// <returns>
-        /// 行動の観察を頼むのに使う、記憶を足す部品と、会話の部品に渡す、返事のために記憶を選ぶ部品と、1 日を回す部品に渡す、目標を書き換える部品。
-        /// </returns>
-        static async UniTask<(MemoryKeeper Keeper, IReplyRecall Recall, GoalReviser Reviser)> StartRememberingAsync(
+        /// <returns>会話、反応、1 日を回す部品に渡すもの。</returns>
+        static async UniTask<RememberingParts> StartRememberingAsync(
             MemoryDatabase database, RuriEmbeddings embeddings, ILanguageModel model, Persona persona,
             CancellationToken cancellationToken)
         {
@@ -35,15 +33,19 @@ namespace Hmcs.App
                 persona, database.Memories, model, embeddings.Documents, RuriEmbeddings.ModelName, cancellationToken);
             keeper.Saved += () => Debug.Log($"{LogPrefix} 記憶を保存した。");
             var retriever = new MemoryRetriever(database.Memories, RuriEmbeddings.ModelName, () => DateTime.Now);
-            var recall = StartRecalling(keeper, database, model, embeddings.Queries, retriever, cancellationToken);
+            var relationship = StartRelating(keeper, database, model, embeddings.Queries, retriever, cancellationToken);
             StartReflecting(keeper, database, model, embeddings.Queries, retriever, cancellationToken);
             keeper.FillPending();
             var reviser = new GoalReviser(
                 keeper, database.Memories, database.GoalRevisions, model, embeddings.Queries, retriever, () => DateTime.Now);
-            return (keeper, recall, reviser);
+            return new RememberingParts(
+                keeper,
+                new ReplyRecall(embeddings.Queries, retriever, relationship),
+                new ObservationRecall(embeddings.Queries, retriever, relationship),
+                reviser);
         }
 
-        /// <summary>利用者との関係をまとめる部品を始め、返事のために記憶を選ぶ部品を作る。</summary>
+        /// <summary>利用者との関係をまとめる部品を作って始める。</summary>
         /// <remarks>関係をまとめる部品が、埋め残しの片付けで付いた会話の記憶も受け取れるように、片付けを始める前に呼ぶ。</remarks>
         /// <param name="keeper">記憶を足す部品。</param>
         /// <param name="database">記憶と関係のまとめの保存先を持つデータベース。</param>
@@ -51,14 +53,15 @@ namespace Hmcs.App
         /// <param name="embedder">問いの埋め込みを頼むモデル。記憶の埋め込みと同じモデルにする。</param>
         /// <param name="retriever">記憶を選ぶ部品。内省する部品と分け合う。</param>
         /// <param name="cancellationToken">取り消されたら、関係をまとめるのをやめる合図。</param>
-        static IReplyRecall StartRecalling(
+        /// <returns>関係をまとめる部品。記憶を選ぶ部品が、まとめを読むのに使う。</returns>
+        static RelationshipKeeper StartRelating(
             MemoryKeeper keeper, MemoryDatabase database, ILanguageModel model, IEmbeddingModel embedder, MemoryRetriever retriever,
             CancellationToken cancellationToken)
         {
             var relationship = new RelationshipKeeper(
                 keeper, database.Memories, model, embedder, retriever, () => DateTime.Now, cancellationToken);
             relationship.Start();
-            return new ReplyRecall(embedder, retriever, relationship);
+            return relationship;
         }
 
         /// <summary>内省する部品を作って始める。</summary>

@@ -67,6 +67,9 @@ namespace Hmcs.App
         /// <inheritdoc />
         public int CurrentStep => IsDayRunning ? currentStep : -1;
 
+        /// <summary>今している行動。1 日が止まっているか、行動と行動の間なら null。</summary>
+        internal ActionStep CurrentAction => CurrentStep >= 0 ? scheduled[CurrentStep] : null;
+
         /// <inheritdoc />
         public IReadOnlyList<ActivityRecord> Records
         {
@@ -149,20 +152,21 @@ namespace Hmcs.App
             }
         }
 
-        /// <summary>会話の中で出た理由を付けて、計画の、今の時刻より後を作り直す。AI と保存の失敗、断られた頼みは、ログに出して、投げない。</summary>
+        /// <summary>会話や反応の中で出た理由を付けて、計画の、今の時刻より後を作り直す。AI と保存の失敗、断られた頼みは、ログに出して、投げない。</summary>
         /// <remarks>取り消しと、思わぬ失敗は、そのまま通す。</remarks>
+        /// <param name="trigger">作り直すことになった、きっかけ。</param>
         /// <param name="reason">作り直す理由の文。</param>
         /// <param name="cancellationToken">取り消しの合図。</param>
         /// <exception cref="OperationCanceledException">取り消された。</exception>
-        internal async UniTask RemakeForAsync(string reason, CancellationToken cancellationToken)
+        internal async UniTask RemakeForAsync(ReplanTrigger trigger, string reason, CancellationToken cancellationToken)
         {
             try
             {
-                await RemakeFromAsync(ReplanTrigger.Conversation, reason, cancellationToken);
+                await RemakeFromAsync(trigger, reason, cancellationToken);
             }
             catch (Exception error) when (NoticeFor(error) != null)
             {
-                // NOTE: 失敗は、RemakeFromAsync がログに出してある。会話から始まった作り直しの失敗は、画面には知らせない。
+                // NOTE: 失敗は、RemakeFromAsync がログに出してある。会話や反応から始まった作り直しの失敗は、画面には知らせない。
             }
         }
 
@@ -274,7 +278,13 @@ namespace Hmcs.App
 
         static string Describe(ReplanTrigger trigger)
         {
-            return trigger == ReplanTrigger.Conversation ? "会話" : "利用者の操作";
+            return trigger switch
+            {
+                ReplanTrigger.Conversation => "会話",
+                ReplanTrigger.UserRequest => "利用者の操作",
+                ReplanTrigger.Reaction => "反応",
+                _ => throw new ArgumentOutOfRangeException(nameof(trigger))
+            };
         }
 
         /// <summary>計画を、用意されたものに入れ替える。今の行動は、していないことにする。</summary>
