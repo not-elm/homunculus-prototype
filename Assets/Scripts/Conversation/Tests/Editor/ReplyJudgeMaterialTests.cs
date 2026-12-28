@@ -104,6 +104,17 @@ namespace Hmcs.Conversation.Tests.Editor
                 "別れのあいさつ");
         }
 
+        /// <summary>計画を渡しても渡さなくても、話しかけへの返事を、新しい会話にしないように頼む。</summary>
+        /// <param name="withPlan">計画を渡すか。</param>
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task JudgeAsync_Instructions_KeepAnswerToSpeechInSameConversation(bool withPlan)
+        {
+            var material = await JudgeThreeExchangesAsync(withPlan);
+
+            AssertContainsAll(material, "私から話しかけた発言に答えているなら、間があいていても、新しい会話ではない");
+        }
+
         /// <summary>計画を渡したら、答えの形は、区切りの 2 つと、<c>replan</c> と <c>reason</c> を求める。</summary>
         [Test]
         public async Task JudgeAsync_WithPlan_AsksForBoundariesAndReplan()

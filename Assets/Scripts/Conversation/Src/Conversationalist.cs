@@ -10,7 +10,7 @@ using Hmcs.Remembering;
 
 namespace Hmcs.Conversation
 {
-    /// <summary>利用者の発言に、AI に頼んで、その人物として答える。やり取りは保存先に残す。</summary>
+    /// <summary>利用者の発言に、AI に頼んで、その人物として答える。キャラクターから話しかけた文も受け取る。やり取りは保存先に残す。</summary>
     /// <remarks>
     /// 1 つの保存先には、1 つだけ作る。同じキャラクターへの発言を届いた順に答えるための順番待ちは、このオブジェクトの中でだけ効く。
     /// </remarks>
@@ -77,6 +77,41 @@ namespace Hmcs.Conversation
             }
         }
 
+        /// <summary>キャラクターから話しかける文を、その人物の発言として保存し、返す。</summary>
+        /// <remarks>
+        /// メインスレッドから呼ぶ。同じペルソナへの発言に答えている間は、答え終わるのを待つ。
+        /// AI には頼まない。保存した文は、ほかの発言と同じように、次の返事の材料になる。
+        /// </remarks>
+        /// <param name="persona">話しかけるペルソナ。</param>
+        /// <param name="text">話しかける文。</param>
+        /// <param name="prepare">
+        /// 番が来てから、保存する前に、メインスレッドで呼ばれる備え。もう話しかけるべきでなければ、false を返す。
+        /// </param>
+        /// <param name="cancellationToken">取り消しの合図。</param>
+        /// <returns>保存した発言。<paramref name="prepare"/> が断ったら、何も保存せずに null。</returns>
+        /// <exception cref="ArgumentException">引数が決まりに合わない。何も保存しない。</exception>
+        /// <exception cref="InvalidOperationException">メインスレッドの外から呼んだ。</exception>
+        /// <exception cref="IOException">発言の保存先を使えない。</exception>
+        public async UniTask<ChatUtterance> OpenAsync(
+            Persona persona, string text, Func<CancellationToken, UniTask<bool>> prepare, CancellationToken cancellationToken)
+        {
+            RequireMainThread();
+            if (persona == null) throw new ArgumentNullException(nameof(persona));
+            if (prepare == null) throw new ArgumentNullException(nameof(prepare));
+            RequireUtterance(persona, ChatSpeaker.Character, text);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            using (await turns.WaitAsync(persona.Id, cancellationToken))
+            {
+                if (!await prepare(cancellationToken)) return null;
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var speech = new ChatUtterance(persona.Id, ChatSpeaker.Character, text, clock());
+                await history.AppendAsync(speech, cancellationToken);
+                return speech;
+            }
+        }
+
         static void RequireMainThread()
         {
             if (PlayerLoopHelper.IsMainThread) return;
@@ -93,8 +128,16 @@ namespace Hmcs.Conversation
                 throw new ArgumentException("このペルソナの計画ではありません。", nameof(plan));
             }
 
-            // NOTE: 文の決まりは発言の型が持っているので、作ってみて確かめる。引数の名前は、どちらも text である。
-            _ = new ChatUtterance(persona.Id, ChatSpeaker.User, text, default);
+            RequireUtterance(persona, ChatSpeaker.User, text);
+        }
+
+        /// <summary>文を、発言として保存できることを確かめる。文の決まりは発言の型が持っているので、作ってみて確かめる。</summary>
+        /// <param name="persona">やり取りをしているペルソナ。</param>
+        /// <param name="speaker">話し手。</param>
+        /// <param name="text">確かめる文。発言の型の引数と同じ名前なので、例外は、この名前で届く。</param>
+        static void RequireUtterance(Persona persona, ChatSpeaker speaker, string text)
+        {
+            _ = new ChatUtterance(persona.Id, speaker, text, default);
         }
 
         async UniTask<ChatUtterance> ExchangeAsync(

@@ -31,7 +31,7 @@
 
 ### 1. 置き場所: 新しいアセンブリ `Hmcs.Reacting` に、判断と間隔だけを置く
 
-- **`Hmcs.Reacting` に置くもの**（参照は `Hmcs.Memory`、`Hmcs.Llm`、`Hmcs.Prompting`、`Hmcs.Planning`、`Hmcs.Remembering`、UniTask）:
+- **`Hmcs.Reacting` に置くもの**（参照は `Hmcs.Memory`、`Hmcs.Llm`、`Hmcs.Prompting`、`Hmcs.Remembering`、UniTask）:
   - `Reactor`: `MemoryKeeper.Filled` を受け、まとめ、断り、判断を頼み、答えを渡す。
   - `ReactionPace`: 間隔の決まり。時刻と発言の並びから、答えを計算するだけの部品にする。
   - `ReactionPrompt`、`ReactionAnswer`、`Reaction`: 頼みと答え。
@@ -88,6 +88,8 @@
 5. `TalkPartner` が、返事を待つ話しかけとして文と時刻を覚え、`TalkView.Speak` で吹き出しに出し、`ActivityRecorder.RecordSpoken` で記録する。
 
 - 区切ることに失敗しても、話しかける。前の会話と 1 つにまとまるだけである。
+- まだ話しかけてよいかは、番が来たときに、発言を読み直して確かめる。答えを待つ間に、利用者が話し終えていることがあるからである。
+- 返事の指示（`ConversationPrompt`）には、間があいたら改めて話し始めたものとして答える、という決まりがある。「ただし、自分から話しかけた発言に利用者が答えているなら、その続きとして答える」を足す。足さないと、2 時間後の返事に、続きとして答えない。
 - 覚えた文は、利用者が発言したとき、次に話しかけたとき、4 時間たったとき、サインアウトしたときに忘れる。メニューの「話しかける」は、これを `TalkView.Open` に渡す。
 
 ### 7. 返事がなかった話しかけ: 決まった文の記憶にする

@@ -1,0 +1,20 @@
+{
+    "name": "Hmcs.Reacting",
+    "rootNamespace": "Hmcs",
+    "references": [
+        "Hmcs.Memory",
+        "Hmcs.Llm",
+        "Hmcs.Prompting",
+        "Hmcs.Remembering",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
