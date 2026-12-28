@@ -101,6 +101,35 @@ components:
   button-remake-disabled:
     backgroundColor: "{colors.sunken}"
     textColor: "{colors.icon-disabled}"
+  gpt:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.bubble}"
+    padding: "12px 16px"
+    width: "320px"
+  gpt-primary:
+    backgroundColor: "{colors.lifted}"
+    textColor: "{colors.text}"
+    rounded: "16px"
+    height: "32px"
+  gpt-primary-hover:
+    backgroundColor: "{colors.lifted-hover}"
+  gpt-primary-active:
+    backgroundColor: "{colors.lifted-pressed}"
+    textColor: "{colors.text-pressed}"
+  gpt-primary-disabled:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.icon-disabled}"
+  gpt-secondary:
+    textColor: "{colors.text-muted}"
+    height: "32px"
+  gpt-secondary-hover:
+    textColor: "{colors.text}"
+  gpt-secondary-active:
+    textColor: "{colors.text-pressed}"
+  gpt-secondary-disabled:
+    textColor: "{colors.icon-disabled}"
   menu:
     backgroundColor: "rgba(28, 30, 34, 0.92)"
     rounded: "8px"
@@ -147,7 +176,7 @@ components:
 - **明るい文字**（`text`）: 返事と、打った文に使う。
 - **引いた文字**（`text-muted`）: 何も打っていない間の文と、閉じる印に使う。
 - **琥珀の知らせ**（`notice`）: 返事ではない知らせの文字に使う。
-- **浮いた地**（`lifted`）: 面の上で、選んでいるもの、今のもの、押せるものの地に使う。計画の画面の、今の予定、開いた記録、選んでいる札、作り直すボタンである。重ねたときとフォーカスのときは `lifted-hover`、押したときは `lifted-pressed` にする。
+- **浮いた地**（`lifted`）: 面の上で、選んでいるもの、今のもの、押せるものの地に使う。計画の画面の、今の予定、開いた記録、選んでいる札、作り直すボタンと、ChatGPT の画面の、主のボタンである。重ねたときとフォーカスのときは `lifted-hover`、押したときは `lifted-pressed` にする。
 - **沈んだ地**（`sunken`）: 押せない間のボタンの地である。文字は、待てば戻るとき（作り直している間）は `text-muted`、戻らないときは `icon-disabled` にする。
 
 ### Named Rules
@@ -177,9 +206,10 @@ components:
 - 画面の縮尺は、`PanelSettings` で画面の大きさに合わせる。基準は 1200x800 である。値は、この基準での px である。
 - 会話の画面は、幅 320px で、キャラクターの頭と胴の右に置く。吹き出しと入力欄の間は 8px である。
 - 計画の画面は、幅 320px で、キャラクターの頭と胴の左に、上の端をそろえて置く。左に収まらなければ、右に置く。頭と胴との間は 12px である。
+- ChatGPT の画面は、計画の画面と同じ幅で、同じ所に置く。2 つは同時に開かない。片方を開くと、もう片方が閉じる。
 - 計画の画面の一覧は、高さ 360px までで、超えたら中を縦に送る。送る印は、吹き出しと同じ、幅 4px の細い棒である。
 - 吹き出しの高さは 240px までで、超えたら中を縦に送る。送る印は幅 4px の細い棒で、矢印のボタンは出さない。
-- メニューのパネルは並びの順が 100、会話は 0、計画は -10 である。上から、メニュー、会話、計画の順に描かれる。
+- メニューのパネルは並びの順が 100、会話は 0、計画と ChatGPT の画面は -10 である。上から、メニュー、会話、計画か ChatGPT の画面の順に描かれる。
 - USS の余白は、隣どうしで重ならない。ブラウザーのスケッチで、上下の余白が 1 つに重なっている所は、USS では、重なった結果の値を片方にだけ書く。
 - 余白は 8px、12px、16px を使う。入力欄の右だけは 6px で、送るボタンの丸を端の丸みに沿わせる。
 
@@ -189,7 +219,7 @@ components:
 
 **Shadow Vocabulary**
 
-- **浮く面**（`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35)`）: 吹き出し、入力欄、計画の画面に使う。
+- **浮く面**（`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35)`）: 吹き出し、入力欄、計画の画面、ChatGPT の画面に使う。
 
 ## Shapes
 
@@ -227,6 +257,17 @@ components:
 - **作り直すボタン**（`.plan-remake`）: 幅いっぱい、高さ 32px、角丸 16px。`lifted` の地に `text` である。青にしない（The One Blue Rule）。作り直している間は、文を「作り直しています…」に替え、`sunken` の地に `text-muted` にする。作り直せないときは、`sunken` の地に `icon-disabled` にする。どちらも、`opacity: 1` を書く。
 - **空の文**（`.plan-empty`）と**知らせ**（`.plan-notice`）: 空の文は `text-muted`、知らせは `notice` である。知らせと作り直すボタンは、「計画」のときにだけ出す。
 - **閉じるボタン**（`.plan-close`）: 会話の画面と同じ、斜めの十字（12px）である。当たる範囲は 28px 四方である。
+
+### ChatGPT の画面（`.gpt`）
+
+サインイン、契約枠の様子、サインアウトを受け持つ 1 つの面である。面の形は、計画の画面と同じ（幅 320px、角丸 14px、余白 12px 16px、影は「浮く面」）である。上から、見出し、本文、補足、知らせ、主のボタン、控えのボタンの順に並べ、要らないものは出さない。
+
+- **見出し**（`.gpt-header`、`.gpt-title`）: 高さ 28px。「ChatGPT」を `text-muted` で出す。ロゴは付けない。使ってよい素材と条件を、確かめられていない。
+- **本文**（`.gpt-text`）、**補足**（`.gpt-detail`）、**知らせ**（`.gpt-notice`）: 色は `text`、`text-muted`、`notice` である。補足と知らせの上は 8px 空ける。文が 2 つあるときは、文の切れ目で行を替える。幅に任せると、最後の 1、2 字だけが次の行に落ちる。
+- **主のボタン**（`.gpt-primary`）: 幅いっぱい、高さ 32px、角丸 16px。`lifted` の地に `text` である。上は 12px 空ける。青にしない（The One Blue Rule）。
+- **控えのボタン**（`.gpt-secondary`）: 主のボタンと同じ大きさで、地がない。`text-muted` で、重ねたときとフォーカスのときは `text`、押したときは `text-pressed` にする。上は 4px 空ける。
+- **押せない間**: 主のボタンは `sunken` の地に `icon-disabled`、控えのボタンは `icon-disabled` にする。どちらも、`opacity: 1` を書く。
+- **閉じるボタン**（`.gpt-close`）: 計画の画面と同じ、斜めの十字（12px）である。当たる範囲は 28px 四方である。
 
 ### メニュー（`.menu`、`.menu-item`）: 古い形
 
