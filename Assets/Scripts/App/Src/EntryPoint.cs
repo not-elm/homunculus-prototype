@@ -9,6 +9,7 @@ namespace Hmcs.App
 
         private async void Start()
         {
+            LimitFramesInBackground();
             LiveAsync(destroyCancellationToken).Forget();
 
             var instance = await Vrm10.LoadPathAsync(
