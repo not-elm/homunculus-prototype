@@ -8,7 +8,7 @@ using Hmcs.Memory;
 
 namespace Hmcs.Remembering
 {
-    /// <summary>返事のあとの判断で区切られた会話と、起動のときに閉じた会話を、AI にまとめさせて、会話の観察にする。</summary>
+    /// <summary>返事のあとの判断で区切られた会話と、起動のときや話しかける前に閉じた会話を、AI にまとめさせて、会話の観察にする。</summary>
     /// <remarks>
     /// どのメンバーもメインスレッドから呼ぶ。
     /// まとめるのに失敗したら、記憶を足す部品が記憶の文を新しく保存するまで、まとめを頼まない。起動し直したときも、また頼む。
@@ -77,6 +77,17 @@ namespace Hmcs.Remembering
                 "会話の区切りを保存できなかった").Forget();
         }
 
+        /// <summary>キャラクターから話しかける前に、区切られないまま残った会話を閉じる。区切りを保存先に足すところまで待ち、まとめは待たない。</summary>
+        /// <remarks>閉じられなくても、例外を投げない。開発用のログに、失敗の種類までを出す。</remarks>
+        /// <param name="cancellationToken">待つのをやめる合図。</param>
+        /// <exception cref="OperationCanceledException">取り消された。</exception>
+        public UniTask CloseOpenConversationAsync(CancellationToken cancellationToken)
+        {
+            return AddEndsThenCheckAsync(
+                    () => store.EndOpenConversationAsync(keeper.Persona.Id, lifetime), "話しかける前の会話を閉じられなかった")
+                .AttachExternalCancellation(cancellationToken);
+        }
+
         /// <summary>区切りを足す仕事と、まとめが、すべて終わるまで待つ。</summary>
         internal async UniTask WaitUntilIdleAsync()
         {
@@ -97,11 +108,11 @@ namespace Hmcs.Remembering
             }
         }
 
-        /// <summary>区切りを足してから、まとめる。区切りを足せなくても、もう区切られている会話はまとめる。</summary>
+        /// <summary>区切りを足してから、まとめ始める。区切りを足せなくても、もう区切られている会話はまとめる。まとめが終わるのは、待たない。</summary>
         /// <remarks>区切りを足す仕事は、最初の待ちの前に、保存先へ頼む。</remarks>
         /// <param name="addEnds">区切りを足す仕事。</param>
         /// <param name="failure">足せなかったときに、ログに出す文。</param>
-        async UniTaskVoid AddEndsThenCheckAsync(Func<UniTask> addEnds, string failure)
+        async UniTask AddEndsThenCheckAsync(Func<UniTask> addEnds, string failure)
         {
             adding++;
             try
@@ -180,15 +191,19 @@ namespace Hmcs.Remembering
             }
         }
 
-        /// <summary>会話をまとめて、会話の観察として足し、その重要度と埋め込みを付けるように頼む。</summary>
+        /// <summary>
+        /// 会話をまとめて、会話の観察として足し、その重要度と埋め込みを付けるように頼む。
+        /// 利用者の発言が 1 つもない会話は、AI に頼まずに、返事がなかった話しかけとしてまとめる。
+        /// </summary>
         /// <param name="conversation">まとめる会話の発言。話した順に並べる。</param>
         /// <returns>足せたら true。</returns>
         async UniTask<bool> TrySummarizeAsync(IReadOnlyList<NumberedUtterance> conversation)
         {
             string summary = null;
-            var asked = await Attempts.TryAsync(
-                async () => summary = await AskSummaryAsync(conversation), "会話をまとめられなかった", lifetime);
-            if (!asked) return false;
+            var summarized = await Attempts.TryAsync(
+                async () => summary = IsUnanswered(conversation) ? DescribeUnanswered(conversation) : await AskSummaryAsync(conversation),
+                "会話をまとめられなかった", lifetime);
+            if (!summarized) return false;
 
             var saved = await Attempts.TryAsync(
                 async () => await store.AddConversationAsync(ToMemory(conversation, summary), lifetime), "会話の記憶を保存できなかった", lifetime);
@@ -196,6 +211,19 @@ namespace Hmcs.Remembering
 
             keeper.FillPending();
             return true;
+        }
+
+        static bool IsUnanswered(IReadOnlyList<NumberedUtterance> conversation)
+        {
+            return conversation.All(item => item.Utterance.Speaker == ChatSpeaker.Character);
+        }
+
+        /// <summary>返事がなかった話しかけの、観察の文を作る。話しかけた文が 2 つ以上あれば、話した順に並べる。</summary>
+        /// <param name="conversation">キャラクターの発言だけの会話。</param>
+        static string DescribeUnanswered(IReadOnlyList<NumberedUtterance> conversation)
+        {
+            var speeches = string.Concat(conversation.Select(item => $"「{item.Utterance.Text}」"));
+            return $"利用者に{speeches}と話しかけたが、返事はなかった。";
         }
 
         async UniTask<string> AskSummaryAsync(IReadOnlyList<NumberedUtterance> conversation)

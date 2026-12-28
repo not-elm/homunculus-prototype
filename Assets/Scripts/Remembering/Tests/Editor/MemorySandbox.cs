@@ -197,6 +197,24 @@ namespace Hmcs.Remembering.Tests.Editor
             return last;
         }
 
+        /// <summary>前の会話を区切ってから、キャラクターから話しかけたことにして、発言を保存し、まとめが終わるまで待つ。</summary>
+        /// <param name="text">話しかけた文。</param>
+        /// <param name="time">話しかけた時刻。</param>
+        internal async UniTask SpeakAsync(string text, DateTime time)
+        {
+            await Memorizer.CloseOpenConversationAsync(CancellationToken.None);
+            await AppendSpeechAsync(text, time);
+            await SettleAsync();
+        }
+
+        /// <summary>前の会話を区切らずに、キャラクターから話しかけた発言を保存する。</summary>
+        /// <param name="text">話しかけた文。</param>
+        /// <param name="time">話しかけた時刻。</param>
+        internal UniTask AppendSpeechAsync(string text, DateTime time)
+        {
+            return ChatHistory.AppendAsync(new ChatUtterance(Persona.Id, ChatSpeaker.Character, text, time), CancellationToken.None);
+        }
+
         /// <summary>会話をまとめる部品を作って始め、起動のときの区切りとまとめが終わるまで待つ。</summary>
         internal async UniTask StartMemorizerAsync()
         {
