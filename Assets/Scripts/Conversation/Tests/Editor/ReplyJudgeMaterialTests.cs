@@ -44,7 +44,7 @@ namespace Hmcs.Conversation.Tests.Editor
         {
             var material = await JudgeThreeExchangesAsync();
 
-            AssertContainsAll(material, "# 今日のこれからの計画\n- 12:00 昼食を作る\n- 15:00 散歩する\n- 次の日の 01:00 眠る");
+            AssertContainsAll(material, "# 今日のこれからの計画\n2026年12月13日（日曜日）の計画。\n- 12:00 昼食を作る\n- 15:00 散歩する\n- 次の日の 01:00 眠る");
             Assert.That(material, Does.Not.Contain("09:00").And.Not.Contain("本を読む"));
         }
 
@@ -59,6 +59,22 @@ namespace Hmcs.Conversation.Tests.Editor
             await sandbox.JudgeAsync(Plan(), reply);
 
             AssertContainsAll(sandbox.JudgeModel.Material, "- 09:00 本を読む\n- 12:00 昼食を作る\n- 15:00 散歩する");
+        }
+
+        /// <summary>日付が変わったあとの夜中は、「次の日」がどの日かを読めるように、前の日の計画であることが入る。</summary>
+        [Test]
+        public async Task JudgeAsync_AfterMidnight_TellsPlanDate()
+        {
+            sandbox.Now = At(14, 0, 30);
+            var reply = Character(sandbox.Persona.Id, "まだ起きてるよ。", At(14, 0, 30));
+            await sandbox.AppendAsync(reply);
+
+            await sandbox.JudgeAsync(Plan(), reply);
+
+            AssertContainsAll(
+                sandbox.JudgeModel.Material,
+                "# 今\n2026年12月14日（月曜日） 00:30",
+                "# 今日のこれからの計画\n2026年12月13日（日曜日）の計画。\n- 15:00 散歩する\n- 次の日の 01:00 眠る");
         }
 
         /// <summary>発言が、古い順に、日付と時刻と話し手が分かるように入る。</summary>

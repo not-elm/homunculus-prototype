@@ -6,7 +6,7 @@ using Hmcs.Memory;
 
 namespace Hmcs.Prompting
 {
-    /// <summary>人物、日付、時刻を、AI への頼みに入れる文にする。</summary>
+    /// <summary>人物、計画、日付、時刻を、AI への頼みに入れる文にする。</summary>
     public static class PromptText
     {
         const string Weekdays = "日月火水木金土";
@@ -33,6 +33,18 @@ namespace Hmcs.Prompting
         public static string ToList(IEnumerable<string> items)
         {
             return string.Join("\n", items.Select(item => "- " + item));
+        }
+
+        /// <summary>計画の日付に続けて、今の時刻を含む予定と、それより後の予定を、箇条書きにする。</summary>
+        /// <remarks>日付が変わったあとの夜中は、前の日の計画なので、日付がないと、「次の日」がどの日かを読めない。</remarks>
+        /// <param name="plan">今日の計画。</param>
+        /// <param name="now">今の時刻。</param>
+        public static string DescribeAhead(DailyPlan plan, DateTime now)
+        {
+            var started = plan.Entries.Count(entry => entry.Start <= now);
+            var ahead = plan.Entries.Skip(Math.Max(0, started - 1));
+            var lines = ahead.Select(entry => $"{ToClockText(entry.Start, plan.Date)} {entry.Activity}");
+            return $"{ToDateText(plan.Date)}の計画。\n{ToList(lines)}";
         }
 
         /// <summary>日付と曜日を文にする。PC の言語の設定で、暦や曜日の書き方が変わらないようにする。</summary>

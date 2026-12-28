@@ -80,22 +80,12 @@ namespace Hmcs.Conversation
                 "# 人物\n" + PromptText.Describe(persona),
                 "# 今\n" + $"{PromptText.ToDateText(now.Date)} {PromptText.ToClockText(now, now.Date)}"
             };
-            if (plan != null) sections.Add("# 今日のこれからの計画\n" + DescribeAhead(plan, now));
+            if (plan != null) sections.Add("# 今日のこれからの計画\n" + PromptText.DescribeAhead(plan, now));
             sections.Add("# 会話\n" + Describe(utterances));
 
             var instructions = plan != null ? InstructionsWithPlan : InstructionsWithoutPlan;
             var material = string.Join("\n\n", sections);
             return new LanguageModelRequest(instructions, new[] { new ChatMessage(ChatRole.User, material) });
-        }
-
-        /// <summary>今の時刻を含む予定と、それより後の予定を、箇条書きにする。</summary>
-        /// <param name="plan">ペルソナの今日の計画。</param>
-        /// <param name="now">今の時刻。</param>
-        static string DescribeAhead(DailyPlan plan, DateTime now)
-        {
-            var started = plan.Entries.Count(entry => entry.Start <= now);
-            var ahead = plan.Entries.Skip(Math.Max(0, started - 1));
-            return PromptText.ToList(ahead.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}"));
         }
 
         static string Describe(IReadOnlyList<ChatUtterance> utterances)

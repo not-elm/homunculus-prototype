@@ -81,7 +81,7 @@ namespace Hmcs.Reacting
                 "# 人物\n" + PromptText.Describe(material.Persona),
                 "# 今\n" + $"{PromptText.ToDateText(now.Date)} {PromptText.ToClockText(now, now.Date)}",
                 "# 今していること\n" + (material.CurrentAction ?? "なし"),
-                "# 今日のこれからの計画\n" + DescribeAhead(material.Plan, now),
+                "# 今日のこれからの計画\n" + PromptText.DescribeAhead(material.Plan, now),
                 "# 最近の発言\n" + Describe(material.Utterances),
                 "# 覚えていること\n" + (material.Memories.Count == 0 ? "なし" : MemoryLines.ToList(material.Memories)),
                 "# 受け止めること\n" + MemoryLines.ToList(material.Observations));
@@ -103,18 +103,6 @@ namespace Hmcs.Reacting
                          + CommonRules + SpeechRules + ReplanRules + SpeechAndReplanRule,
                 _ => throw new ArgumentOutOfRangeException(nameof(asked), asked, "聞くことがありません。")
             };
-        }
-
-        /// <summary>計画の日付に続けて、今の時刻を含む予定と、それより後の予定を、箇条書きにする。</summary>
-        /// <remarks>日付が変わったあとの夜中は、前の日の計画なので、日付がないと、「次の日」がどの日かを読めない。</remarks>
-        /// <param name="plan">今日の計画。</param>
-        /// <param name="now">今の時刻。</param>
-        static string DescribeAhead(DailyPlan plan, DateTime now)
-        {
-            var started = plan.Entries.Count(entry => entry.Start <= now);
-            var ahead = plan.Entries.Skip(Math.Max(0, started - 1));
-            var lines = ahead.Select(entry => $"{PromptText.ToClockText(entry.Start, plan.Date)} {entry.Activity}");
-            return $"{PromptText.ToDateText(plan.Date)}の計画。\n{PromptText.ToList(lines)}";
         }
 
         static string Describe(IReadOnlyList<ChatUtterance> utterances)
