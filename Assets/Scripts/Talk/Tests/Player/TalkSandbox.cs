@@ -48,6 +48,8 @@ namespace Hmcs.Talk.Tests.Player
             Trunk = AddTrunk();
             CharacterMenuTrigger.Attach(Character, Menu, new[] { Trunk });
             Clicks = Character.AddComponent<ClickProbe>();
+            View.Clock = () => Now;
+            View.IsInFront = () => IsInFront;
         }
 
         /// <summary>試す会話の画面。</summary>
@@ -67,6 +69,12 @@ namespace Hmcs.Talk.Tests.Player
 
         /// <summary>会話の画面に渡す、偽の返事。</summary>
         internal FakeReply Reply { get; } = new FakeReply();
+
+        /// <summary>会話の画面が読む、今の時刻。</summary>
+        internal DateTime Now { get; set; } = new DateTime(2026, 12, 16, 9, 0, 0);
+
+        /// <summary>アプリが前にあることにするか。</summary>
+        internal bool IsInFront { get; set; } = true;
 
         /// <summary>吹き出しと入力欄のまとまり。</summary>
         internal VisualElement Talk => talkRoot.Q("talk");
@@ -88,6 +96,24 @@ namespace Hmcs.Talk.Tests.Player
 
         /// <summary>閉じるボタン。</summary>
         internal Button CloseButton => talkRoot.Q<Button>("talk-close");
+
+        /// <summary>「返事をする」の並び。</summary>
+        internal VisualElement Answer => talkRoot.Q("talk-answer");
+
+        /// <summary>「返事をする」のボタン。</summary>
+        internal Button AnswerButton => talkRoot.Q<Button>("talk-answer-button");
+
+        /// <summary>「返事をする」の並びの、閉じるボタン。</summary>
+        internal Button AnswerCloseButton => talkRoot.Q<Button>("talk-answer-close");
+
+        /// <summary>「返事をする」の並びが出ているか。</summary>
+        internal bool IsAnswerShown => Answer.resolvedStyle.display == DisplayStyle.Flex;
+
+        /// <summary>入力欄の並びが出ているか。</summary>
+        internal bool IsEntryShown => Entry.resolvedStyle.display == DisplayStyle.Flex;
+
+        /// <summary>会話の画面のどこかに、フォーカスがあるか。</summary>
+        internal bool IsAnythingFocused => FocusedInTalk != null;
 
         /// <summary>吹き出しが出ているか。</summary>
         internal bool IsBubbleShown => Bubble.resolvedStyle.display == DisplayStyle.Flex;
@@ -128,7 +154,34 @@ namespace Hmcs.Talk.Tests.Player
         /// <summary>会話の画面を、キャラクターの代わりの形の横に開く。</summary>
         internal void Open()
         {
-            View.Open(new[] { Trunk }, camera, Reply.ReplyAsync);
+            OpenWith(null);
+        }
+
+        /// <summary>返事をしていない話しかけを渡して、会話の画面を開く。</summary>
+        /// <param name="speech">返事をしていない話しかけの文。なければ null。</param>
+        internal void OpenWith(string speech)
+        {
+            View.Open(new[] { Trunk }, camera, Reply.ReplyAsync, speech);
+        }
+
+        /// <summary>キャラクターから話しかけたことにする。</summary>
+        /// <param name="speech">話しかけた文。</param>
+        internal void Speak(string speech)
+        {
+            View.Speak(new[] { Trunk }, camera, speech, Reply.ReplyAsync);
+        }
+
+        /// <summary>1 フレームに 1 分ずつ、時刻を進める。</summary>
+        /// <param name="minutes">進める分の数。</param>
+        internal IEnumerator PassMinutes(int minutes)
+        {
+            for (var i = 0; i < minutes; i++)
+            {
+                Now = Now.AddMinutes(1);
+                yield return null;
+            }
+
+            yield return WaitFrames();
         }
 
         /// <summary>頭と胴が映っている四角を、会話の画面の座標で返す。</summary>

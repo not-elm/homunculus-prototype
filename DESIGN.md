@@ -46,6 +46,17 @@ components:
     width: "320px"
   entry-placeholder:
     textColor: "{colors.text-muted}"
+  answer:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-muted}"
+    typography: "{typography.body}"
+    rounded: "{rounded.pill}"
+    padding: "0 6px 0 16px"
+    height: "40px"
+  answer-hover:
+    textColor: "{colors.text}"
+  answer-active:
+    textColor: "{colors.text-pressed}"
   button-send:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.text-pressed}"
@@ -158,7 +169,7 @@ components:
 
 - 暗い面 1 色、明るい文字 1 色、青 1 色である。
 - 動きも光もない。
-- チャットのアプリに見せない。置くのは、いちばん新しい返事 1 つと入力欄 1 つだけである。
+- チャットのアプリに見せない。置くのは、いちばん新しいキャラクターの文 1 つと、入力欄か「返事をする」の 1 つだけである。
 
 ## Colors
 
@@ -246,6 +257,15 @@ components:
 
 地のない、斜めの十字（12px）である。当たる範囲は 30x40px である。色は `text-muted` で、重ねたときは `text`、押したときは白にする。地は、どの状態でも透明のままである。
 
+### 話しかけの吹き出し（`.talk--speech-only`、`.talk-answer`）
+
+キャラクターから話しかけたときに出る形である。吹き出しは、返事のときと同じものを使い、入力欄の代わりに「返事をする」（`.talk-answer`）を置く。
+
+- **「返事をする」の面**: 入力欄と同じ地、影、高さ 40px、角丸 20px である。幅は中身に合わせ、左にそろえる。高さが同じなので、入力欄に替わっても、吹き出しは動かない。
+- **「返事をする」の文字**（`.talk-answer__button`）: `text-muted` で、重ねたときは `text`、押したときは白にする。地は透明のままで、左の余白 16px も、押せる所に入れる。青は使わない。
+- **閉じるボタン**: 会話の画面と同じものである。
+- 出すときに、動きも音も付けず、フォーカスも取らない。
+
 ### 計画の画面（`.plan`）
 
 「計画」と「ログ」を、上の札で切り替える 1 つの面である。面の形は、吹き出しと同じ（幅 320px、角丸 14px、余白 12px 16px、影は「浮く面」）である。行は、時刻の列（幅 64px、`text-muted`）と文を並べる。
@@ -277,7 +297,7 @@ components:
 
 ### Do:
 
-- **Do** ボタンの `:hover`、`:focus`、`:active` の地を、実行時の既定のテーマに勝つ強さのセレクターで上書きする（例: `.talk-entry > .talk-close:hover:enabled`）。弱いと、既定の灰の地が出る。
+- **Do** ボタンの `:hover`、`:focus`、`:active` の地を、実行時の既定のテーマに勝つ強さのセレクターで上書きする（例: `.talk > * > .talk-close:hover:enabled`）。弱いと、既定の灰の地が出る。
 - **Do** アイコンを SVG のアセットにし、取り込みで表示域を残す（`ViewportOptions = PreserveViewport`。`.meta` では `viewportOptions: 1`）。残さないと、Unity が線の外形で切り取り、アイコンが大きく出る。
 - **Do** 矢印と十字を、絵のアセットで描く。
 - **Do** 明るい背景と暗い背景の両方で、面と文字が読めるかを確かめる。

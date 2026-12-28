@@ -73,6 +73,48 @@
     color: rgb(232, 196, 124);
 }
 
+.talk-answer {
+    display: none;
+    flex-direction: row;
+    align-self: flex-start;
+    align-items: center;
+    height: 40px;
+    padding: 0 6px 0 0;
+    border-radius: 20px;
+    background-color: rgba(28, 30, 34, 0.98);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.talk--speech-only > .talk-answer {
+    display: flex;
+}
+
+.talk--speech-only > .talk-entry {
+    display: none;
+}
+
+.talk-answer__button {
+    height: 40px;
+    margin: 0;
+    padding: 0 0 0 16px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(168, 171, 179);
+    font-size: 14px;
+}
+
+.talk-answer > .talk-answer__button:hover:enabled,
+.talk-answer > .talk-answer__button:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(240, 241, 243);
+}
+
+.talk-answer > .talk-answer__button:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(255, 255, 255);
+}
+
 .talk-entry {
     flex-direction: row;
     align-items: center;
@@ -155,9 +197,9 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.talk-entry > .talk-close:hover:enabled,
-.talk-entry > .talk-close:focus:enabled,
-.talk-entry > .talk-close:active:enabled {
+.talk > * > .talk-close:hover:enabled,
+.talk > * > .talk-close:focus:enabled,
+.talk > * > .talk-close:active:enabled {
     background-color: rgba(0, 0, 0, 0);
 }
 

@@ -55,10 +55,10 @@ namespace Hmcs.Talk
         {
             if (!IsOpen) return;
 
-            if (IsCharacterGone()) Close();
+            if (IsCharacterGone() || IsSpeechOver()) Close();
             else if (Time.frameCount > openedFrame) PlaceBesideTrunk();
 
-            if (IsOpen && isPlaced) TakeBackFocus();
+            if (IsOpen && isPlaced && !IsSpeechOnly) TakeBackFocus();
         }
 
         void OnDisable()
@@ -67,19 +67,22 @@ namespace Hmcs.Talk
             panelRenderer.UnregisterUIReloadCallback(OnUILoaded);
         }
 
-        /// <summary>会話の画面を、キャラクターの横に開く。すでに開いていれば、入力欄にフォーカスを移すだけである。</summary>
+        /// <summary>会話の画面を、キャラクターの横に開く。すでに開いていれば、中身を残して、入力欄にフォーカスを移すだけである。</summary>
+        /// <remarks>話しかけの吹き出しが、入力欄なしで出ていれば、「返事をする」が押されたときと同じく、入力欄に替える。</remarks>
         /// <param name="trunk">キャラクターの頭と胴の当たり判定。この横に出し、動けば付いていく。1 つ以上要る。</param>
         /// <param name="eventCamera">キャラクターを映しているカメラ。</param>
         /// <param name="reply">利用者の発言に、返事を返す処理。</param>
+        /// <param name="speech">返事をしていない、キャラクターからの話しかけの文。閉じていたなら、吹き出しに出して開く。なければ null。</param>
         /// <exception cref="ArgumentException">頭と胴の当たり判定が 1 つもない。</exception>
         /// <exception cref="InvalidOperationException">会話の画面が、まだ読み込まれていない。</exception>
-        public void Open(IReadOnlyList<Collider> trunk, Camera eventCamera, TalkReply reply)
+        public void Open(IReadOnlyList<Collider> trunk, Camera eventCamera, TalkReply reply, string speech = null)
         {
-            if (trunk == null) throw new ArgumentNullException(nameof(trunk));
-            if (eventCamera == null) throw new ArgumentNullException(nameof(eventCamera));
-            if (reply == null) throw new ArgumentNullException(nameof(reply));
-            if (trunk.Count == 0) throw new ArgumentException("頭と胴の当たり判定がありません。", nameof(trunk));
-            if (talk == null) throw new InvalidOperationException("会話の画面が読み込まれていません。PanelRenderer の設定を確かめてください。");
+            RequireReady(trunk, eventCamera, reply);
+            if (IsSpeechOnly)
+            {
+                StartAnswering();
+                return;
+            }
 
             if (IsOpen)
             {
@@ -87,6 +90,26 @@ namespace Hmcs.Talk
                 return;
             }
 
+            Show(trunk, eventCamera, reply);
+            if (speech != null) ShowInBubble(speech, false);
+            StartPlacingIme();
+        }
+
+        void RequireReady(IReadOnlyList<Collider> trunk, Camera eventCamera, TalkReply reply)
+        {
+            if (trunk == null) throw new ArgumentNullException(nameof(trunk));
+            if (eventCamera == null) throw new ArgumentNullException(nameof(eventCamera));
+            if (reply == null) throw new ArgumentNullException(nameof(reply));
+            if (trunk.Count == 0) throw new ArgumentException("頭と胴の当たり判定がありません。", nameof(trunk));
+            if (talk == null) throw new InvalidOperationException("会話の画面が読み込まれていません。PanelRenderer の設定を確かめてください。");
+        }
+
+        /// <summary>閉じている画面を出す。場所が決まるまでは、見えないままにする。</summary>
+        /// <param name="trunk">キャラクターの頭と胴の当たり判定。</param>
+        /// <param name="eventCamera">キャラクターを映しているカメラ。</param>
+        /// <param name="reply">利用者の発言に、返事を返す処理。</param>
+        void Show(IReadOnlyList<Collider> trunk, Camera eventCamera, TalkReply reply)
+        {
             this.trunk = trunk;
             this.eventCamera = eventCamera;
             this.reply = reply;
@@ -94,7 +117,6 @@ namespace Hmcs.Talk
             isPlaced = false;
             talk.style.opacity = 0f;
             talk.AddToClassList(OpenClass);
-            StartPlacingIme();
         }
 
         void OnUILoaded(PanelRenderer source, VisualElement root, int version)
@@ -112,6 +134,7 @@ namespace Hmcs.Talk
             send = Require<Button>(entry, SendName);
             Require<Button>(entry, CloseName).clicked += Close;
             ConnectEntry();
+            ConnectAnswer();
         }
 
         static T Require<T>(VisualElement parent, string name) where T : VisualElement
@@ -129,7 +152,7 @@ namespace Hmcs.Talk
             var place = TalkPlacement.Place(
                 TrunkProjection.ToPanelRect(trunk, talk.panel, eventCamera),
                 talk.layout.size,
-                entry.layout.height,
+                (IsSpeechOnly ? answer : entry).layout.height,
                 root.layout.size);
             talk.style.left = place.x;
             talk.style.bottom = place.y;
@@ -137,7 +160,7 @@ namespace Hmcs.Talk
 
             isPlaced = true;
             talk.style.opacity = 1f;
-            input.Focus();
+            if (!IsSpeechOnly) input.Focus();
         }
 
         /// <summary>どの UI にもフォーカスがなければ、フォーカスを入力欄に戻す。</summary>
@@ -170,6 +193,7 @@ namespace Hmcs.Talk
             eventCamera = null;
             reply = null;
             StopPlacingIme();
+            EndSpeechOnly();
             DiscardContents();
             input.Blur();
             talk.RemoveFromClassList(OpenClass);

@@ -4,6 +4,12 @@
         <ui:ScrollView name="talk-bubble" mode="Vertical" class="talk-bubble">
             <ui:Label name="talk-text" enable-rich-text="false" parse-escape-sequences="false" class="talk-text"/>
         </ui:ScrollView>
+        <ui:VisualElement name="talk-answer" class="talk-answer">
+            <ui:Button name="talk-answer-button" text="返事をする" class="talk-answer__button"/>
+            <ui:Button name="talk-answer-close" tooltip="閉じる" class="talk-close">
+                <ui:VisualElement picking-mode="Ignore" class="talk-close__icon"/>
+            </ui:Button>
+        </ui:VisualElement>
         <ui:VisualElement name="talk-entry" class="talk-entry">
             <ui:TextField name="talk-input" placeholder-text="話しかける…" select-all-on-focus="false" select-all-on-mouse-up="false" class="talk-input"/>
             <ui:Button name="talk-send" tooltip="送る" class="talk-send">

@@ -57,7 +57,7 @@ namespace Hmcs.Talk
 
         void FocusInputWhileOpen()
         {
-            if (IsOpen) input.Focus();
+            if (IsOpen && !IsSpeechOnly) input.Focus();
         }
 
         void ShowEndWhileReplying()
