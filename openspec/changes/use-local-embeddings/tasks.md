@@ -44,32 +44,37 @@ C# は `.claude/rules/csharp.md` に従って書く。
 
 ## 4. 今ある記憶の付け直し（`Hmcs.Remembering`、`Hmcs.Memory.Sqlite`）
 
-- [ ] 4.1 `IMemoryStore.ReadEmbeddedByOtherModelsAsync` を足す（design.md の 6）。
+- [x] 4.1 `IMemoryStore.ReadEmbeddedByOtherModelsAsync` を足す（design.md の 6）。
   - テストで確かめること: 違うモデルの埋め込みの付いた記憶だけを、作った時刻の古い順に返す。埋め込みのない記憶、同じモデルの記憶、ほかのキャラクターの記憶は返さない。メインスレッドの外から呼ぶと断る。
-- [ ] 4.2 `EmbeddingRefresher` を作る（design.md の 6）。
+- [x] 4.2 `EmbeddingRefresher` を作る（design.md の 6）。
   - テストで確かめること: 仕様の「違うモデルの埋め込みを、付け直す」と「付け直しただけでは、内省と関係のまとめを始めない」のすべてのシナリオ。取り消すと、取り消しとして終わること。ログに、件数と失敗の種類だけが出ること。
   - `Hmcs.Memory` と `Hmcs.Remembering` のテストがすべて通ることを確かめる。
 
 ## 5. つなぎ替えと、OpenAI の部品の片付け（`Hmcs.App`、`Hmcs.Llm.OpenAI`）
 
-- [ ] 5.1 `EntryPoint` で `RuriEmbeddings` を作り、付け直しを待ってから、`Documents` を `MemoryKeeper` に、`Queries` をほかの 4 つに渡す（design.md の 2、6）。1 日が終わるときに閉じる。
+- [x] 5.1 `EntryPoint` で `RuriEmbeddings` を作り、付け直しを待ってから、`Documents` を `MemoryKeeper` に、`Queries` をほかの 4 つに渡す（design.md の 2、6）。1 日が終わるときに閉じる。
   - 確かめること: コンパイルが通り、`Documents` を受け取るのが `MemoryKeeper` と `EmbeddingRefresher` だけである。動きは 6 で確かめる。
-- [ ] 5.2 `OpenAIEmbeddingModel`、`CreateEmbeddingModel` と、そのテストを消す。長い文章の途中でほかの頼みが返ることのテストを、JSON の頼みに替えて残す（design.md の 9）。
+- [x] 5.2 `OpenAIEmbeddingModel`、`CreateEmbeddingModel` と、そのテストを消す。長い文章の途中でほかの頼みが返ることのテストを、JSON の頼みに替えて残す（design.md の 9）。
   - 確かめること: 仕様の `language-model` の差分の、すべてのシナリオに対応するテストがある。`Hmcs.Llm` のテストがすべて通る。`CreateEmbeddingModel` と `OpenAIEmbeddingModel` が、コードのどこにも残っていない。
-- [ ] 5.3 文書を直す。`PRODUCT.md` の記憶の流れの説明（モデルの名前、PC の中で変えること、用意のメニュー）と、`openspec/specs/language-model/spec.md` の Purpose（埋め込みを外す）を直す。
+- [x] 5.3 文書を直す。`PRODUCT.md` の記憶の流れの説明（モデルの名前、PC の中で変えること、用意のメニュー）と、`openspec/specs/language-model/spec.md` の Purpose（埋め込みを外す）を直す。
   - 確かめること: `PRODUCT.md` と `openspec/specs/` に、`text-embedding-3-small` が残っていない。
 
 ## 6. ビルドしたアプリでの確かめ（Windows）
 
-- [ ] 6.1 開発版を、リポジトリの外に、製品名を変えてビルドする（design.md の 11）。
+- [x] 6.1 開発版を、リポジトリの外に、製品名を変えてビルドする（design.md の 11）。
   - 確かめること: 仕様の「ビルドする」。できたアプリの中に 3 つのファイルがある。書き換わった設定を元に戻し、`git status` がビルドの前と同じである。
-- [ ] 6.2 分けた保存先に `memory.db` の写しを置き、違う値の API キーで起動する。
+  - 結果: 写しのプロジェクトで、本物の `TryBuild` と開発版の両方をビルドした。初めはファイルのない状態から、用意も含めて通った。`ProjectSettings` と `Assets/Settings` は、ビルドで変わらなかった。
+- [x] 6.2 分けた保存先に `memory.db` の写しを置き、違う値の API キーで起動する。
   - 確かめること: ログに、付け直した件数が出る。写しと元を比べ、違うのが `embedding` と `embedding_model` の列だけで、すべての記憶が `ruri-v3-30m` になっている。もう 1 度起動しても、付け直しは行われない。
-- [ ] 6.3 同じアプリで、画面のコードを呼んで 1 文を送る。
+  - 結果: 18 件のうち 18 件を付け直した。`last_used` も 15 件変わったが、付け直しではなく、そのあとの目標の書き換えが記憶を選んだためである（design.md の 11）。2 回目の起動では、付け直しは行われなかった。
+- [x] 6.3 同じアプリで、画面のコードを呼んで 1 文を送る。
   - 確かめること: 「返事のために記憶を選んだ」のログの候補が、記憶の件数と同じで、そのあとに、AI に接続できない知らせが出る。ログに、送った文とキーが出ていない。
-- [ ] 6.4 モデルのファイルを外して起動し、1 文を送る。
+  - 結果: 候補 18 件（記憶の件数と同じ）から 15 件を選び、AI に接続できない知らせが出た。ログに、送った文とキーは出ていない。
+- [x] 6.4 モデルのファイルを外して起動し、1 文を送る。
   - 確かめること: アプリが起動し、読めなかったことのログが 1 回だけ出て、記憶を選べなかったあとも、返事の頼みまで進む。
-- [ ] 6.5 起動から付け直しの終わりまでの、いちばん長いフレームと、使うメモリを、この変更の前のビルドと比べて測り、`design.md` に書く。100 ms を超えるフレームが増えていたら、design.md の Risks のとおりに起動の順を見直す。
+  - 結果: 読めなかったことの `[Embedding]` のログは 1 回だけで、返事の頼みまで進んだ。
+- [x] 6.5 起動から付け直しの終わりまでの、いちばん長いフレームと、使うメモリを、この変更の前のビルドと比べて測り、`design.md` に書く。100 ms を超えるフレームが増えていたら、design.md の Risks のとおりに起動の順を見直す。
+  - 結果: 付け直しのある初めの 1 回だけ、2 つほど増えた。起動の順を見直し、変えないと決めた。理由は design.md の 11 に書いた。
 - [ ] 6.6 起動したアプリを終わらせ、確かめ用の保存先と写しを消す。利用者の `memory.db` が、始める前とバイト単位で同じことを確かめる。
 
 ## 7. 仕上げ

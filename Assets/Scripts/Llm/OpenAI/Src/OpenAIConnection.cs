@@ -56,17 +56,6 @@ namespace Hmcs.Llm.OpenAI
             return new OpenAILanguageModel(this, RequireFilled(modelName, nameof(modelName)));
         }
 
-        /// <summary>文章を埋め込みに変えるモデルを作る。</summary>
-        /// <param name="modelName">OpenAI のモデルの名前。正しいかどうかは、頼むまで分からない。</param>
-        /// <param name="dimensions">埋め込みの長さ。使える長さは、モデルごとに違う。</param>
-        /// <exception cref="ArgumentException">名前が空であるか、長さが 1 より小さい。</exception>
-        public IEmbeddingModel CreateEmbeddingModel(string modelName, int dimensions)
-        {
-            if (dimensions < 1) throw new ArgumentOutOfRangeException(nameof(dimensions), dimensions, "1 以上にします。");
-
-            return new OpenAIEmbeddingModel(this, RequireFilled(modelName, nameof(modelName)), dimensions);
-        }
-
         /// <summary>途中の頼みを取り消して、接続を閉じる。何度呼んでもよい。</summary>
         public void Dispose()
         {

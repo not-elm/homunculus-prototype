@@ -13,6 +13,7 @@
         "Hmcs.Living",
         "Hmcs.Llm",
         "Hmcs.Llm.OpenAI",
+        "Hmcs.Llm.Ruri",
         "Hmcs.Memory",
         "Hmcs.Memory.Sqlite",
         "Hmcs.Menu",

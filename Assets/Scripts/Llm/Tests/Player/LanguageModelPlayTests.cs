@@ -85,5 +85,30 @@ namespace Hmcs.Llm.Tests.Player
             Assert.That(frames, Is.GreaterThan(10));
             Assert.That(longestFrame, Is.LessThan(0.5f));
         }
+
+        /// <summary>少しずつ届く文章の途中で JSON の答えを頼んでも、文章が終わる前に返る。</summary>
+        [Test]
+        public async Task GenerateJsonAsync_WhileStreaming_ReturnsBeforeAnswerEnds()
+        {
+            var answered = new TaskCompletionSource<bool>();
+            using var server = new FakeServer(call => call.Json["text"] != null
+                ? call.SendEventsAsync(FakeEvents.Text("{}"), FakeEvents.Completed())
+                : call.SendTextsAsync(new[] { "星の", "話" }, () => answered.Task));
+            using var connection = LlmSamples.Connect(server);
+            var model = connection.CreateLanguageModel("test-model");
+            var started = new TaskCompletionSource<bool>();
+
+            var streaming = model
+                .StreamTextAsync(LlmSamples.Request(), _ => started.TrySetResult(true), CancellationToken.None).AsTask();
+            await started.Task;
+            var json = await model.GenerateJsonAsync(LlmSamples.Request(), LlmSamples.ScoresFormat, CancellationToken.None);
+            var wasStreaming = !streaming.IsCompleted;
+            answered.SetResult(true);
+            var text = await streaming;
+
+            Assert.That(wasStreaming, Is.True);
+            Assert.That(json.Text, Is.EqualTo("{}"));
+            Assert.That(text.Text, Is.EqualTo("星の話"));
+        }
     }
 }

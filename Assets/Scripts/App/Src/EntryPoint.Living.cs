@@ -8,6 +8,7 @@ using Hmcs.Conversation;
 using Hmcs.Living;
 using Hmcs.Llm;
 using Hmcs.Llm.OpenAI;
+using Hmcs.Llm.Ruri;
 using Hmcs.Memory;
 using Hmcs.Memory.Sqlite;
 using Hmcs.Planning;
@@ -72,9 +73,12 @@ namespace Hmcs.App
             try
             {
                 using var connection = new OpenAIConnection(apiKey);
+                using var embeddings = new RuriEmbeddings();
+                // NOTE: アプリを終えるときは、次のフレームが来ないので、using まで進まない。取り消されたら、その場で閉じる。
+                using var closing = cancellationToken.Register(embeddings.Dispose);
                 var model = connection.CreateLanguageModel(ModelName);
                 var persona = await ProvisionalPersona.FindOrSaveAsync(database.Personas, cancellationToken);
-                var (keeper, recall, reviser) = StartRemembering(database, connection, model, persona, cancellationToken);
+                var (keeper, recall, reviser) = await StartRememberingAsync(database, embeddings, model, persona, cancellationToken);
                 // NOTE: 起動の前の会話を閉じる区切りを、起動のあとの発言より先に保存先へ頼むため、会話の相手を用意する前に始める。
                 var memorizer = StartMemorizingConversations(keeper, database, model, cancellationToken);
                 talkPartner.Use(new Conversationalist(model, database.ChatHistory, () => DateTime.Now, recall), persona);
