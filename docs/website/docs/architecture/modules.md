@@ -95,10 +95,10 @@ The diagram leaves out some lines. The tables below list the dependencies in ful
 | Assembly | What it does | Depends on |
 | --- | --- | --- |
 | `Actions.Host` | The registry of actions, and the runner that runs them one at a time | Actions |
-| `Actions.BuiltIn` | The action behind `idle` and `sleep` | Actions |
+| `Actions.BuiltIn` | What is behind the app's own actions, such as `sleep` | Actions |
 | `Characters` | Moves the loaded VRM, and gives it colliders for clicks | Actions |
 | `Mods.Host` | Loads extensions: the DLLs first, then the assets | Actions, Mods |
-| `Mods.BuiltIn` | The built-in extension with `eat` and `think`, in `Assets/Mods` | Actions |
+| `Mods.BuiltIn` | The built-in extension with `eat` and others, in `Assets/Mods` | Actions |
 
 ## On screen
 

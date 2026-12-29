@@ -95,10 +95,10 @@ flowchart TB
 | アセンブリ | 役割 | 依存先 |
 | --- | --- | --- |
 | `Actions.Host` | 行動の登録簿と、1 つずつ実行する部品 | Actions |
-| `Actions.BuiltIn` | `idle` と `sleep` の中身 | Actions |
+| `Actions.BuiltIn` | アプリの中にある行動（`sleep` など）の中身 | Actions |
 | `Characters` | 読み込んだ VRM を動かし、クリックのための当たり判定を付ける | Actions |
 | `Mods.Host` | 拡張を読み込む。先に DLL、次にアセット | Actions、Mods |
-| `Mods.BuiltIn` | `eat` と `think` が入った組み込みの拡張。場所は `Assets/Mods` | Actions |
+| `Mods.BuiltIn` | `eat` などが入った組み込みの拡張。場所は `Assets/Mods` | Actions |
 
 ## 画面 {#on-screen}
 

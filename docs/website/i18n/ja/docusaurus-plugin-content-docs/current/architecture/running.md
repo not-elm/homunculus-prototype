@@ -14,7 +14,7 @@ flowchart TD
     launch(["起動"])
     vrm["VRM を読み込む"]
     body["キャラクターが現れ、<br/>右クリックのメニューが使える"]
-    register["idle と sleep を登録する"]
+    register["アプリの中の行動を登録する"]
     restore["保存したサインインを読む"]
     mods["同梱の拡張、次に<br/>利用者の拡張を読み込む"]
     signed{"サインイン<br/>している？"}

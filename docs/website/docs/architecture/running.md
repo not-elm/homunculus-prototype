@@ -14,7 +14,7 @@ flowchart TD
     launch(["Launch"])
     vrm["Load the VRM"]
     body["The character appears,<br/>with its right-click menu"]
-    register["Register idle and sleep"]
+    register["Register the app's own actions"]
     restore["Read the saved sign-in"]
     mods["Load the bundled extensions,<br/>then the user's"]
     signed{"Signed in?"}

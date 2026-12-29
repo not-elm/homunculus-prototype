@@ -5,6 +5,10 @@ description: 出来事をどう気づきに変え、気づきをどう新しい�
 
 # 内省と目標
 
+:::note このページは、目指す形を書いたものです
+今のコードは、まだすべてがこうなってはいません。違いは[資料とコードの違い](../status.md#docs-and-code)にまとめています。
+:::
+
 観察は、起きたことしか伝えません。内省は、それをもっと広いことに変えます。利用者が何を好きか、自分が何を大事にしているか、といったことです。目標の書き換えは、それを次の日につなげます。
 
 ## 内省 {#reflection}
@@ -15,10 +19,11 @@ sequenceDiagram
     participant R as Reflector
     participant AI
     M->>R: 新しい観察の重要度の合計が 40 になる
-    R->>AI: 最新の 100 件の記憶
+    R->>M: すべての記憶から 100 件を選び出す
+    R->>AI: 選び出した記憶
     AI-->>R: 3 つの問い
     loop 問いごとに
-        R->>M: 記憶を 15 件選び出す
+        R->>M: すべての記憶から 15 件を選び出す
         R->>AI: 問いと、番号を付けた記憶
         AI-->>R: 気づき 1 つと、もとにした記憶の番号
         R->>M: 根拠とつないで、内省として残す
@@ -26,8 +31,9 @@ sequenceDiagram
 ```
 
 - **いつ:** まだ内省していない観察の重要度の合計が 40 になったとき。考えと内省は数えません。内省が次の内省を呼び続けることはありません。
+- **材料:** 前の内省からあとに観察したことに関わる 100 件を、[すべての記憶から選び出します](./memory.md#who-asks-what)。最近の記憶だけに絞らないので、今の出来事を、何か月も前のこととつなげて考えられます。
 - **問い:** 利用者か自分についての問いを 3 つ。いくつかの記憶を合わせないと答えられない問いにさせます。
-- **気づき:** 問いごとに 1 つ、1〜2 文。もとにした記憶の番号も答えさせます。正しい根拠のない気づきは捨てます。
+- **気づき:** 問いごとに 1 つ、1〜2 文。その問いに関わる 15 件を、ここでもすべての記憶から選び出して渡します。もとにした記憶の番号も答えさせ、正しい根拠のない気づきは捨てます。
 - **裏で進む:** 会話も 1 日の進行も、内省を待ちません。気づきは書けるたびに保存し、1 つの問いで失敗しても、残りの問いは続けます。1 つも残せなかったときだけ、次の観察に点が付いたときか、次の起動のときに、また試します。
 
 気づきは、ほかの記憶と同じように扱います。会話で思い出され、次の内省の根拠になり、[反応](./reaction.md)のきっかけにもなります。
@@ -40,10 +46,10 @@ sequenceDiagram
 
 ## 目標の書き換え {#goal-revision}
 
-ペルソナは、**今の目標**を 1 文で持っています。「冬の星座を 10 個覚える」のようなものです。計画を立てるときに見るのはペルソナで、記憶は見ません。そのため、記憶が 1 日の過ごし方を変える道は、この目標です。
+ペルソナは、**今の目標**を 1 文で持っています。「冬の星座を 10 個覚える」のようなものです。[計画](./planning.md#the-plan-of-a-day)は、この目標と、それに関わる記憶をもとに立てます。目標が変わると、計画に渡す記憶も変わり、1 日の過ごし方が変わります。
 
 - **いつ:** 新しい日の計画を立てる直前。多くても 1 日に 1 回です。前回から記憶が増えていなければ、しません。
-- **材料:** 前回からあとの内省（30 件まで）と、今の目標を問いにして選び出した 15 件の記憶。
+- **材料:** [すべての記憶から選び出した](./memory.md#who-asks-what)、今の目標に関わる 15 件と、前回からあとの新しい内省（30 件まで）。
 - **答え:** 目標を変えないか、新しい目標とその根拠。記憶に理由があるときだけ変えるように伝えています。目標を果たした、興味が移った、続けたいことが見つかった、といった理由です。
 - **検査:** 1 行で 60 文字まで。正しい根拠が 1 つ以上。満たさなければ、前の目標のままです。
 
@@ -57,4 +63,4 @@ sequenceDiagram
 | --- | --- |
 | 内省 | [`Reflector.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Remembering/Src/Reflector.cs)、`ReflectionQuestionPrompt.cs`、`ReflectionInsightPrompt.cs` |
 | 目標の書き換え | [`GoalReviser.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Remembering/Src/GoalReviser.cs)、`GoalRevisionPrompt.cs` |
-| 仕様 | [reflection](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/reflection/spec.md)、[goal-revision](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/goal-revision/spec.md) |
+| 仕様（今のコードのもの） | [reflection](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/reflection/spec.md)、[goal-revision](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/goal-revision/spec.md) |

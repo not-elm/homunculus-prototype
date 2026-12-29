@@ -82,11 +82,13 @@ namespace MyMod
 [App] 登録した行動: idle, sleep, eat, think, stretch
 ```
 
+`idle` と `think` が出るのは、[今のコードに残っている](../status.md#docs-and-code)からです。
+
 この行動をいつ使うかは、AI が決めます。早く試したいときは、計画のパネルで **作り直す** を押してください。
 
 ## 考えさせる {#letting-it-think}
 
-行動の間に、キャラクターに[考えさせる](../autonomy/action.md#thinking)こともできます。次は、組み込みの `think` からコメントを除いたものです。しぐさを続けながら考えます。
+行動の間に、キャラクターに[考えさせる](../autonomy/action.md#thinking)こともできます。次は、今のコードにある `think`（考えごとをする）から、コメントを除いたものです。しぐさを続けながら考えます。勉強のように、考えることを含む行動の見本になります。
 
 ```csharp title="Assets/Mods/BuiltIn/ThinkAction.cs"
 public override async UniTask RunAsync(IActionContext context, CancellationToken cancellationToken)

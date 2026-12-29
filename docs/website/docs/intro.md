@@ -11,22 +11,22 @@ homunculus-prototype is a Unity app where a 3D character (a [VRM](https://vrm.de
 The design follows the paper [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442). In the paper, 25 agents live together in a sandbox town. This prototype tries the same idea with a single character that lives on one person's PC, in real time.
 
 :::note Development has stopped
-The author has stopped working on this project and published it so that anyone who likes the idea can carry it on. Almost all of the code was written by Claude Code, so the code itself may not be much of a reference. The architecture may be, and that is what these docs describe.
+The author has stopped working on this project and published it so that anyone who likes the idea can carry it on. Almost all of the code was written by Claude Code, so the code itself may not be much of a reference. The architecture may be, and that is what these docs describe. Some pages describe the intended design, which [differs from the code](./status.md#docs-and-code) in places.
 :::
 
 ## What it can do now
 
 | | |
 | --- | --- |
-| **Plan** | Makes a plan of about 5 to 8 entries for the day, splits the current entry into actions, and follows the clock |
-| **Act** | Does nothing, sleeps, eats, or thinks. Extensions (MODs) can add more actions |
-| **Remember** | Keeps its actions, conversations and thoughts, and picks out the ones that matter when it needs them |
+| **Plan** | Makes a plan of about 5 to 8 entries for the day, breaks the current one down into actions, and follows the clock |
+| **Act** | Does the actions that are registered, such as sleeping and eating. Extensions (MODs) can add more |
+| **Remember** | Keeps its actions, conversations and thoughts, and searches all of them for the ones that matter when it needs them |
 | **Reflect** | Once enough has happened, asks itself questions about its memories and writes down what it realized |
 | **Change its goal** | Before it makes the next day's plan, gives itself a new goal if its memories give it a reason |
 | **React** | Speaks to you first, or remakes the rest of the day's plan |
 | **Talk** | Answers in character, with its plan and memories at hand |
 
-It does not see your screen or what you do on your PC. The author considers that essential, but it could not be built for security reasons. See [Open problems](./open-problems.md).
+It does not see your screen or what you do on your PC yet. The author considers [observing the user](./autonomy/observation.md#observing-the-user) essential, but it could not be built for [security reasons](./open-problems.md#security).
 
 ## Where to go next
 

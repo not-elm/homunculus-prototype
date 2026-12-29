@@ -6,6 +6,8 @@
 
 なお、このリポジトリはプロトタイプ段階であり、ほとんどのコードをClaude Codeに書かせています。そのためコードそのものは参考にならないと思いますが、アーキテクチャなどを[ドキュメント](https://not-elm.github.io/homunculus-prototype/ja/)にまとめたので、そちらを参考にしてください。
 
+また、ドキュメントとコードは乖離している箇所があります。ドキュメントには目指していた形を書いていて、コードがそこに追いついていないためです。どこが違うかは[こちら](https://not-elm.github.io/homunculus-prototype/ja/status#docs-and-code)にまとめています。
+
 ## 参考元
 
 生成AIの自律性の実装には[Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442)という論文を参考にしています。この論文内に出てくる、計画、行動、反応、内省、観察の要素が自律性の核となっています。特に私は観察がかなり重要な要素だと考えていますが、セキュリティ上の問題からこれを実現するのが難しそうです。これについての詳細は下記の[課題](#課題)のセクションに記載します。また、それぞれの要素の詳細については[ドキュメント](https://not-elm.github.io/homunculus-prototype/ja/autonomy/overview)を参考にしてください。

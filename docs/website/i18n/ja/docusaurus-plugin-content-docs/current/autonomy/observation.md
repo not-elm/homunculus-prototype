@@ -1,47 +1,69 @@
 ---
 title: 観察
-description: キャラクターが何に気づき、何に気づかないか。新しい観察の足し方。
+description: キャラクターが何を観察し、利用者のしていることをどう知り、どう記憶にするか。
 ---
 
 # 観察
 
-観察は、起きたことの記憶です。ほかのものは、すべて観察から始まります。観察がなければ、内省も反応もなく、成長もありません。作者は特に重要な要素だと考えていますが、このプロトタイプが観察できることは、わずかです。
+:::note このページは、目指す形を書いたものです
+今のコードは、利用者の画面も、PC での操作も、まだ見ていません。違いは[資料とコードの違い](../status.md#docs-and-code)にまとめています。
+:::
+
+観察は、起きたことの記憶です。ほかのものは、すべて観察から始まります。観察がなければ、内省も反応もなく、成長もありません。作者は、特に重要な要素だと考えています。
 
 ## 観察すること {#what-it-observes}
 
 | もと | いつ | 書くこと |
 | --- | --- | --- |
-| 自分の行動 | 行動を始めたとき | [すること](./planning.md#splitting-an-entry-into-actions)の文をそのまま。例:「オリオン座の形を思い出す」 |
+| [利用者の様子](#observing-the-user) | 利用者が PC でしていることが変わったとき | 何をしているかを、1〜2 文で。例:「利用者が、星空の写真を編集している」 |
+| 自分の行動 | 行動を始めたとき | [すること](./planning.md#splitting-into-actions)の文をそのまま。例:「おおいぬ座の形と、見つけ方を調べる」 |
 | 利用者との会話 | 会話が終わったとき | キャラクターの側から見た 2〜3 文のまとめ。利用者について覚えておくとよいことも書く |
 | 返事がなかったこと | 自分から話しかけて、返事がなかったとき | 話しかけた文と、返事がなかったこと |
 
 - 行動は、始めたことだけを記録します。プロンプトでは、始めたことは、終えたこととは限らない、と AI に伝えています。
 - 行動がログに書いた行は、記憶になりません。ログは利用者のため、記憶の流れはキャラクターのためのものです。
 
-### 会話の区切り {#where-a-conversation-ends}
+## 利用者を観察する {#observing-the-user}
+
+論文のエージェントは、町にいるほかのエージェントや物の様子に気づき、それに反応します。このキャラクターのそばにいるのは利用者なので、利用者が PC で何をしているかを観察します。やり方は 2 段です。
+
+| 段 | 方法 | 分かること |
+| --- | --- | --- |
+| **1. 大まかにつかむ** | Windows API のイベントフック（`SetWinEventHook` など） | PC の前にいるか。どのアプリのウィンドウを使っているか。キーボードやマウスを動かしているか |
+| **2. 詳しく知る** | デスクトップのスクリーンショットを AI に見せる | 画面に何が映っていて、利用者が何をしているか |
+
+```mermaid
+flowchart TD
+    hook["<b>イベントフック</b>で<br/>利用者の操作を見ている"]
+    changed{"していることが<br/>変わった？"}
+    shot["<b>スクリーンショット</b>を撮り<br/>AI に見せる"]
+    memory["1〜2 文の観察を<br/><b>記憶の流れ</b>に足す"]
+
+    hook --> changed
+    changed -- "いいえ" --> hook
+    changed -- "はい" --> shot --> memory
+```
+
+- イベントフックは PC の中だけで動き、AI に頼まないので、いつも動かしておけます。キーボードは、使っているかどうかだけを見ます。何を打ったかは取りません。
+- スクリーンショットは、1 枚ごとに AI に頼むことになります。そのため、フックが変化をつかんだときだけ撮ります。
+- 画像は残しません。残すのは、AI が書いた文だけです。
+
+できた観察は、ほかの観察と同じように扱います。[重要度](./memory.md#importance)が付き、思い出され、内省され、[反応](./reaction.md)のきっかけになります。キャラクターが利用者のしていることを話題にできるのは、この観察があるからです。
+
+:::caution スクリーンショットには、見せたくないものも映ります
+クラウドの AI に見せると、画面に映っているものが PC の外に出ます。ローカルの AI なら外には出ませんが、画面を読めるモデルを、作業の間ずっとメモリに置くことになります。この問題は、まだ解決していません。[課題](../open-problems.md#security)に詳しく書いています。
+:::
+
+## 会話の区切り {#where-a-conversation-ends}
 
 チャットには、はっきりした終わりがありません。そこで AI に決めさせます。返事をするたびに、最後の 10 個の発言を見て、2 つのことに答えます。利用者の今の発言で、新しい会話が始まったか。この返事で、会話が終わったか。区切りから区切りまでが、1 つの観察になります。
 
 アプリが会話を区切ることも、2 つあります。キャラクターが自分から話しかける直前と、会話の途中でアプリを閉じて、次に起動したときです。
 
-## 観察しないこと {#what-it-does-not-observe}
-
-- 利用者が PC の前にいるか
-- PC で何をしているか（ウィンドウ、キーボード、マウス）
-- 画面に何が映っているか
-
-もともとは、利用者が何をしているかを Windows API のイベントフックで大まかにつかみ、詳しいことはスクリーンショットを AI に見せて知る、という考えでした。これは作っていません。クラウドの AI では、デスクトップのスクリーンショットが PC の外に出ます。ローカルの AI では、画面を読めるモデルを、作業の間ずっとメモリに置くことになります。詳しくは[課題](../open-problems.md#security)に書いています。
-
-## 新しい観察を足す {#adding-a-new-source}
-
-技術的な手間は、それほど多くありません。
-
-1. 出来事に気づき、`MemoryKeeper.AddObservation(source, text, created)` を呼ぶ部品を書く。[`ActionObserver.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Living/Src/ActionObserver.cs) がいちばん短い例です。
-2. [`MemorySource`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Remembering/Src/MemorySource.cs) に値を足す。この値で分けている所にも、それぞれ書き足します。保存の形を決める `MemoryRow.cs`、[重要度](./memory.md#importance)を付けるときの例を選ぶ `ImportancePrompt.cs`、AI に何の記憶だと伝えるかを決める `MemoryLines.cs` です。`memories` の表もこの値を検査しているので、データベースの版を 1 つ上げて、表を作り直します。内省を足した版 7 が、[`MemoryDatabaseSchema.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Memory/Sqlite/Src/MemoryDatabaseSchema.cs) に、同じことをした例として残っています。どれかが抜けても、コンソールに警告が出るだけです。
-3. [`EntryPoint.Living.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/App/Src/EntryPoint.Living.cs) でつなぐ。
-
-ここから先は、ほかの観察と同じように、点が付き、思い出され、内省され、反応のきっかけになります。1 件ごとに、重要度のために少なくとも 1 回 AI に頼むので、1 日に何件になるかを考えておいてください。
-
 ## コードの場所 {#where-to-look}
 
-仕様: [memory-stream](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/memory-stream/spec.md)
+| | |
+| --- | --- |
+| 自分の行動を観察にする | [`ActionObserver.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Living/Src/ActionObserver.cs) |
+| 会話を観察にする | [`ConversationMemorizer.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Remembering/Src/ConversationMemorizer.cs) |
+| 仕様（今のコードのもの） | [memory-stream](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/memory-stream/spec.md) |

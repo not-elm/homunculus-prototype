@@ -82,11 +82,13 @@ Restart the app. Its log, `Player.log` in the [data folder](../getting-started.m
 [App] 登録した行動: idle, sleep, eat, think, stretch
 ```
 
+`idle` and `think` show up because they are [still in the code](../status.md#docs-and-code).
+
 When the character uses the action is up to the AI. To give it a chance soon, open the plan panel and press **作り直す** ("Remake").
 
 ## Letting it think
 
-An action can also let the character [think](../autonomy/action.md#thinking). This is the built-in `think` action, without its comments. It plays the gesture and thinks at the same time.
+An action can also let the character [think](../autonomy/action.md#thinking). This is the `think` action of the current code, without its comments. It plays the gesture and thinks at the same time, so it can serve as an example for actions that involve thinking, such as studying.
 
 ```csharp title="Assets/Mods/BuiltIn/ThinkAction.cs"
 public override async UniTask RunAsync(IActionContext context, CancellationToken cancellationToken)

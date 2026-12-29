@@ -1,6 +1,6 @@
 ---
 title: What is done and what is not
-description: The parts that work, the parts that were planned but not built, and what was never decided or checked.
+description: The parts that work, where the docs and the code differ, the parts that were planned but not built, and what was never decided or checked.
 ---
 
 # What is done and what is not
@@ -9,23 +9,36 @@ As of December 2026, when development stopped.
 
 ## Done
 
-The whole loop described in [How the character lives](./autonomy/overview.md) runs: goal, plan, actions, memories, reflection, reaction, conversation. So do signing in with ChatGPT, embeddings on the PC, extensions with their build tools, the talk panel, and the plan panel.
+The loop described in [How the character lives](./autonomy/overview.md) runs, apart from [the differences below](#docs-and-code): goal, plan, actions, memories, reflection, reaction, conversation. So do signing in with ChatGPT, embeddings on the PC, extensions with their build tools, the talk panel, and the plan panel.
 
 "Done" means that it was built, has tests, and was tried with the real AI in short runs, the longest of them under an hour. **The character has not lived through a whole day yet, let alone several.** Whether it stays interesting, and whether its goals and reflections really grow, is an open question.
 
+## Where the docs and the code differ {#docs-and-code}
+
+[How the character lives](./autonomy/overview.md) and the pages below it describe the intended design. The code is not there yet in these places:
+
+| | In the docs | In the code now |
+| --- | --- | --- |
+| [What a plan is based on](./autonomy/planning.md#the-plan-of-a-day) | The goal, and a list of memories related to it | No memories. They reach the plan only through the goal |
+| [How a plan is broken down](./autonomy/planning.md#breaking-it-down) | The day, then hours, then actions | The day, then actions. There is no hourly level |
+| [What a reflection is based on](./autonomy/reflection.md#reflection) | 100 memories picked out of all of them | Only the latest 100. Everywhere else it uses memories, the code searches all of them too |
+| [When an action ends early](./autonomy/planning.md#following-the-clock) | The plan is updated, and the next action starts | The character waits until the end time |
+| [Built-in actions](./autonomy/action.md#built-in-actions) | Sleep, eat, study | There is no studying. Doing nothing (`idle`) and thinking (`think`) are still there |
+| [Observing the user](./autonomy/observation.md#observing-the-user) | Event hooks and screenshots tell the character what you are doing, and that can trigger a reaction | It sees nothing of this. It does not even know whether you are at the PC, so it may speak to an empty room |
+
+The pages on getting started, the architecture and extensions describe the code as it is, and so do the [specs](https://github.com/not-elm/homunculus-prototype/tree/main/openspec/specs) (Japanese).
+
 ## Planned, but not built
+
+Besides those differences, these were planned:
 
 | | Note |
 | --- | --- |
-| **Observing the user** | Essential in the author's view. See [Open problems](./open-problems.md#security) |
-| A resting action | One of the four actions the app was meant to ship with: rest, eat, think, study |
-| A studying action | Needs a web search the AI can use, and a lot of quota. See [Open problems](./open-problems.md#cost) |
 | A better eating action | The gesture is provisional, and there is no food |
 | Extensions that add UI and menu items | |
-| Extensions that add tools for the AI | Such as searching the web or working with files |
+| Extensions that add tools for the AI | Such as searching the web or working with files. Studying needs a web search |
 | A screen for choosing the VRM | For now, [the path is set in the scene](./getting-started.md#using-your-own-character) |
 | A screen for editing the persona | It is fixed in the code |
-| Memories in the material for the plan | Only the goal carries them over for now |
 
 ## Never decided
 

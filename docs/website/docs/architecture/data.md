@@ -11,9 +11,13 @@ Everything is stored on the PC, in the folder described in [Getting started](../
 
 | Sent to OpenAI | Not sent |
 | --- | --- |
-| The persona, plans, and descriptions of the actions | Anything about your screen, files or other apps. The app does not look at them |
+| The persona, plans, and descriptions of the actions | Anything about your screen, files or other apps. The current code does not look at them |
 | What you and the character said | Texts for embeddings. They are computed on the PC |
 | The memories picked out for a request | The database itself |
+
+:::caution The intended design sends the screen, too
+[Observing the user](../autonomy/observation.md#observing-the-user) means showing an AI screenshots of the desktop. If that AI is in the cloud, whatever is on the screen leaves the PC.
+:::
 
 Requests ask OpenAI not to store them (`store: false`). What happens with the data beyond that is up to OpenAI's terms and your ChatGPT settings.
 

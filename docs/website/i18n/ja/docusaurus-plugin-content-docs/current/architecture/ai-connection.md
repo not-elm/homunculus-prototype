@@ -36,6 +36,8 @@ description: AI に何を頼むか、ChatGPT でのサインイン、埋め込�
 
 答えは、どれもコードで検査します。読めない時刻の予定、存在しない行動、渡していない記憶を根拠にした気づきなど、使えないものは捨てて、残りで続けます。
 
+表は、今のコードのものです。[目指す形](../status.md#docs-and-code)にするには、1 時間ごとの計画、スクリーンショットを読むこと、勉強のための頼みが加わります。今の頼み（[`LanguageModelRequest`](https://github.com/not-elm/homunculus-prototype/blob/main/Packages/com.notelm.homunculus.sdk/Runtime/Llm/LanguageModelRequest.cs)）には文しか入らないので、スクリーンショットを読むには、画像も渡せるようにする必要があります。
+
 ### 大きさと速さ {#size-and-speed}
 
 `gpt-6.2-sol` で、それぞれ 1〜3 回（考えるのは 8 回）測った値です。

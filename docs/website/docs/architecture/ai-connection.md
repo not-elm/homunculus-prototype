@@ -36,6 +36,8 @@ The prompts are string constants in the module that uses them. They are written 
 
 The app checks every answer in code. It drops what it cannot use, such as entries with unreadable times, actions that do not exist, or evidence that was never passed, and goes on with the rest.
 
+The table is for the current code. The [intended design](../status.md#docs-and-code) adds requests for planning hour by hour, for reading screenshots, and for studying. A request ([`LanguageModelRequest`](https://github.com/not-elm/homunculus-prototype/blob/main/Packages/com.notelm.homunculus.sdk/Runtime/Llm/LanguageModelRequest.cs)) can only carry text so far, so reading screenshots means extending it to pictures.
+
 ### Size and speed
 
 Measured with `gpt-6.2-sol`, in one to three trials each (eight for thinking):
