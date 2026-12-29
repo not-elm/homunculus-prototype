@@ -18,10 +18,10 @@ The AI is reached only through two interfaces. The models behind them can be rep
 | --- | --- |
 | [Rewrite the goal](../autonomy/reflection.md#goal-revision) | Before the plan of a new day |
 | [Make the plan of the day](../autonomy/planning.md#the-plan-of-a-day) | At the start of a new day |
-| [Split an entry hour by hour](../autonomy/planning.md#breaking-it-down) | At the start of the entry |
-| [Split an hour into actions](../autonomy/planning.md#splitting-into-actions) | At the start of the hour |
+| [Split an entry hour by hour](../autonomy/planning.md) | At the start of the entry |
+| [Split an hour into actions](../autonomy/planning.md) | At the start of the hour |
 | [Update the plan](../autonomy/planning.md#updating-the-plan) | When an action ended early, when the user asks for it, or when a conversation or a reaction makes it necessary |
-| [Think](../autonomy/action.md#thinking) | When an action asks for it |
+| [Think](../autonomy/action.md#built-in-actions) | When an action asks for it |
 | [Look something up on the web and read it](../autonomy/action.md#built-in-actions) | While studying |
 | [Read a screenshot](../autonomy/observation.md) | When the user starts doing something else |
 | [Score the importance](../autonomy/memory.md#importance) | When a memory is made |

@@ -37,7 +37,7 @@ flowchart LR
 | --- | --- |
 | 1 日の進行 | 計画、行動、更新を、時刻に沿って回す |
 | 計画 | [計画](../autonomy/planning.md)を立てる、細かくする、更新する |
-| 観察 | [利用者が PC でしていること](../autonomy/observation.md)を知り、記憶に残す |
+| 観察 | [ユーザーが PC でしていること](../autonomy/observation.md)を知り、記憶に残す |
 | 記憶 | 行動と会話を[記憶](../autonomy/memory.md)に残す、記憶を選び出す、行動の間に考える、[内省し、目標を書き換える](../autonomy/reflection.md) |
 | 反応 | [自分から話しかけるか、計画を変えるか](../autonomy/reaction.md)を決める |
 | 会話 | [返事](../autonomy/conversation.md)を書き、返事のあとの判断をする |
@@ -48,7 +48,7 @@ flowchart LR
 | --- | --- |
 | 行動の実行 | [行動](../autonomy/action.md)を登録し、1 つずつ実行する |
 | 体 | VRM（1.0 と 0.x）を読み込み、アニメーションを再生する |
-| 拡張の読み込み | 同梱の[拡張](../extending/mods.md)と、利用者の拡張を読み込む |
+| 拡張の読み込み | 同梱の[拡張](../extending/mods.md)と、ユーザーの拡張を読み込む |
 
 ## 画面 {#on-screen}
 

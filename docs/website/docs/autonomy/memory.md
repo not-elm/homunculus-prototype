@@ -12,9 +12,9 @@ A persona's memories form one list in the order they were made, the **memory str
 | Kind | What is kept | When |
 | --- | --- | --- |
 | [Observation](./observation.md) | What the user is doing. One or two sentences | When the user starts doing something else |
-| [Action](./action.md#running-an-action) | What the character [is going to do](./planning.md#splitting-into-actions). One sentence | When an action starts |
+| [Action](./action.md#running-an-action) | What the character [is going to do](./planning.md). One sentence | When an action starts |
 | [Conversation](./conversation.md#where-a-conversation-ends) | A summary of what was said with the user. Two or three sentences | When a conversation ends |
-| [Thought](./action.md#thinking) | What it thought during an action. One to three sentences | When it has thought |
+| [Thought](./action.md#built-in-actions) | What it thought during an action. One to three sentences | When it has thought |
 | [Reflection](./reflection.md#reflection) | What it realized. One or two sentences | When it has reflected |
 
 ## What a memory consists of
@@ -59,7 +59,7 @@ Each point is scaled so that the lowest among all memories becomes 0 and the hig
 | [Planning](./planning.md#materials) | The current goal | 15 |
 | [A reply](./conversation.md#what-a-reply-is-made-from) | (1) the relationship summary, (2) what is being talked about (the last 4 utterances) | 15 each |
 | [A reaction](./reaction.md#from-a-memory-to-a-reaction) | (1) the relationship summary, (2) what triggered the reaction | 15 each |
-| [A thought](./action.md#thinking) | The topic | 15 |
+| [A thought](./action.md#built-in-actions) | The topic | 15 |
 | Asking the questions of a [reflection](./reflection.md#reflection) | The observations, actions and conversations since the last reflection | 100 |
 | Answering those questions | Each question | 15 each |
 | [Goal revision](./reflection.md#goal-revision) | The current goal | 15 |

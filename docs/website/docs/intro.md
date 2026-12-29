@@ -1,12 +1,14 @@
 ---
 title: Overview
-description: The specification of a desktop character that lives its own day with the help of generative AI.
+description: An overview of a project that uses generative AI to create an autonomous desktop pet.
 slug: /
 ---
 
-# homunculus-prototype specification
+# Overview
 
-This is the specification of a desktop character that lives its own day with the help of generative AI. The character is a 3D model ([VRM](https://vrm.dev/en/)) and lives in real time. Its autonomy is based on the paper [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442).
+This project aims to create an autonomous desktop pet with generative AI.
+
+The character is a 3D model ([VRM](https://vrm.dev/en/)) and lives in real time. Its autonomy is based on the paper [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442).
 
 ## Autonomy
 
@@ -48,11 +50,3 @@ flowchart TD
 | [Reflection and goals](./autonomy/reflection.md) | Keeps what the character realizes from its memories, and rewrites its goal |
 | [Reaction](./autonomy/reaction.md) | Decides whether to speak first, or to change the plan |
 | [Conversation](./autonomy/conversation.md) | Replies as the character |
-
-## Principles
-
-- The character lives by its own interests. Helping the user is not the center of its goals, or of what it brings up itself.
-- Its interests show in what it learns and thinks about, not in what it does. [Extensions](./extending/mods.md) widen what it can do.
-- The app sets the limits, such as how often the character may speak. The AI decides only whether it wants to.
-- The app checks the AI's answers before using them. It drops the unusable parts and goes on with the rest.
-- What was said and done is saved first, so that nothing is lost when the AI fails.

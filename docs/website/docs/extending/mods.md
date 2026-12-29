@@ -17,14 +17,14 @@ An extension widens what the character can do. Users install the ones they want.
 
 ## What is in it
 
-An extension is one folder, named after the extension's ID. The rules for the ID are the same as for [the ID of an action](../autonomy/action.md#what-an-action-is).
+An extension is one folder, named after the extension's ID. The ID has up to 64 characters: lower-case letters, digits, `-`, `_` and `.`, starting with a letter or a digit.
 
 ```
 my-mod/
 ├─ mod.json        ID, list of DLLs, SDK and Unity versions
 ├─ MyMod.dll       C# code
 └─ windows/        one folder per OS. macos/ for macOS
-   └─ assets       AssetBundle with action assets, animations and props
+   └─ assets       AssetBundle with the animations and props that actions use
 ```
 
 - Authors get the SDK, and a tool for the Unity Editor that builds extensions.

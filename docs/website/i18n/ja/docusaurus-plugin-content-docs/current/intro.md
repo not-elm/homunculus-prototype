@@ -1,25 +1,26 @@
 ---
-title: 全体像
-description: 生成 AI の力で、自分で 1 日を過ごすデスクトップキャラクターの仕様です。
+title: 概要
+description: 生成 AI を利用し、自律性を有したデスクトップペットを生み出すプロジェクトの概要。
 slug: /
 ---
 
 # 概要
 
-このプロジェクトは生成AIを利用し、自律性を有したデスクトップペットを生み出すことを目標としています。
-。キャラクターは 3D のモデル（[VRM](https://vrm.dev/)）で、現実の時刻に沿って暮らします。自律の仕組みは、論文 [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442) を元にしています。
+このプロジェクトは生成 AI を利用し、自律性を有したデスクトップペットを生み出すことを目標としている。
+
+キャラクターは 3D のモデル（[VRM](https://vrm.dev/)）で、現実の時刻に沿って暮らす。自律の仕組みは、論文 [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442) を元にしている。
 
 ## 自律の仕組み {#autonomy}
 
-キャラクターは、目標と記憶をもとに計画を立て、計画に沿って行動し、起きたことを覚えます。覚えたことについて考え、それが次の目標と計画を変えます。
+キャラクターは、目標と記憶をもとに計画を立て、計画に沿って行動し、起きたことを覚える。覚えたことについて考え、それが次の目標と計画を変える。
 
 ```mermaid
 flowchart TD
     persona["<b>ペルソナ</b><br/>性格、生活習慣、<br/>今の目標"]
     plan["<b>計画</b><br/>1 日 → 1 時間ごと → 行動"]
     action["<b>行動</b><br/>時刻に沿って 1 つずつ"]
-    talk["<b>会話</b><br/>利用者と"]
-    watch["<b>観察</b><br/>利用者が PC でしていること"]
+    talk["<b>会話</b><br/>ユーザーと"]
+    watch["<b>観察</b><br/>ユーザーが PC でしていること"]
     memory[("<b>記憶の流れ</b><br/>観察、行動、会話、<br/>考え、内省")]
     reflection["<b>内省</b>"]
     reaction["<b>反応</b>"]
@@ -44,9 +45,8 @@ flowchart TD
 | --- | --- |
 | [計画](./autonomy/planning.md) | 1 日を大まかに決め、1 時間ごと、行動、と細かくする |
 | [行動](./autonomy/action.md) | 登録された行動を、1 つずつ実行する |
-| [観察](./autonomy/observation.md) | 利用者が PC でしていることを知り、記憶に残す |
+| [観察](./autonomy/observation.md) | ユーザーが PC でしていることを知り、記憶に残す |
 | [記憶](./autonomy/memory.md) | すべての記憶に点を付け、関わりのあるものを選び出す |
 | [内省と目標](./autonomy/reflection.md) | 記憶から気づいたことを残し、目標を書き換える |
 | [反応](./autonomy/reaction.md) | 自分から話しかけるか、計画を変えるかを決める |
 | [会話](./autonomy/conversation.md) | その人物として返事をする |
-

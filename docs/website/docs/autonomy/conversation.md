@@ -1,11 +1,21 @@
 ---
 title: Conversation
-description: The materials and rules for a reply, the check after it, and where a conversation ends.
+description: What conversation is for, replanning from a conversation, the materials and rules for a reply, the check after it, and where a conversation ends.
 ---
 
 # Conversation
 
-The user talks to the character by typing.
+This is the element for talking with the user.
+
+It works independently of actions, so the character can talk with the user while it goes on with what it is doing. For example, if the character is writing its diary and the user asks what it is writing about, it can explain that while it keeps writing.
+
+The character's persona is passed in the system prompt for conversations.
+
+## Replanning from a conversation
+
+A conversation may trigger [replanning](./planning.md#updating-the-plan). For example, after the user brings up a hobby of theirs, the character may take an interest in it, and work an action for learning about it into its current plan.
+
+The user may also ask the character to do some kind of work. Whether that should lead to replanning, or interrupt the current action separately from the plan, is still under consideration.
 
 ## Replies {#what-a-reply-is-made-from}
 

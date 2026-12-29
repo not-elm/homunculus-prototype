@@ -5,7 +5,9 @@ description: How a day is planned, broken down, followed and updated.
 
 # Planning
 
-The character makes a plan for the day, and breaks it down recursively into hours and then into actions.
+The character makes a plan for the day, and basically acts on that plan.
+
+The plan is first laid out roughly, then broken down recursively, and finally split into units called actions.
 
 | Level | Split | When | Example |
 | --- | --- | --- | --- |
@@ -46,27 +48,13 @@ If the memories cannot be picked out, the plan is made without them.
 
 ## The plan of a day
 
-- A day runs from 04:00 to 04:00 the next day, in the PC's local time.
+- A day runs from 04:00 to 04:00 the next day.
+  - If the concept of sleep is introduced, though, building sleep itself into the plan as part of the character's lifestyle should bring it closer to a human.
 - There is one plan per day. It is saved, and stays the same after a restart.
 - A plan made during the day covers the time from then until 04:00.
 - It does not repeat the day of the previous plan.
 - The AI answers with a list of start times and sentences. An entry lasts until the next one starts.
 - Entries with an unreadable time or no text are dropped. If none are left, the request has failed.
-
-## Breaking it down
-
-- Only the current entry and the current hour are broken down. Later ones wait until their time comes.
-- An entry of an hour or less is split directly into actions.
-- Something that goes on without a break, such as sleeping, is a single action.
-- The result is not saved. After a restart, the rest of the current entry is split again.
-
-### Splitting into actions
-
-For each action, the AI answers with:
-
-- The start time
-- The ID of the action, chosen from the registered ones
-- The `detail`: one sentence on what exactly to do this time
 
 ## Following the clock
 
