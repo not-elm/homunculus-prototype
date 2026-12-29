@@ -7,6 +7,8 @@ description: How the character gets to know what the user is doing on the PC, an
 
 The character gets to know what the user is doing on the PC, and keeps it as a [memory](./memory.md).
 
+What the user is working on is also passed to the character's LLM, to see how it reacts. See [Reaction](./reaction.md) for the details.
+
 ## Two steps
 
 | Step | Means | What it tells |
