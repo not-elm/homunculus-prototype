@@ -1,22 +1,13 @@
 ---
 title: Observation
-description: What is observed and kept as memories, how the character knows what the user is doing, and where a conversation ends.
+description: How the character gets to know what the user is doing on the PC, and keeps it as a memory.
 ---
 
 # Observation
 
-What happens is put into words and kept as memories.
+The character gets to know what the user is doing on the PC, and keeps it as a [memory](./memory.md).
 
-## What it observes
-
-| Source | When | Text |
-| --- | --- | --- |
-| [What the user is doing](#observing-the-user) | When the user starts doing something else on the PC | One or two sentences, such as "The user is editing a photo of the night sky" |
-| Its own actions | When an action starts | The [`detail`](./planning.md#splitting-into-actions) of the action, such as "Find out what Canis Major looks like and how to spot it" |
-| Conversations with the user | When a conversation [has ended](#where-a-conversation-ends) | A summary of two or three sentences from the character's point of view, including what to remember about the user |
-| No answer | When the character spoke first and got no answer | What it said, and that there was no answer |
-
-## Observing the user
+## Two steps
 
 | Step | Means | What it tells |
 | --- | --- | --- |
@@ -35,19 +26,14 @@ flowchart TD
     changed -- "yes" --> shot --> memory
 ```
 
+## Rules
+
 - The event hooks are always on. They do not involve the AI.
 - For the keyboard, only whether it is in use is noted. What is typed is not captured.
 - A screenshot is taken only when the event hooks notice a change.
+- The AI writes one or two sentences on what the user is doing, such as "The user is editing a photo of the night sky".
 - The picture is not kept. Only the text written by the AI is.
 
 :::caution
 A screenshot also shows things the user does not want to share. Whether a cloud AI or a local one gets to see it is undecided (see [Problems](https://github.com/not-elm/homunculus-prototype/blob/main/README.md#security)).
 :::
-
-## Where a conversation ends
-
-A conversation is divided at these points. What lies between two of them becomes one observation.
-
-- When [the check after a reply](./conversation.md#after-a-reply) finds that a new conversation has started, or that the conversation has ended
-- Right before the character speaks first
-- When the app was closed during a conversation and is started again

@@ -37,8 +37,8 @@ flowchart LR
 | --- | --- |
 | Day loop | Runs planning, actions and updates by the clock |
 | Planning | Makes, breaks down and updates [plans](../autonomy/planning.md) |
-| Observation | Turns [what the user does, the character's own actions, and conversations](../autonomy/observation.md) into memories |
-| Memory | Picks out [memories](../autonomy/memory.md), thinks during actions, [reflects, and rewrites the goal](../autonomy/reflection.md) |
+| Observation | Gets to know [what the user is doing on the PC](../autonomy/observation.md), and keeps it as a memory |
+| Memory | Keeps actions and conversations as [memories](../autonomy/memory.md), picks out memories, thinks during actions, [reflects, and rewrites the goal](../autonomy/reflection.md) |
 | Reaction | Decides [whether to speak first, or to change the plan](../autonomy/reaction.md) |
 | Conversation | Writes [replies](../autonomy/conversation.md), and does the check after them |
 

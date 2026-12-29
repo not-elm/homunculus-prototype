@@ -1,18 +1,28 @@
 ---
 title: Memory
-description: What a memory consists of, and how memories are picked out.
+description: The kinds of memories, what a memory consists of, and how memories are picked out.
 ---
 
 # Memory
 
 A persona's memories form one list in the order they were made, the **memory stream**. Whenever memories are used, they are picked out of all of them.
 
+## Kinds of memories {#kinds}
+
+| Kind | What is kept | When |
+| --- | --- | --- |
+| [Observation](./observation.md) | What the user is doing. One or two sentences | When the user starts doing something else |
+| [Action](./action.md#running-an-action) | What the character [is going to do](./planning.md#splitting-into-actions). One sentence | When an action starts |
+| [Conversation](./conversation.md#where-a-conversation-ends) | A summary of what was said with the user. Two or three sentences | When a conversation ends |
+| [Thought](./action.md#thinking) | What it thought during an action. One to three sentences | When it has thought |
+| [Reflection](./reflection.md#reflection) | What it realized. One or two sentences | When it has reflected |
+
 ## What a memory consists of
 
 | Item | Content |
 | --- | --- |
-| Kind | **Observation** (what happened), **thought** (what it thought during an action), or **reflection** (what it realized) |
-| Text | One to three sentences |
+| Kind | One of the five above |
+| Text | What is kept, as listed above |
 | Created | When it happened |
 | Last used | When it was last picked out |
 | Importance | 1 to 10, scored by the AI |
@@ -26,7 +36,7 @@ The AI scores a memory from the character's point of view, with examples for bot
 
 | For | 1 is like | 10 is like |
 | --- | --- | --- |
-| Actions | Brushing teeth, making the bed | A break-up, passing an exam |
+| Observations and actions | Brushing teeth, making the bed | A break-up, passing an exam |
 | Conversations | A morning greeting | Talking about breaking up, a quarrel |
 | Thoughts and reflections | "A morning walk feels good" | "What I value most is the time I spend with the user" |
 
@@ -50,7 +60,7 @@ Each point is scaled so that the lowest among all memories becomes 0 and the hig
 | [A reply](./conversation.md#what-a-reply-is-made-from) | (1) the relationship summary, (2) what is being talked about (the last 4 utterances) | 15 each |
 | [A reaction](./reaction.md#from-a-memory-to-a-reaction) | (1) the relationship summary, (2) what triggered the reaction | 15 each |
 | [A thought](./action.md#thinking) | The topic | 15 |
-| Asking the questions of a [reflection](./reflection.md#reflection) | What was observed since the last reflection | 100 |
+| Asking the questions of a [reflection](./reflection.md#reflection) | The observations, actions and conversations since the last reflection | 100 |
 | Answering those questions | Each question | 15 each |
 | [Goal revision](./reflection.md#goal-revision) | The current goal | 15 |
 | The relationship summary | "The user" | 50 |

@@ -11,7 +11,7 @@ When there is a new memory, the character decides whether to speak to the user f
 
 ```mermaid
 flowchart TD
-    memory["A new memory has been scored<br/>(what the user does, an action,<br/>a thought or a reflection)"]
+    memory["A new memory has been scored<br/>(an observation, an action,<br/>a thought or a reflection)"]
     quiet["Wait until 15 seconds pass<br/>without another one"]
     allowed{"May it react<br/>now?"}
     ask["Ask the AI:<br/>speak? change the plan?"]
@@ -27,7 +27,7 @@ flowchart TD
     ask --> replan
 ```
 
-- **Triggers:** [what the user is doing](./observation.md#observing-the-user), the character's own actions, thoughts and reflections. Conversations are not a trigger.
+- **Triggers:** [observations](./observation.md), actions, thoughts and reflections. Conversations are not a trigger.
 - **Materials:** the persona, the time, what the character is doing now, the rest of today's plan, the last ten utterances, and the memories that triggered the reaction. Also 15 memories each related to the trigger and to the relationship with the user, picked out [of all memories](./memory.md#who-asks-what).
 - **Questions:** whether to speak, and whether to change the plan. What the limits rule out is not asked.
 - **Answer:** the words to say, if it speaks. A reason with a clock time, if it changes the plan, which is then [updated](./planning.md#updating-the-plan) for that reason.

@@ -43,7 +43,7 @@ OS の利用者ごとの、アプリのデータのフォルダー（Unity の `
 - ペルソナ、計画、行動の説明
 - 利用者とキャラクターの発言
 - 選び出した記憶
-- デスクトップのスクリーンショット（[利用者の観察](../autonomy/observation.md#observing-the-user)）
+- デスクトップのスクリーンショット（[観察](../autonomy/observation.md)）
 
 送らないもの:
 

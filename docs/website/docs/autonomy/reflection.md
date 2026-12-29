@@ -14,7 +14,7 @@ sequenceDiagram
     participant M as Memory stream
     participant R as Reflection
     participant AI
-    M->>R: Importance of new observations adds up to 40 or more
+    M->>R: Importance of observations, actions and<br/>conversations adds up to 40 or more
     R->>M: Pick 100 out of all memories
     R->>AI: The memories picked out
     AI-->>R: 3 questions
@@ -26,12 +26,12 @@ sequenceDiagram
     end
 ```
 
-- **When:** when the importance of the observations not yet reflected on adds up to 40 or more. Thoughts and reflections do not count.
-- **Materials:** 100 memories related to what was observed since the last reflection, picked out [of all memories](./memory.md#who-asks-what).
+- **When:** when the importance of the observations, actions and conversations not yet reflected on adds up to 40 or more. Thoughts and reflections do not count.
+- **Materials:** 100 memories related to the observations, actions and conversations since the last reflection, picked out [of all memories](./memory.md#who-asks-what).
 - **Questions:** three questions about the user or the character itself that can be answered only by putting several memories together.
 - **Realizations:** one per question, in one or two sentences. They do not restate what happened. Those without valid evidence are dropped.
 - Conversations and the day do not wait for a reflection.
-- If one question fails, the others go on. If nothing could be kept, it is tried again once the next observation has been scored, or at the next start.
+- If one question fails, the others go on. If nothing could be kept, it is tried again once the next observation, action or conversation has been scored, or at the next start.
 
 A realization is picked out like any other memory. It can be the evidence of the next reflection, and can trigger a [reaction](./reaction.md).
 

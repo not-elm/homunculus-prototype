@@ -23,13 +23,13 @@ AI には、2 つのインターフェースだけを通して頼みます。そ
 | [計画を更新する](../autonomy/planning.md#updating-the-plan) | 行動が早く終わったとき、利用者が頼んだとき、会話や反応で必要になったとき |
 | [考える](../autonomy/action.md#thinking) | 行動が頼んだとき |
 | [ウェブで調べて読む](../autonomy/action.md#built-in-actions) | 勉強している間 |
-| [スクリーンショットを読む](../autonomy/observation.md#observing-the-user) | 利用者のしていることが変わったとき |
+| [スクリーンショットを読む](../autonomy/observation.md) | 利用者のしていることが変わったとき |
 | [重要度を付ける](../autonomy/memory.md#importance) | 記憶ができたとき |
-| [内省の問いを立てる、問いに答える](../autonomy/reflection.md#reflection) | 観察の重要度の合計が 40 以上になったとき |
+| [内省の問いを立てる、問いに答える](../autonomy/reflection.md#reflection) | 観察、行動、会話の重要度の合計が 40 以上になったとき |
 | [反応するかを決める](../autonomy/reaction.md) | 新しい記憶に重要度が付いたとき |
 | [返事をする](../autonomy/conversation.md#what-a-reply-is-made-from) | 利用者が話しかけたとき |
 | [返事のあとの判断をする](../autonomy/conversation.md#after-a-reply) | 返事をしたとき |
-| [会話をまとめる](../autonomy/observation.md#where-a-conversation-ends) | 会話が終わったとき |
+| [会話をまとめる](../autonomy/conversation.md#where-a-conversation-ends) | 会話が終わったとき |
 | [関係をまとめる](../autonomy/memory.md#the-relationship-summary) | 会話が記憶になったとき |
 
 - 返事は、文章で受け取る。ほかは、決まった形の JSON で受け取る。

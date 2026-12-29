@@ -19,7 +19,7 @@ flowchart TD
     action["<b>Action</b><br/>one at a time, by the clock"]
     talk["<b>Conversation</b><br/>with the user"]
     watch["<b>Observation</b><br/>what the user does on the PC"]
-    memory[("<b>Memory stream</b><br/>observations, thoughts,<br/>reflections")]
+    memory[("<b>Memory stream</b><br/>observations, actions,<br/>conversations, thoughts,<br/>reflections")]
     reflection["<b>Reflection</b>"]
     reaction["<b>Reaction</b>"]
     goal["<b>Goal revision</b><br/>before each new day"]
@@ -43,7 +43,7 @@ flowchart TD
 | --- | --- |
 | [Planning](./autonomy/planning.md) | Plans the day roughly, then breaks it down into hours and actions |
 | [Action](./autonomy/action.md) | Runs the registered actions one at a time |
-| [Observation](./autonomy/observation.md) | Turns what the user does, what the character does, and what was said into memories |
+| [Observation](./autonomy/observation.md) | Gets to know what the user is doing on the PC, and keeps it as a memory |
 | [Memory](./autonomy/memory.md) | Scores all memories, and picks out the related ones |
 | [Reflection and goals](./autonomy/reflection.md) | Keeps what the character realizes from its memories, and rewrites its goal |
 | [Reaction](./autonomy/reaction.md) | Decides whether to speak first, or to change the plan |

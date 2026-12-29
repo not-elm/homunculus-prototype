@@ -31,6 +31,7 @@ An action is one asset (a Unity `ScriptableObject`).
 ## Running an action
 
 - Actions run one at a time. The next one starts after the previous one has ended.
+- When an action starts, the text of what to do (`Detail`) is kept as a [memory](./memory.md#kinds).
 - An action may end before its end time once it is done.
 - At the end time, when the plan changes, and when the app quits, the action is stopped through the `cancellationToken`. It cleans up before it ends.
 - If an action fails, the day goes on.

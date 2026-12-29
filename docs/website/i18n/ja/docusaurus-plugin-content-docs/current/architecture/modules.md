@@ -37,8 +37,8 @@ flowchart LR
 | --- | --- |
 | 1 日の進行 | 計画、行動、更新を、時刻に沿って回す |
 | 計画 | [計画](../autonomy/planning.md)を立てる、細かくする、更新する |
-| 観察 | [利用者の様子、自分の行動、会話](../autonomy/observation.md)を、記憶にする |
-| 記憶 | [記憶](../autonomy/memory.md)を選び出す、行動の間に考える、[内省し、目標を書き換える](../autonomy/reflection.md) |
+| 観察 | [利用者が PC でしていること](../autonomy/observation.md)を知り、記憶に残す |
+| 記憶 | 行動と会話を[記憶](../autonomy/memory.md)に残す、記憶を選び出す、行動の間に考える、[内省し、目標を書き換える](../autonomy/reflection.md) |
 | 反応 | [自分から話しかけるか、計画を変えるか](../autonomy/reaction.md)を決める |
 | 会話 | [返事](../autonomy/conversation.md)を書き、返事のあとの判断をする |
 

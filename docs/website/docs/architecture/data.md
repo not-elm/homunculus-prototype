@@ -43,7 +43,7 @@ Sent:
 - The persona, the plan, and the descriptions of actions
 - What the user and the character said
 - The memories picked out
-- Screenshots of the desktop ([observing the user](../autonomy/observation.md#observing-the-user))
+- Screenshots of the desktop ([observation](../autonomy/observation.md))
 
 Not sent:
 
