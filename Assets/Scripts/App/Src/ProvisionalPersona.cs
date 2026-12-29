@@ -6,7 +6,7 @@ using Hmcs.Memory;
 namespace Hmcs.App
 {
     /// <summary>ペルソナを作る画面ができるまで、アプリを動かすために使う、仮のペルソナ。</summary>
-    /// <remarks>最初から入れておくキャラクターは、まだ決めていない。これは、その答えではない。</remarks>
+    /// <remarks>最初から入れておくキャラクターの名前と性格は、まだ決めていない。これは、その答えではない。</remarks>
     internal static class ProvisionalPersona
     {
         /// <summary>保存されている最初のペルソナを返す。1 人もいなければ、仮のペルソナを保存して返す。</summary>

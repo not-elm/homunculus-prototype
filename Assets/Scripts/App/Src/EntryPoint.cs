@@ -13,7 +13,7 @@ namespace Hmcs.App
             LiveAsync(destroyCancellationToken).Forget();
 
             var instance = await Vrm10.LoadPathAsync(
-                vrmPath,
+                CharacterFile.Choose(vrmPath),
                 ct: destroyCancellationToken,
                 vrmMetaInformationCallback: (thumbnail, vrm10Meta, vrm0Meta) =>
                     Debug.Log(vrm10Meta != null ? vrm10Meta.Name : vrm0Meta?.title)

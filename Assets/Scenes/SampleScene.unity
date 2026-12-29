@@ -155,7 +155,7 @@ MonoBehaviour:
   menu: {fileID: 554775070}
   planPanel: {fileID: 1510132232}
   talkView: {fileID: 1662335696}
-  vrmPath: C:\Users\elmpr\Downloads\MANUKA_ver1.02\MANUKA_ver1.02\VRM\MANUKA.vrm
+  vrmPath: 
 --- !u!4 &249127590
 Transform:
   m_ObjectHideFlags: 0
