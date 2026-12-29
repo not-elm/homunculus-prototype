@@ -1,0 +1,49 @@
+:root {
+  --ifm-color-primary: #2f5fb8;
+  --ifm-color-primary-dark: #2a55a6;
+  --ifm-color-primary-darker: #28519c;
+  --ifm-color-primary-darkest: #214281;
+  --ifm-color-primary-light: #376bcc;
+  --ifm-color-primary-lighter: #4273cf;
+  --ifm-color-primary-lightest: #638cd7;
+  --ifm-code-font-size: 92%;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #68a0ff;
+  --ifm-color-primary-dark: #4489ff;
+  --ifm-color-primary-darker: #327eff;
+  --ifm-color-primary-darkest: #005dfb;
+  --ifm-color-primary-light: #77aaff;
+  --ifm-color-primary-lighter: #7faeff;
+  --ifm-color-primary-lightest: #95bcff;
+}
+
+html[lang="ja"] {
+  --ifm-font-family-base: "Hiragino Sans", "Noto Sans JP", "Yu Gothic Medium", "Yu Gothic", Meiryo, sans-serif;
+  --ifm-line-height-base: 1.8;
+  line-break: strict;
+}
+
+html[lang="ja"] .markdown :is(h1, h2, h3, th, td) {
+  word-break: auto-phrase;
+}
+
+/* Keeps short Japanese words in a narrow column from breaking after every character. */
+html[lang="ja"] .markdown :is(th, td) {
+  min-width: 5.5em;
+}
+
+/* Markdown always makes a header row. Hides it when all its cells are empty. */
+.markdown thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+.docusaurus-mermaid-container {
+  margin-block: 1.5rem;
+  text-align: center;
+}
+
+.theme-admonition > :first-child {
+  text-transform: none;
+}
