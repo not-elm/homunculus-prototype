@@ -4,9 +4,10 @@ description: 生成 AI の力で、自分で 1 日を過ごすデスクトップ
 slug: /
 ---
 
-# homunculus-prototype の仕様
+# 概要
 
-生成 AI の力で、自分で 1 日を過ごすデスクトップキャラクターの仕様です。キャラクターは 3D のモデル（[VRM](https://vrm.dev/)）で、現実の時刻に沿って暮らします。自律の仕組みは、論文 [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442) を元にしています。
+このプロジェクトは生成AIを利用し、自律性を有したデスクトップペットを生み出すことを目標としています。
+。キャラクターは 3D のモデル（[VRM](https://vrm.dev/)）で、現実の時刻に沿って暮らします。自律の仕組みは、論文 [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442) を元にしています。
 
 ## 自律の仕組み {#autonomy}
 
@@ -49,10 +50,3 @@ flowchart TD
 | [反応](./autonomy/reaction.md) | 自分から話しかけるか、計画を変えるかを決める |
 | [会話](./autonomy/conversation.md) | その人物として返事をする |
 
-## 方針 {#principles}
-
-- キャラクターは、自分の興味で暮らす。利用者の手伝いを、目標や、自分からする話の中心にしない。
-- 興味は、何をするかではなく、何について学び、考えるかで表す。することの幅は、[拡張](./extending/mods.md)で広げる。
-- 話しかける間隔などの制限は、アプリが決める。AI が決めるのは、そうしたいかどうかだけ。
-- AI の答えは、使う前にアプリが検査する。使えない部分は捨て、残りで続ける。
-- 話したことと、したことは、先に保存する。AI が失敗しても、失わない。
