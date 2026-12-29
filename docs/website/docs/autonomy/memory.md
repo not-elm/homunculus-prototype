@@ -5,7 +5,9 @@ description: The kinds of memories, what a memory consists of, and how memories 
 
 # Memory
 
-A persona's memories form one list in the order they were made, the **memory stream**. Whenever memories are used, they are picked out of all of them.
+Each character has a memory area of its own, called the memory stream.
+
+There is only one memory area here because this follows a paper written in 2023. The field of LLM memory has probably come a long way since then, so take this only as a reference.
 
 ## Kinds of memories {#kinds}
 

@@ -21,7 +21,7 @@ flowchart TD
     hook["<b>イベントフック</b>で<br/>ユーザーの操作を見ている"]
     changed{"していることが<br/>変わった？"}
     shot["<b>スクリーンショット</b>を撮り<br/>AI に見せる"]
-    memory["1〜2 文の観察を<br/><b>記憶の流れ</b>に足す"]
+    memory["1〜2 文の観察を<br/><b>メモリーストリーム</b>に足す"]
 
     hook --> changed
     changed -- "いいえ" --> hook

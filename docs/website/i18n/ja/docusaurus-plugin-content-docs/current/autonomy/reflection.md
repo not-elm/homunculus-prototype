@@ -11,7 +11,7 @@ description: 記憶から気づいたことを残す内省と、それをもと�
 
 ```mermaid
 sequenceDiagram
-    participant M as 記憶の流れ
+    participant M as メモリーストリーム
     participant R as 内省
     participant AI
     M->>R: 観察、行動、会話の<br/>重要度の合計が 40 以上になる

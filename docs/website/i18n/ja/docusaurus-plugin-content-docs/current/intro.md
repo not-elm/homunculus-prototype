@@ -21,7 +21,7 @@ flowchart TD
     action["<b>行動</b><br/>時刻に沿って 1 つずつ"]
     talk["<b>会話</b><br/>ユーザーと"]
     watch["<b>観察</b><br/>ユーザーが PC でしていること"]
-    memory[("<b>記憶の流れ</b><br/>観察、行動、会話、<br/>考え、内省")]
+    memory[("<b>メモリーストリーム</b><br/>観察、行動、会話、<br/>考え、内省")]
     reflection["<b>内省</b>"]
     reaction["<b>反応</b>"]
     goal["<b>目標の書き換え</b><br/>新しい日の前に"]
