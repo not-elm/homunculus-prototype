@@ -1,41 +1,34 @@
 ---
 title: Conversation
-description: What a reply is made from, and what happens after it.
+description: The materials and rules for a reply, and the check after it.
 ---
 
 # Conversation
 
-You talk to the character by typing. It answers as the person it is, knowing what it plans to do today and remembering what matters.
+The user talks to the character by typing.
 
-## What a reply is made from
+## Replies {#what-a-reply-is-made-from}
 
-| Material | Detail |
+| Material | Content |
 | --- | --- |
 | Persona | All [eight items](../architecture/data.md#persona) |
-| Now | The date, day of the week and time, and when the previous utterance was. After a long gap it starts afresh instead of continuing |
+| Now | The date, the day of the week and the time, and when the previous utterance was |
 | Today's plan | All entries, with a note that they are plans and may not have happened |
-| Memories | Up to 30, [picked out](./memory.md#who-asks-what) of all its memories: those related to its relationship with you, and those related to what you are talking about now |
+| Memories | 15 each related to the relationship with the user and to what is being talked about, picked out [of all memories](./memory.md#who-asks-what) |
 | The conversation so far | The latest 40 utterances |
 
-The reply appears piece by piece as it arrives. The instructions ask for one to three spoken sentences, for honesty about what it does not know, and for not presenting its own thoughts about you as facts.
+- One to three spoken sentences, shown piece by piece as they arrive.
+- The character says so when it does not know something, and does not present its own thoughts about the user as facts.
+- After a long gap, it starts afresh instead of continuing.
+- If the memories cannot be picked out, the reply is written without them.
+- If the reply fails, what the user wrote stays saved, and a message tells whether waiting will help. Nothing is sent again automatically.
 
-If picking out memories fails, the reply is written without them. If the reply itself fails, what you wrote stays saved, and a message tells you whether waiting will help. Nothing is sent again automatically.
+## The check after a reply {#after-a-reply}
 
-## After a reply
+After every reply, the AI looks at the last ten utterances and answers three questions. The conversation does not wait for this.
 
-Once a reply has been shown, one more request looks back at the last ten utterances. It does not hold up the conversation. It answers:
+1. Did the user's message start a new conversation?
+2. Did this reply end the conversation?
+3. Does the rest of today's plan have to change, for example because a time was agreed on or a request was accepted?
 
-1. **Did your message start a new conversation?**
-2. **Did this reply end the conversation?** Both are needed to turn conversations into [memories](./observation.md#where-a-conversation-ends).
-3. **Does the rest of today's plan have to change?** For example, you agreed on a time, or it accepted a request. If so, it writes the reason with a clock time, and the plan is [updated](./planning.md#updating-the-plan).
-
-So a promise such as "let's look at the stars at nine" ends up in the plan without any special command. If this check fails, though, it is not repeated, and the promise is missed.
-
-## Where to look
-
-| | |
-| --- | --- |
-| Replies | [`Conversationalist.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Conversation/Src/Conversationalist.cs), [`ConversationPrompt.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Conversation/Src/ConversationPrompt.cs) |
-| The check after a reply | [`ReplyJudge.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Conversation/Src/ReplyJudge.cs) |
-| The panel | [`Hmcs.Talk`](https://github.com/not-elm/homunculus-prototype/tree/main/Assets/Scripts/Talk/Src) |
-| Specs (Japanese) | [conversation](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/conversation/spec.md), [conversation-ui](https://github.com/not-elm/homunculus-prototype/blob/main/openspec/specs/conversation-ui/spec.md) |
+The first two decide [where a conversation ends](./observation.md#where-a-conversation-ends). If the third is a yes, the AI also writes the reason with a clock time, and the plan is [updated](./planning.md#updating-the-plan).

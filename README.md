@@ -6,15 +6,15 @@ The goal of this project was to use generative AI to give a desktop pet some aut
 
 This is still a prototype, and I had Claude Code write most of the code. So I don't think the code itself is much of a reference, but I've written up the architecture and so on in the [docs](https://not-elm.github.io/homunculus-prototype/). Look at those instead.
 
-Note that the docs and the code don't match in places. The docs describe what I was aiming for, and the code hasn't caught up with that. I've listed the differences [here](https://not-elm.github.io/homunculus-prototype/status#docs-and-code).
+Note that the docs and the code don't match in places. The docs describe what I was aiming for, and the code hasn't caught up with that.
 
 ## Where the idea comes from
 
-For the AI's autonomy I followed a paper called [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442). The elements in that paper, planning, action, reaction, reflection and observation, are the core of the autonomy. I think observation is an especially important one, but it looks hard to pull off for security reasons. More on that in [Problems](#problems) below. For the details of each element, see the [docs](https://not-elm.github.io/homunculus-prototype/autonomy/overview).
+For the AI's autonomy I followed a paper called [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442). The elements in that paper, planning, action, reaction, reflection and observation, are the core of the autonomy. I think observation is an especially important one, but it looks hard to pull off for security reasons. More on that in [Problems](#problems) below. For the details of each element, see the [docs](https://not-elm.github.io/homunculus-prototype/).
 
 ## Running it
 
-You need Windows, Unity 6000.7.0f1 and a ChatGPT account. A character is included. It takes a bit of preparation, so follow [the steps](https://not-elm.github.io/homunculus-prototype/getting-started). Be aware that it keeps using your ChatGPT plan's quota for as long as it's running.
+You need Windows, Unity 6000.7.0f1 and a ChatGPT account. A character is included. Open the project in Unity and pick **Homunculus → ビルドして起動 (Windows)** ("build and launch") from the menu. The first time, it also downloads an embedding model of about 150 MB. Once it's up, sign in with ChatGPT and the character's day starts. Be aware that it keeps using your ChatGPT plan's quota for as long as it's running.
 
 ## Problems
 

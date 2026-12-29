@@ -6,15 +6,15 @@
 
 なお、このリポジトリはプロトタイプ段階であり、ほとんどのコードをClaude Codeに書かせています。そのためコードそのものは参考にならないと思いますが、アーキテクチャなどを[ドキュメント](https://not-elm.github.io/homunculus-prototype/ja/)にまとめたので、そちらを参考にしてください。
 
-また、ドキュメントとコードは乖離している箇所があります。ドキュメントには目指していた形を書いていて、コードがそこに追いついていないためです。どこが違うかは[こちら](https://not-elm.github.io/homunculus-prototype/ja/status#docs-and-code)にまとめています。
+また、ドキュメントとコードは乖離している箇所があります。ドキュメントには目指していた形を書いていて、コードがそこに追いついていないためです。
 
 ## 参考元
 
-生成AIの自律性の実装には[Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442)という論文を参考にしています。この論文内に出てくる、計画、行動、反応、内省、観察の要素が自律性の核となっています。特に私は観察がかなり重要な要素だと考えていますが、セキュリティ上の問題からこれを実現するのが難しそうです。これについての詳細は下記の[課題](#課題)のセクションに記載します。また、それぞれの要素の詳細については[ドキュメント](https://not-elm.github.io/homunculus-prototype/ja/autonomy/overview)を参考にしてください。
+生成AIの自律性の実装には[Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442)という論文を参考にしています。この論文内に出てくる、計画、行動、反応、内省、観察の要素が自律性の核となっています。特に私は観察がかなり重要な要素だと考えていますが、セキュリティ上の問題からこれを実現するのが難しそうです。これについての詳細は下記の[課題](#課題)のセクションに記載します。また、それぞれの要素の詳細については[ドキュメント](https://not-elm.github.io/homunculus-prototype/ja/)を参考にしてください。
 
 ## 動かすには
 
-Windows、Unity 6000.7.0f1、ChatGPTのアカウントが必要です。キャラクターは最初から入っています。動かすまでに少し準備がいるので、[手順](https://not-elm.github.io/homunculus-prototype/ja/getting-started)を見てください。起動している間はChatGPTの契約枠を使い続けるので注意してください。
+Windows、Unity 6000.7.0f1、ChatGPTのアカウントが必要です。キャラクターは最初から入っています。Unityでプロジェクトを開いて、メニューの「Homunculus → ビルドして起動 (Windows)」を選んでください。初回は埋め込みのモデル（約150MB）もダウンロードします。起動したらChatGPTでサインインすると、キャラクターの1日が始まります。起動している間はChatGPTの契約枠を使い続けるので注意してください。
 
 ## 課題
 

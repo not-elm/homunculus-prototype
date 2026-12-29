@@ -1,44 +1,58 @@
 ---
-title: Introduction
-description: A prototype of a desktop character that lives on its own with the help of generative AI.
+title: Overview
+description: The specification of a desktop character that lives its own day with the help of generative AI.
 slug: /
 ---
 
-# homunculus-prototype
+# homunculus-prototype specification
 
-homunculus-prototype is a Unity app where a 3D character (a [VRM](https://vrm.dev/en/) model) lives through the day on its own. With the help of a generative AI, the character plans its day, acts on the plan, remembers what it did and what you talked about, thinks those memories over, and now and then changes the plan or speaks to you first.
+This is the specification of a desktop character that lives its own day with the help of generative AI. The character is a 3D model ([VRM](https://vrm.dev/en/)) and lives in real time. Its autonomy is based on the paper [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442).
 
-The design follows the paper [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442). In the paper, 25 agents live together in a sandbox town. This prototype tries the same idea with a single character that lives on one person's PC, in real time.
+## Autonomy
 
-:::note Development has stopped
-The author has stopped working on this project and published it so that anyone who likes the idea can carry it on. Almost all of the code was written by Claude Code, so the code itself may not be much of a reference. The architecture may be, and that is what these docs describe. Some pages describe the intended design, which [differs from the code](./status.md#docs-and-code) in places.
-:::
+The character makes a plan from its goal and its memories, acts on the plan, and remembers what happens. It thinks about what it remembers, and that changes its next goal and its next plan.
 
-## What it can do now
+```mermaid
+flowchart TD
+    persona["<b>Persona</b><br/>traits, lifestyle,<br/>current goal"]
+    plan["<b>Plan</b><br/>day → hours → actions"]
+    action["<b>Action</b><br/>one at a time, by the clock"]
+    talk["<b>Conversation</b><br/>with the user"]
+    watch["<b>Observation</b><br/>what the user does on the PC"]
+    memory[("<b>Memory stream</b><br/>observations, thoughts,<br/>reflections")]
+    reflection["<b>Reflection</b>"]
+    reaction["<b>Reaction</b>"]
+    goal["<b>Goal revision</b><br/>before each new day"]
 
-| | |
+    persona --> plan --> action
+    action -- "ended early" --> plan
+    memory -- "memories<br/>about the goal" --> plan
+    action -- "what it did,<br/>what it thought" --> memory
+    watch -- "what it saw" --> memory
+    talk -- "what was<br/>said" --> memory
+    memory -- "what it<br/>recalls" --> talk
+    memory --> reflection -- "what it<br/>realized" --> memory
+    memory --> reaction
+    reaction -- "update<br/>the plan" --> plan
+    reaction -- "speak first" --> talk
+    talk -- "a promise or a request" --> plan
+    memory --> goal --> persona
+```
+
+| Element | Role |
 | --- | --- |
-| **Plan** | Makes a plan of about 5 to 8 entries for the day, breaks the current one down into actions, and follows the clock |
-| **Act** | Does the actions that are registered, such as sleeping and eating. Extensions (MODs) can add more |
-| **Remember** | Keeps its actions, conversations and thoughts, and searches all of them for the ones that matter when it needs them |
-| **Reflect** | Once enough has happened, asks itself questions about its memories and writes down what it realized |
-| **Change its goal** | Before it makes the next day's plan, gives itself a new goal if its memories give it a reason |
-| **React** | Speaks to you first, or remakes the rest of the day's plan |
-| **Talk** | Answers in character, with its plan and memories at hand |
+| [Planning](./autonomy/planning.md) | Plans the day roughly, then breaks it down into hours and actions |
+| [Action](./autonomy/action.md) | Runs the registered actions one at a time |
+| [Observation](./autonomy/observation.md) | Turns what the user does, what the character does, and what was said into memories |
+| [Memory](./autonomy/memory.md) | Scores all memories, and picks out the related ones |
+| [Reflection and goals](./autonomy/reflection.md) | Keeps what the character realizes from its memories, and rewrites its goal |
+| [Reaction](./autonomy/reaction.md) | Decides whether to speak first, or to change the plan |
+| [Conversation](./autonomy/conversation.md) | Replies as the character |
 
-It does not see your screen or what you do on your PC yet. The author considers [observing the user](./autonomy/observation.md#observing-the-user) essential, but it could not be built for [security reasons](./open-problems.md#security).
+## Principles
 
-## Where to go next
-
-| If you want to… | Read |
-| --- | --- |
-| see it move | [Getting started](./getting-started.md) |
-| know how the autonomy works | [How the character lives](./autonomy/overview.md) |
-| know how the code is organized | [Modules](./architecture/modules.md) |
-| use a local model instead of ChatGPT | [AI connection](./architecture/ai-connection.md) |
-| add an action | [Writing an action](./extending/write-an-action.md) |
-| build something on this idea | [What is done and what is not](./status.md), [Open problems](./open-problems.md) |
-
-## Language
-
-These docs and the README are in English and Japanese. Everything else in the repository is in Japanese only: the text in the app, the prompts, the comments in the code, and the design notes.
+- The character lives by its own interests. Helping the user is not the center of its goals, or of what it brings up itself.
+- Its interests show in what it learns and thinks about, not in what it does. [Extensions](./extending/mods.md) widen what it can do.
+- The app sets the limits, such as how often the character may speak. The AI decides only whether it wants to.
+- The app checks the AI's answers before using them. It drops the unusable parts and goes on with the rest.
+- What was said and done is saved first, so that nothing is lost when the AI fails.

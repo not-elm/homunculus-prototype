@@ -1,14 +1,10 @@
 {
-  "sidebar.docs.category.How the character lives": {
-    "message": "キャラクターの暮らし方",
-    "description": "The label for category 'How the character lives' in sidebar 'docs'"
+  "sidebar.docs.category.Autonomy": {
+    "message": "自律の仕組み",
+    "description": "The label for category 'Autonomy' in sidebar 'docs'"
   },
   "sidebar.docs.category.Architecture": {
     "message": "アーキテクチャ",
     "description": "The label for category 'Architecture' in sidebar 'docs'"
-  },
-  "sidebar.docs.category.Extensions (MODs)": {
-    "message": "拡張（MOD）",
-    "description": "The label for category 'Extensions (MODs)' in sidebar 'docs'"
   }
 }

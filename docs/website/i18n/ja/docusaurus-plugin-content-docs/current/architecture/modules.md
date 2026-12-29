@@ -1,58 +1,25 @@
 ---
 title: モジュール
-description: コードの分け方、それぞれのアセンブリの役割、依存の向き。
+description: アプリを分けるモジュールの役割と、つなぎ方の決まり、起動してからの流れ。
 ---
 
 # モジュール
 
-アプリは、小さなアセンブリに分かれています。支えているのは、次の 3 つの決まりです。
+## つなぎ方の決まり {#rules}
 
-1. **アプリは、約束だけを知っている。** 言語モデル、埋め込み、保存先は、どれもインターフェースです。その後ろに、OpenAI、PC の中の埋め込みモデル、SQLite があります。
-2. **モジュールは、自分をつながない。** 計画の部品は、誰が 1 日を回すかを知らず、記憶の部品は、誰が内省するかを知りません。すべてを作ってつなぐのは `Hmcs.App` です。
-3. **拡張には、SDK だけを見せる。** 拡張が使ってよいものは、独立したパッケージに置いています。組み込みの拡張も、ほかの人の拡張とまったく同じ手順でビルドし、同じように読み込みます。
+1. 言語モデル、埋め込みモデル、保存先は、インターフェースの後ろに置く。使う側は、その中身を知らない。
+2. すべてを作ってつなぐのは、アプリの入口だけ。モジュールは、ほかのモジュールを自分で作らない。
+3. 拡張に見せるのは、SDK だけ。組み込みの行動も、拡張と同じ形でビルドし、同じように読み込む。
 
 ```mermaid
-flowchart TB
-    app["<b>Hmcs.App</b><br/>すべてを作って、つなぐ"]
-
-    subgraph ui["画面"]
-        direction LR
-        menu["Menu"]
-        talk["Talk"]
-        planview["PlanView"]
-        account["Account"]
-    end
-
-    subgraph mind["キャラクター"]
-        direction LR
-        living["Living"]
-        planning["Planning"]
-        remembering["Remembering"]
-        reacting["Reacting"]
-        conversation["Conversation"]
-    end
-
-    subgraph body["行動と体"]
-        direction LR
-        host["Actions.Host"]
-        characters["Characters"]
-        modshost["Mods.Host"]
-    end
-
-    subgraph sdk["SDK のパッケージ（約束だけ）"]
-        direction TB
-        actions["Actions"]
-        llm["Llm"]
-        memory["Memory"]
-        mods["Mods"]
-    end
-
-    subgraph outside["約束の後ろ"]
-        direction LR
-        openai["Llm.OpenAI"]
-        ruri["Llm.Ruri"]
-        sqlite["Memory.Sqlite"]
-    end
+flowchart LR
+    app["<b>アプリの入口</b><br/>すべてを作って、つなぐ"]
+    ui["<b>画面</b><br/>メニュー、会話、<br/>計画、設定、<br/>サインイン"]
+    mind["<b>キャラクター</b><br/>1 日の進行、<br/>計画、観察、記憶、<br/>反応、会話"]
+    body["<b>行動と体</b><br/>行動の実行、体、<br/>拡張の読み込み"]
+    outside["<b>インターフェースの後ろ</b><br/>言語モデル、<br/>埋め込みモデル、<br/>データベース"]
+    mods["<b>拡張</b><br/>行動、画面、<br/>AI の道具"]
+    sdk["<b>SDK</b><br/>インターフェースと、拡張の形"]
 
     app --> ui
     app --> mind
@@ -61,69 +28,46 @@ flowchart TB
     mind --> sdk
     body --> sdk
     outside --> sdk
+    mods --> sdk
 ```
-
-図では、一部の線を省いています。下の表には、依存をすべて載せました。名前の頭の `Hmcs.` は省いています。
-
-## SDK のパッケージ {#sdk-package}
-
-`Packages/com.notelm.homunculus.sdk`
-
-| アセンブリ | 中身 | 依存先 |
-| --- | --- | --- |
-| `Actions` | `ActionDefinition`、`IActionContext`、`ICharacterBody` | – |
-| `Llm` | `ILanguageModel`、`IEmbeddingModel`、頼み、答え、失敗の種類 | – |
-| `Memory` | ペルソナ、計画、発言、ログの記録と、それぞれの保存先のインターフェース | – |
-| `Mods` | 拡張の目録と、利用者の拡張を置くフォルダーの名前 | – |
-| `Mods.Editor` | Unity エディターで拡張をビルドする道具 | Actions、Mods |
 
 ## キャラクター {#the-character}
 
-`Assets/Scripts`
-
-| アセンブリ | 役割 | 依存先 |
-| --- | --- | --- |
-| `Living` | 1 日を回す。計画 → 分ける → 行動 → 次の予定。ログを記録し、行動を観察にする | Memory、Llm、Actions、Actions.Host、Planning、Remembering |
-| `Planning` | 計画を立てる、作り直す、予定を行動に分ける | Actions、Memory、Llm、Prompting |
-| `Remembering` | 記憶を足す、選び出す、会話をまとめる、考える、内省する、目標を書き換える | Memory、Llm、Prompting |
-| `Reacting` | 自分から話しかけるか、計画を変えるかを決める | Memory、Llm、Prompting、Remembering |
-| `Conversation` | 返事を書き、そこから何が決まるかを確かめる | Memory、Llm、Prompting、Remembering |
-| `Prompting` | ペルソナ、計画、時刻を、プロンプトの文にする | Memory |
+| モジュール | 役割 |
+| --- | --- |
+| 1 日の進行 | 計画、行動、更新を、時刻に沿って回す |
+| 計画 | [計画](../autonomy/planning.md)を立てる、細かくする、更新する |
+| 観察 | [利用者の様子、自分の行動、会話](../autonomy/observation.md)を、記憶にする |
+| 記憶 | [記憶](../autonomy/memory.md)を選び出す、行動の間に考える、[内省し、目標を書き換える](../autonomy/reflection.md) |
+| 反応 | [自分から話しかけるか、計画を変えるか](../autonomy/reaction.md)を決める |
+| 会話 | [返事](../autonomy/conversation.md)を書き、返事のあとの判断をする |
 
 ## 行動と体 {#actions-and-body}
 
-| アセンブリ | 役割 | 依存先 |
-| --- | --- | --- |
-| `Actions.Host` | 行動の登録簿と、1 つずつ実行する部品 | Actions |
-| `Actions.BuiltIn` | アプリの中にある行動（`sleep` など）の中身 | Actions |
-| `Characters` | 読み込んだ VRM を動かし、クリックのための当たり判定を付ける | Actions |
-| `Mods.Host` | 拡張を読み込む。先に DLL、次にアセット | Actions、Mods |
-| `Mods.BuiltIn` | `eat` などが入った組み込みの拡張。場所は `Assets/Mods` | Actions |
+| モジュール | 役割 |
+| --- | --- |
+| 行動の実行 | [行動](../autonomy/action.md)を登録し、1 つずつ実行する |
+| 体 | VRM（1.0 と 0.x）を読み込み、アニメーションを再生する |
+| 拡張の読み込み | 同梱の[拡張](../extending/mods.md)と、利用者の拡張を読み込む |
 
 ## 画面 {#on-screen}
 
-| アセンブリ | 役割 | 依存先 |
-| --- | --- | --- |
-| `Menu` | 右クリックのメニュー | Overlay |
-| `Talk` | 吹き出しと入力欄 | Overlay |
-| `PlanView` | 計画のパネルとログ | Memory、Overlay |
-| `Account` | ChatGPT のパネル | Llm.OpenAI、Overlay |
-| `Overlay` | キャラクターの頭と胴の横に、置く場所を見つける | – |
+| 画面 | できること |
+| --- | --- |
+| メニュー | キャラクターを右クリックして開く。ほかの画面を開く。アプリを終了する |
+| 会話 | キャラクターの横の吹き出しと入力欄で話す |
+| 計画のパネル | 今日の計画と、出来事のログを見る。残りの計画を作り直させる |
+| ChatGPT のパネル | サインインとサインアウトをする。利用状況のページを開く |
+| 設定 | 使う VRM を選ぶ。[ペルソナ](./data.md#persona)を編集する |
 
-UI は UI Toolkit で作っています。見た目の決まりは [`DESIGN.md`](https://github.com/not-elm/homunculus-prototype/blob/main/DESIGN.md) にあります。
+## 起動してからの流れ {#life-cycle}
 
-## 約束の後ろ {#behind-the-contracts}
+1. キャラクターを表示する。暮らしの準備は待たない。
+2. 拡張を読み込み、行動を登録する。
+3. ChatGPT にサインインするまで待つ。
+4. 記憶と会話を動かし始める。ここから話せる。
+5. 今日の計画を用意し、1 日を回す。
 
-| アセンブリ | 役割 | 依存先 |
-| --- | --- | --- |
-| `Llm.OpenAI` | ChatGPT でサインインし、Responses API とやり取りする | Llm |
-| `Llm.Ruri` | 埋め込みを PC の中で計算する | Llm |
-| `Memory.Sqlite` | すべてを 1 つの SQLite ファイルに保存する | Memory、Remembering |
-
-## 決まりごと {#conventions}
-
-- **スレッド:** 公開のメンバーは、Unity のメインスレッドで呼び、続きもメインスレッドに戻ります。HTTP、SQL、埋め込みのモデルは、その外で動かします。
-- **非同期:** 時間のかかるものは `UniTask` を返し、最後の引数に `CancellationToken` を取ります。キャンセルされたら `OperationCanceledException` で終わります。
-- **ログ:** 利用者や AI が書いた文、トークン、メールアドレスを、コンソールに出しません。出すのは、種類、件数、ID、フォルダーのパスなどです。アプリの画面で見るログは別のもので、データベースに保存しています。
-
-コードを読むなら、すべてをつないでいる [`EntryPoint.Living.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/App/Src/EntryPoint.Living.cs) と、1 日を回している [`DayLoop.cs`](https://github.com/not-elm/homunculus-prototype/blob/main/Assets/Scripts/Living/Src/DayLoop.cs) から始めるのがおすすめです。
+- サインアウトしたら、途中の頼みを取り消し、1 日を止める。もう一度サインインしたら、4 から続ける。
+- 1 日の進行が失敗で止まっても、会話はできる。
+- ウィンドウがほかの画面の後ろにあっても、暮らしを続ける。その間の描画は、1 秒に 30 回までにする。
