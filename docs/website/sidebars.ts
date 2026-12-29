@@ -38,7 +38,6 @@ const sidebars: SidebarsConfig = {
     },
     "status",
     "open-problems",
-    "contributing",
   ],
 };
 

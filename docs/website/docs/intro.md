@@ -37,7 +37,7 @@ It does not see your screen or what you do on your PC. The author considers that
 | know how the code is organized | [Modules](./architecture/modules.md) |
 | use a local model instead of ChatGPT | [AI connection](./architecture/ai-connection.md) |
 | add an action | [Writing an action](./extending/write-an-action.md) |
-| take the project over | [What is done and what is not](./status.md), [Open problems](./open-problems.md), [Contributing](./contributing.md) |
+| build something on this idea | [What is done and what is not](./status.md), [Open problems](./open-problems.md) |
 
 ## Language
 

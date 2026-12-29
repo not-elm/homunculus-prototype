@@ -37,7 +37,7 @@ homunculus-prototype は、3D のキャラクター（[VRM](https://vrm.dev/) �
 | コードの分け方を知りたい | [モジュール](./architecture/modules.md) |
 | ChatGPT の代わりにローカルのモデルを使いたい | [AI との接続](./architecture/ai-connection.md) |
 | 行動を足したい | [行動を作る](./extending/write-an-action.md) |
-| 続きを作りたい | [できていること、いないこと](./status.md)、[課題](./open-problems.md)、[開発に参加する](./contributing.md) |
+| このアイディアを元に作りたい | [できていること、いないこと](./status.md)、[課題](./open-problems.md) |
 
 ## 言語 {#language}
 
